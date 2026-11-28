@@ -610,20 +610,45 @@ that scrapes a new `og:image` can replace it.
 `buildCatalogRow(entry, onOpen, opts)` adds a download button (`.catalog-dl`) when
 `opts.download` is set: Catalog, Trip Detail and a client's purchases pass it, the two pickers
 don't. It's a sibling of `.catalog-open`, never nested in it, so tapping it can't open the
-product modal. It calls `startSaveCard(entry)`, which drives `#saveCardOverlay` (one sheet, four
-panes: ask price, loading, message, preview) and builds a 1080x1920 JPG "savings proof" for the
-client. Everything is in the `sc*` functions next to the pricing calc.
+product modal. It calls `startSaveCard(entry)`, which drives `#saveCardOverlay` (one sheet, five
+panes: ask price, choose, loading, message, preview) and builds a 1080x1920 JPG "savings proof" for
+the client. Everything is in the `sc*` functions next to the pricing calc.
 
-- **No new column.** "What we charged" is the row's existing `sale_price`. Only when that's
+- "What we charged" is the row's existing `sale_price`. Only when that's
   `null` does the sheet ask "What did you charge?", pre-filled by `scSuggestedPrice` (same
   refund/margin/`SAVE_CAPS` rules as `recalc()`), and it writes `{ sale_price }` back (plus
   `profit`/`total_profit` when `uk_after_tax` is on the row, so the row's profit doesn't go stale).
-- **The card's "KickBros price" is whole pounds only** (user instruction, which replaced an earlier
-  ".00 or .99" rule — no .99 prices): `scCardPrice` rounds `sale_price` to the nearest pound
-  (810.50 → £811, 810.30 → £810). Display only, the row isn't changed.
-- **Saved = `uk_retail` − that shown price, per item** (quantity is ignored), so the card adds up. No UK price, or a saving
-  of zero or less, shows a message and builds nothing; the ask pane refuses a price at or above RRP
-  without saving it. The card never mentions VAT or détaxe.
+- **Market price (rare stock).** For items a client can't buy at RRP (classic flaps, Birkins,
+  Goyard) the honest comparison is a reseller's price. `products.market_price` (GBP) and
+  `market_price_source` (free text, e.g. "Vestiaire, 12 Nov") hold it. **Client-facing only:
+  `recalc()`, `recalcProductModal()`, `SAVE_CAPS` and profit never read it.** It's edited in the
+  product-detail modal (`.pm-market`) and saved with its own narrow patch (`saveMarketPrice`),
+  never through `buildPmPatch()`: until the columns exist PostgREST rejects any PATCH naming them
+  (PGRST204), and that must not break the modal's normal editing; the modal says the SQL is
+  missing instead. "Suggest" runs ONE `/shopping` search (`serperShoppingList`, gl gb) for brand +
+  name and lists resale listings, the brand's own store left out (that's RRP). It never fills the
+  field by itself (product instruction: condition varies, a person always picks); tapping a £
+  listing fills price and "Seller, date"; non-£ listings show but can't be picked. SQL, once:
+  ```sql
+  alter table products add column if not exists market_price numeric;
+  alter table products add column if not exists market_price_source text;
+  ```
+- **Choose pane, before every card:** compare against `UK RRP` or `Market price` (each disabled
+  with a note when the row lacks it; Market is the default when it exists) and the currency
+  (GBP/EUR/AED/USD, remembered per device in `localStorage` `kickbros_card_currency`).
+- **Currency.** `scRate` fetches today's GBP→EUR or GBP→USD from Frankfurter. Frankfurter (ECB)
+  has no AED, confirmed live (`not found`), so AED = USD × 3.6725 (`AED_PER_USD`, the dirham's
+  dollar peg). A failed fetch shows an error on the choose pane and builds nothing: a card with a
+  made-up rate must never exist. GBP needs no fetch.
+- **Whole units everywhere** (user instruction, replacing an earlier ".00 or .99" rule — no .99
+  prices): `scCardPrice` rounds `sale_price` to the nearest pound (810.50 → £811), then each figure
+  is converted and rounded to a whole unit. Display only, the row isn't changed. Format is
+  `scFmt`: `£1,450`, `€1,690`, `AED 6,700`, `$1,830`.
+- **Saved = comparison price − KickBros price, both as shown, per item** (quantity is ignored), so
+  the card adds up. A saving of zero or less shows a message and builds nothing; the ask pane
+  refuses a price at or above the higher of UK RRP / market price without saving it. The card never
+  mentions VAT, détaxe, where a price came from, or a reseller's name (`market_price_source` is
+  internal only).
 - **Drawn by hand on a `<canvas>` (`scDraw`), not a DOM screenshot.** The card's height follows its
   contents (name is 1 to 3 lines, `scWrapText` adds the "…") and it's centred vertically; three
   lines still fit inside 1920. Fonts are Inter (already loaded by the page); `document.fonts.load`

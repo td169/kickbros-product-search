@@ -6,6 +6,28 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-28 — Savings card: market price and other currencies
+
+- **Market price for rare stock.** A product now has a "Market price (rare stock)" box, below the
+  prices, in its popup. Put in what a reseller would charge (Chanel classic flaps, Birkins, Goyard
+  and so on), plus where you saw it. It's only for the client's card: your pricing, the savings
+  cap and profit still use the UK and FR prices, exactly as before.
+- **Suggest** next to it does one Google Shopping search for the item and lists what resellers
+  are asking. Tap one to use its price. It never fills the box on its own, because condition
+  changes the price.
+- **Before each card you pick two things:** compare against UK RRP or Market price (market is
+  picked for you when there is one), and the currency: £, €, AED or $. It remembers your last
+  currency on that phone.
+- Every figure is converted at today's rate and shown in whole units. AED is worked out from the
+  dollar (the dirham is fixed at 3.6725 to the dollar). If the rate can't be fetched, it says so
+  and doesn't make a card.
+- The card never shows VAT, détaxe, or which reseller a market price came from.
+
+**Needs a one-off SQL in Supabase** (in CLAUDE.md, under "Savings card"). Until then the market
+price box says it can't save, and everything else works as before.
+
+---
+
 ## 2026-11-15 (later) — Search by image: buttons you couldn't scroll to
 
 - **The bottom of the Prices screen was stuck behind the link bar.** The link bar floats over the

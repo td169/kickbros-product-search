@@ -794,6 +794,44 @@
   .sc-note{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);text-align:center;}
   .sc-err{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--danger);}
   .sc-err:empty,.sc-note:empty{display:none;}
+  .sc-choice{margin:4px 0 16px;}
+  .sc-choice-label{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 8px;}
+  .sc-choice-note{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--muted-2);}
+  .sc-choice-note:empty{display:none;}
+  /* Segmented control: one choice of a few, big enough to tap on a phone. */
+  .seg{display:flex;gap:4px;padding:4px;background:var(--surface);border-radius:var(--radius-sm);}
+  .seg button{
+    flex:1 1 0;min-width:0;min-height:40px;border:none;border-radius:8px;
+    background:transparent;color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .seg button[aria-checked="true"]{background:var(--card-bg);box-shadow:0 1px 3px rgba(0,0,0,.14);}
+  .seg button:disabled{color:var(--muted-2);cursor:not-allowed;}
+
+  /* Market price in the product-detail modal: what the client would pay a reseller. */
+  .pm-market{margin:14px 0 4px;padding:12px 14px 6px;border:1px solid var(--line);border-radius:var(--radius-md);}
+  .pm-market-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;}
+  .pm-market-suggest{
+    flex:none;border:1px solid var(--line);background:var(--card-bg);color:var(--ink);
+    padding:6px 12px;border-radius:var(--radius-pill);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  }
+  .pm-market-suggest:disabled{color:var(--muted-2);cursor:wait;}
+  .pm-market-note{margin:4px 0 6px;font-size:11.5px;line-height:1.45;color:var(--muted);}
+  .pm-market .ledger{margin:0;}
+  .pm-market-src{width:150px;text-align:right;}
+  .pm-market-msg{margin:6px 0;font-size:12px;line-height:1.45;color:var(--muted);}
+  .pm-market-msg.err{color:var(--danger);}
+  .pm-market-msg:empty{display:none;}
+  .pm-market-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px;}
+  .pm-market-list:empty{display:none;}
+  .pm-mk-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface);}
+  .pm-mk-pick{
+    flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+    border:none;background:none;padding:0;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;
+  }
+  .pm-mk-pick:disabled{cursor:default;}
+  .pm-mk-price{font-size:14px;font-weight:700;}
+  .pm-mk-meta{font-size:11.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pm-mk-open{flex:none;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;padding:6px 4px;}
 
   .status-pill{
     flex:none;
@@ -1860,6 +1898,26 @@
         </div>
       </div>
 
+      <section class="pm-market" aria-labelledby="pmMarketHead">
+        <div class="pm-market-head">
+          <span id="pmMarketHead">Market price (rare stock)</span>
+          <button type="button" class="pm-market-suggest" id="pmMarketSuggest">Suggest</button>
+        </div>
+        <p class="pm-market-note">Client-facing only, not used for pricing. Shown on the savings card instead of the UK RRP.</p>
+        <div class="ledger">
+          <div class="ledger-row">
+            <div class="label">Market price</div>
+            <div class="val"><input type="number" id="pmMarketPrice" step="1" min="0" inputmode="decimal" placeholder="—">&nbsp;£</div>
+          </div>
+          <div class="ledger-row">
+            <div class="label">Source</div>
+            <div class="val"><input type="text" id="pmMarketSource" class="pm-market-src" placeholder="e.g. Vestiaire" autocomplete="off"></div>
+          </div>
+        </div>
+        <p class="pm-market-msg" id="pmMarketMsg"></p>
+        <div class="pm-market-list" id="pmMarketList"></div>
+      </section>
+
       <div class="status-row">
         <span class="status-row-label">Status</span>
         <button type="button" class="status-pill" id="pmStatusBtn" data-status="stock">Stock</button>
@@ -2069,6 +2127,30 @@
         <div class="modal-actions">
           <button type="button" class="btn-secondary" id="scAskCancel">Cancel</button>
           <button type="button" class="btn-primary" id="scAskOk">Save &amp; make card</button>
+        </div>
+      </div>
+      <div class="sc-pane" id="scChoosePane" hidden>
+        <div class="sc-choice">
+          <div class="sc-choice-label">Compare against</div>
+          <div class="seg" role="radiogroup" aria-label="Compare against" id="scCompareSeg">
+            <button type="button" role="radio" data-v="rrp">UK RRP</button>
+            <button type="button" role="radio" data-v="market">Market price</button>
+          </div>
+          <p class="sc-choice-note" id="scCompareNote"></p>
+        </div>
+        <div class="sc-choice">
+          <div class="sc-choice-label">Currency</div>
+          <div class="seg" role="radiogroup" aria-label="Currency" id="scCurrencySeg">
+            <button type="button" role="radio" data-v="GBP">GBP £</button>
+            <button type="button" role="radio" data-v="EUR">EUR €</button>
+            <button type="button" role="radio" data-v="AED">AED</button>
+            <button type="button" role="radio" data-v="USD">USD $</button>
+          </div>
+        </div>
+        <p class="sc-err" id="scChooseErr"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="scChooseCancel">Cancel</button>
+          <button type="button" class="btn-primary" id="scChooseOk">Make card</button>
         </div>
       </div>
       <div class="sc-pane" id="scLoadingPane" hidden>
@@ -4280,6 +4362,12 @@
     el('pmUkPrice').value = entry.uk_retail != null ? entry.uk_retail : '';
     el('pmQuantity').value = entry.quantity != null ? entry.quantity : 1;
     el('pmSale').value = entry.sale_price != null ? entry.sale_price : '';
+    el('pmMarketPrice').value = entry.market_price != null ? entry.market_price : '';
+    el('pmMarketSource').value = entry.market_price_source || '';
+    pmMarketRun++;
+    setPmMarketMsg('');
+    el('pmMarketList').innerHTML = '';
+    el('pmMarketSuggest').disabled = false;
     renderStatusPill(el('pmStatusBtn'), entry.status || 'stock');
     el('pmTripRow').style.display = entry.trip_label ? 'block' : 'none';
     el('pmTripLabel').textContent = entry.trip_label || '';
@@ -4289,7 +4377,135 @@
     productModalRate = await fetchRate().catch(() => null);
     recalcProductModal();
   }
+  // ---- market price (rare stock) ----
+  // What a client would really pay a reseller for an item they can't buy at RRP (classic flaps,
+  // Birkins...). Only the savings card uses it: recalc()/SAVE_CAPS/profit never read it. Saved
+  // with its own narrow patch, never through buildPmPatch(): until the market_price columns exist,
+  // PostgREST rejects a whole PATCH that names them (PGRST204), and that must not take the
+  // modal's normal price editing down with it.
+  let pmMarketTimer = null;
+  let pmMarketRun = 0;   // bumped on every open, so a slow Suggest can't fill a different product
+  function setPmMarketMsg(text, isErr) {
+    el('pmMarketMsg').textContent = text || '';
+    el('pmMarketMsg').classList.toggle('err', !!isErr);
+  }
+  function pmMarketPatch() {
+    const v = parseFloat(el('pmMarketPrice').value);
+    return {
+      market_price: isNaN(v) || v <= 0 ? null : Math.round(v * 100) / 100,
+      market_price_source: el('pmMarketSource').value.trim() || null
+    };
+  }
+  async function saveMarketPrice(entry, patch) {
+    if (!db || !entry) return;
+    const { error } = await db.from('products').update(patch).eq('id', entry.id);
+    if (error) {
+      console.error('saveMarketPrice', error);
+      if (productModalEntry !== entry) return;
+      setPmMarketMsg(/market_price|PGRST204|column/i.test(error.message + ' ' + error.code)
+        ? 'Couldn’t save: the market_price columns aren’t in Supabase yet (SQL in CLAUDE.md, under “Savings card”).'
+        : 'Couldn’t save the market price: ' + error.message, true);
+      return;
+    }
+    Object.assign(entry, patch);
+    const cached = catalogRows.find(r => r.id === entry.id);
+    if (cached) Object.assign(cached, patch);
+  }
+  function scheduleMarketSave() {
+    const entry = productModalEntry;
+    if (!entry) return;
+    clearTimeout(pmMarketTimer);
+    pmMarketTimer = setTimeout(() => { pmMarketTimer = null; saveMarketPrice(entry, pmMarketPatch()); }, 500);
+  }
+  function flushMarketSave() {
+    if (!pmMarketTimer || !productModalEntry) return;
+    clearTimeout(pmMarketTimer);
+    pmMarketTimer = null;
+    saveMarketPrice(productModalEntry, pmMarketPatch());
+  }
+  ['pmMarketPrice', 'pmMarketSource'].forEach(id => el(id).addEventListener('input', () => { setPmMarketMsg(''); scheduleMarketSave(); }));
+
+  // "Suggest": ONE Google Shopping search for the item's name, listing what resellers ask so the
+  // user can tap one. It never fills the field by itself: resale prices depend on condition, so a
+  // person always picks. The brand's own store is left out (that's RRP, not market price).
+  function shoppingGbp(price) {
+    const s = String(price || '');
+    if (!/£/.test(s) || /[€$]/.test(s)) return null;
+    const m = s.match(GBP_PRICE_RE);
+    const n = m ? parseMoney(m[0]) : null;
+    return n && n > 0 ? n : null;
+  }
+  function todayShort() {
+    return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
+  }
+  el('pmMarketSuggest').addEventListener('click', async () => {
+    const entry = productModalEntry;
+    if (!entry) return;
+    const token = serperTokenInput.value.trim();
+    if (!token) { setPmMarketMsg('Suggest needs your Serper key. Add it in Settings.', true); return; }
+    const name = el('pmName').value.trim() || entry.product_name;
+    if (!name) { setPmMarketMsg('Give the product a name first, it’s what gets searched.', true); return; }
+    const run = ++pmMarketRun;
+    const brand = entry.brand && entry.brand !== 'Manual entry' ? entry.brand : '';
+    const q = (brand && !normalizeBrandName(name).includes(normalizeBrandName(brand)) ? brand + ' ' : '') + name;
+    el('pmMarketSuggest').disabled = true;
+    el('pmMarketList').innerHTML = '';
+    setPmMarketMsg('Searching Google Shopping…');
+    let items = null;
+    try { items = await serperShoppingList(q, token); }
+    catch (e) { console.error('market suggest', e); }
+    if (run !== pmMarketRun || productModalEntry !== entry) return;
+    el('pmMarketSuggest').disabled = false;
+    if (items == null) { setPmMarketMsg('Couldn’t reach Google. Tap Suggest to try again.', true); return; }
+    const wanted = normalizeBrandName(brand);
+    const resale = items.filter(it => {
+      const src = normalizeBrandName(it.source);
+      return !(wanted && src && (src === wanted || src.includes(wanted) || wanted.includes(src)));
+    });
+    if (!resale.length) { setPmMarketMsg('No resale listings found for “' + q + '”. Enter a price by hand if you have one.'); return; }
+    setPmMarketMsg('Tap a £ listing to use its price. Check its condition first, resale prices vary.');
+    const list = el('pmMarketList');
+    resale.slice(0, 8).forEach(it => {
+      const gbp = shoppingGbp(it.price);
+      const row = document.createElement('div');
+      row.className = 'pm-mk-row';
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'pm-mk-pick';
+      pick.disabled = gbp == null;
+      const p = document.createElement('span');
+      p.className = 'pm-mk-price';
+      p.textContent = it.price ? String(it.price) + (gbp == null ? ' (not £, can’t use)' : '') : 'no price';
+      const meta = document.createElement('span');
+      meta.className = 'pm-mk-meta';
+      meta.textContent = (it.source || 'Unknown seller') + (it.title ? ' · ' + it.title : '');
+      pick.appendChild(p);
+      pick.appendChild(meta);
+      pick.addEventListener('click', () => {
+        if (productModalEntry !== entry || gbp == null) return;
+        el('pmMarketPrice').value = Math.round(gbp);
+        el('pmMarketSource').value = (it.source || 'Google Shopping') + ', ' + todayShort();
+        list.querySelectorAll('.pm-mk-row').forEach(r => r.style.outline = '');
+        row.style.outline = '2px solid var(--ink)';
+        setPmMarketMsg('Filled in from ' + (it.source || 'that listing') + '. Change it if you need to.');
+        scheduleMarketSave();
+      });
+      row.appendChild(pick);
+      if (it.link) {
+        const open = document.createElement('a');
+        open.className = 'pm-mk-open';
+        open.href = it.link;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        open.textContent = 'Open ↗';
+        row.appendChild(open);
+      }
+      list.appendChild(row);
+    });
+  });
+
   function closeProductDetail() {
+    flushMarketSave();
     // Flush any pending debounced edit immediately rather than discarding it — closing right
     // after typing (within the 500ms window) would otherwise silently lose that last edit, and
     // the underlying list (Catalog/Trip Detail/purchase history) needs the fresh values to
@@ -5210,7 +5426,7 @@
     return s || 'product';
   }
   function scShowPane(id) {
-    ['scAskPane', 'scLoadingPane', 'scMsgPane', 'scPreviewPane'].forEach(p => { el(p).hidden = p !== id; });
+    ['scAskPane', 'scChoosePane', 'scLoadingPane', 'scMsgPane', 'scPreviewPane'].forEach(p => { el(p).hidden = p !== id; });
   }
   function scShowMsg(text) {
     el('scMsgText').textContent = text;
@@ -5238,20 +5454,89 @@
     return Math.round(price * 100) / 100;
   }
 
+  // ---- what the card compares against, and in which currency ----
+  // "Market price" is for rare stock a client can't buy at RRP (see the product modal). Both are
+  // stored in GBP; the card converts every figure at today's rate and rounds to whole units.
+  const SC_CURRENCY_KEY = 'kickbros_card_currency';
+  const SC_SYMBOL = { GBP: '£', EUR: '€', USD: '$', AED: 'AED ' };
+  // Frankfurter (ECB data) has no AED rate. The dirham is pegged to the US dollar at 3.6725.
+  const AED_PER_USD = 3.6725;
+  let scCompare = 'rrp';
+  let scCurrency = 'GBP';
+  let scNotes = [];
+
+  function scPositive(v) { const n = Number(v); return v != null && v !== '' && n > 0 ? n : null; }
+  function scFmt(n, cur) {
+    return SC_SYMBOL[cur] + Math.round(n).toLocaleString('en-GB');
+  }
+  function scSavedCurrency() {
+    try { const v = localStorage.getItem(SC_CURRENCY_KEY); return SC_SYMBOL[v] ? v : 'GBP'; } catch (e) { return 'GBP'; }
+  }
+  // GBP -> chosen currency multiplier, today's rate. Throws rather than ever guessing a rate.
+  async function scRate(cur) {
+    if (cur === 'GBP') return 1;
+    const res = await fetch('https://api.frankfurter.dev/v1/latest?from=GBP&to=' + (cur === 'EUR' ? 'EUR' : 'USD'));
+    if (!res.ok) throw new Error('rate fetch failed (' + res.status + ')');
+    const data = await res.json();
+    const r = Number(data && data.rates && data.rates[cur === 'EUR' ? 'EUR' : 'USD']);
+    if (!(r > 0)) throw new Error('no rate in the answer');
+    return cur === 'AED' ? r * AED_PER_USD : r;
+  }
+  function scSetSeg(segId, value) {
+    el(segId).querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === value)));
+  }
+  function scShowChoose(entry) {
+    const rrp = scPositive(entry.uk_retail), market = scPositive(entry.market_price);
+    el('saveCardTitle').textContent = 'Savings card';
+    const seg = el('scCompareSeg');
+    seg.querySelector('[data-v="rrp"]').disabled = !rrp;
+    seg.querySelector('[data-v="market"]').disabled = !market;
+    scCompare = market ? 'market' : 'rrp';
+    scSetSeg('scCompareSeg', scCompare);
+    el('scCompareNote').textContent = !market
+      ? 'No market price on this product. Add one in the product (Market price, rare stock) to compare against it.'
+      : (!rrp ? 'No UK price on this product, so only the market price can be used.' : '');
+    scCurrency = scSavedCurrency();
+    scSetSeg('scCurrencySeg', scCurrency);
+    el('scChooseErr').textContent = '';
+    el('scChooseOk').disabled = false;
+    scShowPane('scChoosePane');
+  }
+  el('scCompareSeg').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    scCompare = b.dataset.v;
+    scSetSeg('scCompareSeg', scCompare);
+  });
+  el('scCurrencySeg').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    scCurrency = b.dataset.v;
+    scSetSeg('scCurrencySeg', scCurrency);
+    try { localStorage.setItem(SC_CURRENCY_KEY, scCurrency); } catch (err) { /* remembered for this visit only */ }
+  });
+  el('scChooseOk').addEventListener('click', () => {
+    if (!saveCardEntry) return;
+    el('scChooseErr').textContent = '';
+    scGenerate(saveCardEntry, scNotes);
+  });
+
   async function startSaveCard(entry) {
     const run = ++saveCardRun;
     saveCardEntry = entry;
+    scNotes = [];
     el('saveCardTitle').textContent = 'Savings card';
     el('saveCardOverlay').classList.add('open');
-    const rrp = Number(entry.uk_retail);
-    if (entry.uk_retail == null || !(rrp > 0)) {
-      scShowMsg('This product has no UK price yet, so there’s no saving to show. Open it, add the UK price, then try again.');
+    const rrp = scPositive(entry.uk_retail), market = scPositive(entry.market_price);
+    if (!rrp && !market) {
+      scShowMsg('This product has no UK price and no market price yet, so there’s no saving to show. Open it, add one, then try again.');
       return;
     }
-    if (entry.sale_price != null) { scGenerate(entry, []); return; }
+    if (entry.sale_price != null) { scShowChoose(entry); return; }
     // No price recorded yet: ask once, then remember it on the catalog row.
     el('saveCardTitle').textContent = 'What did you charge?';
-    el('scAskText').textContent = 'UK RRP is ' + scMoney(rrp) + '. The price you enter is saved to this product.';
+    el('scAskText').textContent = (rrp ? 'UK RRP is ' + scMoney(rrp) + '. ' : '') +
+      (market ? 'Market price is ' + scMoney(market) + '. ' : '') + 'The price you enter is saved to this product.';
     el('scAskErr').textContent = '';
     el('scAskPrice').value = '';
     scShowPane('scAskPane');
@@ -5265,10 +5550,11 @@
     const entry = saveCardEntry;
     if (!entry) return;
     const price = parseFloat(el('scAskPrice').value);
-    const rrp = Number(entry.uk_retail);
+    const top = Math.max(scPositive(entry.uk_retail) || 0, scPositive(entry.market_price) || 0);
     if (isNaN(price) || price <= 0) { el('scAskErr').textContent = 'Enter the price you charged.'; return; }
-    if (price >= rrp) {
-      el('scAskErr').textContent = 'That isn’t below the UK RRP (' + scMoney(rrp) + '), so there’s no saving to show.';
+    if (price >= top) {
+      el('scAskErr').textContent = 'That isn’t below the ' + (scPositive(entry.market_price) ? 'UK RRP or market price' : 'UK RRP') +
+        ' (' + scMoney(top) + '), so there’s no saving to show.';
       return;
     }
     const patch = { sale_price: price };
@@ -5285,8 +5571,8 @@
     const cached = catalogRows.find(r => r.id === entry.id);
     if (cached) Object.assign(cached, patch);
     refreshAfterProductChange();
-    el('saveCardTitle').textContent = 'Savings card';
-    scGenerate(entry, ok ? [] : ['The price couldn’t be saved to the catalog, so you’ll be asked again next time.']);
+    scNotes = ok ? [] : ['The price couldn’t be saved to the catalog, so you’ll be asked again next time.'];
+    scShowChoose(entry);
   }
 
   function scLoadImage(src, cors) {
@@ -5508,9 +5794,9 @@
     nameLines.forEach(line => { ctx.fillText(line, cx, y + nameLH / 2); y += nameLH; });
     y += 28;
 
-    // "UK RRP £2,450": one centred line, with the strike-through across the price only.
+    // "UK RRP £2,450" or "Market price £9,800": one centred line, struck through on the price only.
     const grey = '#a7a7a7';
-    const rrpLabel = 'UK RRP ', rrpPrice = scMoney(d.rrp);
+    const rrpLabel = d.compareLabel, rrpPrice = d.compareText;
     scFitFont(ctx, 500, 40, rrpLabel + rrpPrice, innerW);
     const labelW = ctx.measureText(rrpLabel).width, priceW = ctx.measureText(rrpPrice).width;
     const startX = cx - (labelW + priceW) / 2;
@@ -5527,13 +5813,13 @@
     ctx.textAlign = 'center';
     y += 52 + 10;
 
-    const chargedText = 'KickBros price ' + scMoney(d.charged);
+    const chargedText = d.chargedText;
     scFitFont(ctx, 600, 40, chargedText, innerW);
     ctx.fillStyle = '#fff';
     ctx.fillText(chargedText, cx, y + 26);
     y += 52 + 26;
 
-    const savedText = 'Saved ' + scMoney(d.saved);
+    const savedText = d.savedText;
     scFitFont(ctx, 800, 80, savedText, innerW);
     ctx.fillStyle = SC_GREEN;
     ctx.fillText(savedText, cx, y + 46);
@@ -5554,25 +5840,49 @@
 
   async function scGenerate(entry, notes) {
     const run = ++saveCardRun;
-    const rrp = Number(entry.uk_retail), charged = scCardPrice(Number(entry.sale_price));
-    const saved = Math.round((rrp - charged) * 100) / 100;
+    const isMarket = scCompare === 'market';
+    const compareGBP = scPositive(isMarket ? entry.market_price : entry.uk_retail);
+    const compareLabel = isMarket ? 'Market price' : 'UK RRP';
+    const cur = scCurrency;
+    if (!compareGBP) { scShowMsg('This product has no ' + compareLabel + ' to compare against.'); return; }
+    scShowPane('scLoadingPane');
+    let rate;
+    try { rate = await scRate(cur); }
+    catch (e) {
+      console.error('savings card rate', e);
+      if (run !== saveCardRun) return;
+      // Never build a card with a made-up conversion.
+      el('scChooseErr').textContent = 'Couldn’t get today’s ' + cur + ' exchange rate, so no card was made. Check your connection and try again, or pick GBP.';
+      scShowPane('scChoosePane');
+      return;
+    }
+    if (run !== saveCardRun) return;
+    // Whole units everywhere, and Saved is worked out from the two shown figures so the card adds up.
+    const compare = Math.round(compareGBP * rate);
+    const charged = Math.round(scCardPrice(Number(entry.sale_price)) * (cur === 'GBP' ? 1 : rate));
+    const saved = compare - charged;
     if (!(saved > 0)) {
-      scShowMsg('The price charged (' + scMoney(charged) + ') isn’t below the UK RRP (' + scMoney(rrp) +
+      scShowMsg('The price charged (' + scMoney(entry.sale_price) + ') isn’t below the ' + compareLabel + ' (' + scMoney(compareGBP) +
         '), so there’s no saving to show. If one of those is wrong, open the product and fix it first.');
       return;
     }
-    scShowPane('scLoadingPane');
     try {
       const name = entry.product_name || entry.brand || 'KickBros';
       // Without this the first card of a session can be drawn in a fallback font.
       try {
-        await Promise.all(['500 40px Inter', '600 40px Inter', '800 64px Inter'].map(f => document.fonts.load(f, name + ' £0123456789')));
+        await Promise.all(['500 40px Inter', '600 40px Inter', '800 64px Inter'].map(f => document.fonts.load(f, name + ' £€$AED0123456789')));
         await document.fonts.ready;
       } catch (e) { /* draw with whatever font is there */ }
       const photo = await scLoadProductImage(entry.image_url);
       const logo = await scWhiteLogo();
       if (run !== saveCardRun) return;
-      const canvas = scDraw({ photo, logo, name, rrp, charged, saved, pct: Math.max(1, Math.round(saved / rrp * 100)) });
+      const canvas = scDraw({
+        photo, logo, name,
+        compareLabel: compareLabel + ' ', compareText: scFmt(compare, cur),
+        chargedText: 'KickBros price ' + scFmt(charged, cur),
+        savedText: 'Saved ' + scFmt(saved, cur),
+        pct: Math.max(1, Math.round(saved / compare * 100))
+      });
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
       if (run !== saveCardRun) return;
       if (!blob) throw new Error('toBlob returned nothing');
@@ -5612,7 +5922,7 @@
     a.remove();
   }
 
-  ['saveCardClose', 'scAskCancel', 'scMsgClose', 'scPreviewClose'].forEach(id => el(id).addEventListener('click', closeSaveCard));
+  ['saveCardClose', 'scAskCancel', 'scChooseCancel', 'scMsgClose', 'scPreviewClose'].forEach(id => el(id).addEventListener('click', closeSaveCard));
   el('saveCardOverlay').addEventListener('click', e => { if (e.target === el('saveCardOverlay')) closeSaveCard(); });
   el('scAskOk').addEventListener('click', scConfirmAskedPrice);
   el('scAskPrice').addEventListener('keydown', e => { if (e.key === 'Enter') scConfirmAskedPrice(); });
@@ -5918,6 +6228,21 @@
       return !!src && (src === wanted || src.includes(wanted) || wanted.includes(src));
     });
     return top ? { title: top.title || null, price: top.price || null } : null;
+  }
+
+  // Every Shopping listing for a query (UK Google), for the market-price "Suggest" button. Null
+  // when the request failed, [] when it worked and found nothing.
+  async function serperShoppingList(query, token) {
+    const body = JSON.stringify({ q: query, num: 20, gl: 'gb', hl: 'en' });
+    const res = await fetch('https://google.serper.dev/shopping', {
+      method: 'POST',
+      headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
+      body
+    });
+    if (!res.ok) { logSerper('shopping (market price)', body, null); return null; }
+    const data = await res.json();
+    logSerper('shopping (market price)', body, data);
+    return (data && data.shopping) || [];
   }
 
   // Runs one Google search via Serper and returns the whole response. A search repeated within
