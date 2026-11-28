@@ -956,6 +956,50 @@ don't match the trip-sheet column layout or would double-import real data. Run
 `--dry-run` first — it prints per-trip row/status counts and every row where brand inference
 failed, without writing anything.
 
+### Works the same in any country (and on a slow phone connection)
+
+Reported: on a Paris trip the app "randomly struggled to pull any prices". Audited 2026-11-28:
+
+- **Nothing reads the device's language, timezone or region.** No `navigator.language`,
+  `resolvedOptions()` or bare `toLocale*()`: every number/date format names `en-GB`/`en-CA`, and
+  "today" for trips is `Europe/London` explicitly. Prices are fetched server-side (Serper, Apify),
+  so the phone's own IP never reaches a brand site. Tested headless: the same Dior (UK and FR link)
+  and Burberry checks under `en-GB`/`Europe/London` and `fr-FR`/`Europe/Paris` sent byte-identical
+  Serper and Apify requests and filled identical prices.
+- **Every Serper call sends explicit `gl`/`hl`.** `serperLookup` now takes the side from its
+  caller (`'uk'` → gb/en, `'fr'` → fr/fr, plus the existing English-Google FR retry) instead of
+  guessing from the link's text, and `serperImageSearch` sends gb/en (it sent none, so Serper's US
+  default applied). Lens sends gb/en-GB/United Kingdom (see Search by image).
+- **Apify sets its proxy country**: `runApifyScrape(url, token, 'GB' | 'FR')` puts
+  `apifyProxyCountry` in `proxyConfiguration`. It was `useApifyProxy: true` alone, i.e. a random
+  country, and brand sites redirect by visitor country, which is a plausible cause of "random"
+  missing prices on its own. Apify's docs say datacenter proxies support country selection; if a
+  run with the country set errors or comes back empty it's retried once without one (the old
+  behaviour). The two sides are now caught separately, so one failed scrape no longer throws away
+  the other side's result.
+- **Timeouts and one retry** (`netFetch`): Serper 20s per attempt plus one retry (still strictly
+  one request at a time, the retry waits for the first to end); Frankfurter 15s + retry; Apify 100s
+  (a scrape takes up to the actor's 60s), retried only after a dropped connection, never after a
+  timeout. A Serper request that fails both attempts bumps `serperNetFailures` and is logged in
+  `serperLog`; when a check ends with a blank price and failures during it, the card shows
+  `#lookupRetry`, "Couldn't reach Google for the FR price. Tap to retry.", which re-runs the same
+  lookup (it skips sides that already have a price). An empty field without that message still
+  means every method ran and found nothing.
+- **Missing keys are said on the card** (`#keyWarn`, `updateKeyWarn`): no Serper key ("Add your
+  Serper key in Settings…"), no Apify key for a scraped brand (it now goes through
+  `showManualMode(..., scraped = true)` and gets its prices from Google instead of bouncing to
+  Settings with nothing looked up), and no Supabase ("Not saved to the catalog"). Without Supabase,
+  or when the insert fails, a check gets a `local-N` id (`isLocalId`; `updateCatalogEntry` skips
+  them) and the lookups still run. Before, `showManualMode` returned before any search when the
+  insert failed, so a phone without Supabase keys showed blank fields and nothing else.
+- **"Set up another device"** (Settings): builds `<app url>#setup=<base64url JSON>` with every
+  saved key (`SETUP_KEYS`) and a 30-minute `exp`, as a QR code (qrcodejs 1.0.0, cdnjs, loaded on
+  demand, error level L) and a "Copy link" button, under a warning that the link holds the keys.
+  The fragment is never sent to a server. On load, `readSetupLink` runs before the saved keys are
+  read: it strips the fragment with `history.replaceState` first, then (if valid and not expired)
+  saves the keys, and the page opens on Settings saying what was added. It's time-limited, not
+  truly single-use: that would need a server.
+
 ### Tokens
 
 Apify (`kickbros_apify_token`), Serper (`kickbros_serper_token`), the Supabase project

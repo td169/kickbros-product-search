@@ -794,6 +794,29 @@
   .sc-note{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);text-align:center;}
   .sc-err{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--danger);}
   .sc-err:empty,.sc-note:empty{display:none;}
+  /* A key this device doesn't have: said on the card itself, never just blank fields. */
+  .key-warn{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;
+    border-radius:var(--radius-sm);background:var(--luxury-bg);color:var(--ink);font-size:12.5px;line-height:1.45;
+  }
+  .key-warn[hidden]{display:none;}
+  .key-warn span{flex:1 1 200px;}
+  .key-warn-btn{
+    flex:none;border:none;background:var(--ink);color:var(--on-ink);padding:7px 12px;border-radius:var(--radius-pill);
+    font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+  }
+  /* Google couldn't be reached for a price: say so, and let one tap try again. */
+  .lookup-retry{
+    display:block;width:100%;margin:4px 0 6px;padding:9px 12px;border:1px dashed var(--danger);border-radius:var(--radius-sm);
+    background:none;color:var(--danger);font-family:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer;
+  }
+  .lookup-retry[hidden]{display:none;}
+  #setupOverlay{z-index:44;}
+  .setup-warn{margin:0 0 14px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--luxury-bg);font-size:12.5px;line-height:1.5;}
+  .setup-qr{display:flex;justify-content:center;padding:14px;background:#fff;border-radius:var(--radius-md);margin:0 auto;max-width:280px;}
+  .setup-qr img,.setup-qr canvas{display:block;width:100%;max-width:252px;height:auto;image-rendering:pixelated;}
+  .setup-how{text-align:center;margin-top:10px;}
+  .setup-btn{width:100%;}
   .sc-choice{margin:4px 0 16px;}
   .sc-choice-label{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 8px;}
   .sc-choice-note{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--muted-2);}
@@ -1557,6 +1580,10 @@
         <span class="manual-banner-icon">✎</span>
         <span id="manualBannerText"></span>
       </div>
+      <div class="key-warn" id="keyWarn" hidden>
+        <span id="keyWarnText"></span>
+        <button type="button" class="key-warn-btn" id="keyWarnBtn">Open Settings</button>
+      </div>
 
       <div class="card-top">
         <button type="button" class="card-img-wrap img-edit" id="prodImgBtn" aria-label="Change photo" title="Change photo">
@@ -1581,6 +1608,7 @@
           <div class="label">UK price<span class="manual-badge">type it in</span></div>
           <div class="val"><input type="number" id="ukPrice" step="0.01">&nbsp;£<span class="price-dots" id="ukPriceLoading" hidden>···</span></div>
         </div>
+        <button type="button" class="lookup-retry" id="lookupRetry" hidden></button>
         <div class="ledger-row sub">
           <div class="label">Exchange rate (EUR→GBP)</div>
           <div class="val" id="rateVal">—</div>
@@ -2160,6 +2188,23 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="setupOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Set up another device</h3>
+        <button type="button" class="modal-close" id="setupClose" aria-label="Close">×</button>
+      </div>
+      <p class="setup-warn"><b>This link contains your API keys.</b> Only open it on your own phone or computer, and don't send it in a chat or email anyone else can read. It works for 30 minutes.</p>
+      <div class="setup-qr" id="setupQr" aria-label="QR code with the setup link"></div>
+      <p class="modal-text setup-how">On your phone, point the camera at the code, or copy the link and open it in Safari there.</p>
+      <p class="sc-err" id="setupErr"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="setupCancel">Close</button>
+        <button type="button" class="btn-primary" id="setupCopy">Copy link</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="saveCardOverlay">
     <div class="modal">
       <div class="modal-header">
@@ -2309,6 +2354,13 @@
       <div class="field">
         <label>Reseller discount <span class="hint">off sale price</span></label>
         <input type="number" id="setReseller" step="0.01" value="3.04">
+      </div>
+
+      <h3>Another device</h3>
+      <p class="settings-note" id="setupDone" hidden></p>
+      <div class="field">
+        <button type="button" class="btn-secondary setup-btn" id="setupDeviceBtn">Set up another device</button>
+        <div class="settings-note">Makes a link and QR code that puts these keys on your phone or another browser, so prices work there too.</div>
       </div>
 
       <div class="settings-note"><button type="button" id="forgetToken">Forget saved tokens</button></div>
@@ -2548,6 +2600,50 @@
   let cardReturnTo = null;
   let cardReturnTripLabel = null;
 
+  // ---- "Set up another device" link ----
+  // Keys live in each browser's localStorage, so a new phone has none and every check came back
+  // blank there. Settings → "Set up another device" makes a link carrying them in the URL
+  // FRAGMENT (#setup=…): browsers never send the fragment to any server, GitHub Pages included.
+  // Opening it here saves the keys and strips the fragment from the address bar (and history)
+  // straight away. It carries an expiry (30 min); it can't be truly single-use without a server.
+  const SETUP_KEYS = {
+    apify: 'kickbros_apify_token', serper: 'kickbros_serper_token',
+    supaUrl: 'kickbros_supabase_url', supaKey: 'kickbros_supabase_anon_key', github: 'kickbros_github_token'
+  };
+  const SETUP_TTL_MS = 30 * 60 * 1000;
+  const APP_URL = 'https://td169.github.io/kickbros-product-search/';
+  function b64urlEncode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(s) {
+    const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+    return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+  }
+  // What happened with a #setup= link on this load, shown in Settings once the page is up.
+  const setupResult = (function readSetupLink() {
+    const m = /^#setup=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+    if (!location.hash.startsWith('#setup=')) return null;
+    // Out of the address bar and history first, whatever the link turns out to hold.
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    if (!m) return { ok: false, text: 'That setup link is damaged. Make a new one on the other device.' };
+    let data;
+    try { data = JSON.parse(b64urlDecode(m[1])); } catch (e) { return { ok: false, text: 'That setup link is damaged. Make a new one on the other device.' }; }
+    if (!data || data.v !== 1 || !data.k) return { ok: false, text: 'That setup link is damaged. Make a new one on the other device.' };
+    if (!(data.exp > Date.now())) return { ok: false, text: 'That setup link has expired (they last 30 minutes). Make a new one on the other device.' };
+    const saved = [];
+    try {
+      Object.keys(SETUP_KEYS).forEach(k => {
+        const v = typeof data.k[k] === 'string' ? data.k[k].trim() : '';
+        if (v) { localStorage.setItem(SETUP_KEYS[k], v); saved.push(k); }
+      });
+    } catch (e) { return { ok: false, text: 'This browser wouldn’t store the keys (private browsing?). Open the link in a normal Safari tab.' }; }
+    const names = { apify: 'Apify', serper: 'Serper', supaUrl: 'Supabase URL', supaKey: 'Supabase key', github: 'GitHub' };
+    return { ok: true, text: 'Keys added from your setup link: ' + saved.map(k => names[k]).join(', ') + '.' };
+  })();
+
   const TOKEN_KEY = 'kickbros_apify_token';
   const apifyTokenInput = el('setApifyToken');
   const savedToken = localStorage.getItem(TOKEN_KEY);
@@ -2627,6 +2723,46 @@
     apifyTokenInput.focus();
   });
 
+  // Making the link: lazily loads a small QR library (cdnjs) only when asked.
+  let setupLink = '';
+  function loadQrLib() {
+    if (window.QRCode) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+      s.onload = () => (window.QRCode ? resolve() : reject(new Error('no QRCode')));
+      s.onerror = () => reject(new Error('QR library did not load'));
+      document.head.appendChild(s);
+    });
+  }
+  el('setupDeviceBtn').addEventListener('click', async () => {
+    const k = {};
+    Object.keys(SETUP_KEYS).forEach(name => { const v = localStorage.getItem(SETUP_KEYS[name]); if (v) k[name] = v; });
+    el('setupErr').textContent = '';
+    el('setupQr').innerHTML = '';
+    if (!Object.keys(k).length) { setupLink = ''; el('setupErr').textContent = 'There are no keys saved on this device to send.'; el('setupOverlay').classList.add('open'); return; }
+    const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : APP_URL;
+    setupLink = base + '#setup=' + b64urlEncode(JSON.stringify({ v: 1, exp: Date.now() + SETUP_TTL_MS, k }));
+    el('setupOverlay').classList.add('open');
+    try {
+      await loadQrLib();
+      new window.QRCode(el('setupQr'), { text: setupLink, width: 252, height: 252, correctLevel: window.QRCode.CorrectLevel.L });
+    } catch (e) {
+      console.error('setup QR', e);
+      el('setupQr').innerHTML = '';
+      el('setupErr').textContent = 'The QR code couldn’t be drawn. Copy the link instead.';
+    }
+  });
+  function closeSetup() { el('setupOverlay').classList.remove('open'); el('setupQr').innerHTML = ''; setupLink = ''; }
+  el('setupClose').addEventListener('click', closeSetup);
+  el('setupCancel').addEventListener('click', closeSetup);
+  el('setupOverlay').addEventListener('click', e => { if (e.target === el('setupOverlay')) closeSetup(); });
+  el('setupCopy').addEventListener('click', async () => {
+    if (!setupLink) return;
+    try { await navigator.clipboard.writeText(setupLink); el('setupCopy').textContent = 'Copied'; setTimeout(() => { el('setupCopy').textContent = 'Copy link'; }, 1600); }
+    catch (e) { el('setupErr').textContent = 'Couldn’t copy here. Long-press the QR code’s link on the other device instead.'; }
+  });
+
   filterBtn.addEventListener('click', () => {
     filterPanel.classList.toggle('open');
     if (filterPanel.classList.contains('open')) renderFilterList();
@@ -2665,8 +2801,10 @@
   async function netFetch(url, opts, cfg) {
     const timeoutMs = (cfg && cfg.timeoutMs) || 20000;
     const retries = cfg && cfg.retries != null ? cfg.retries : 1;
+    const retryOnTimeout = !(cfg && cfg.retryOnTimeout === false);
     let lastErr = null;
     for (let attempt = 0; attempt <= retries; attempt++) {
+      if (attempt && lastErr && lastErr.kind === 'timeout' && !retryOnTimeout) break;
       if (attempt) await new Promise(r => setTimeout(r, 1500));
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -2686,7 +2824,7 @@
   }
 
   async function fetchRate() {
-    const res = await fetch('https://api.frankfurter.dev/v1/latest?from=EUR&to=GBP');
+    const res = await netFetch('https://api.frankfurter.dev/v1/latest?from=EUR&to=GBP', {}, { timeoutMs: 15000, retries: 1 });
     if (!res.ok) throw new Error('rate fetch failed');
     const data = await res.json();
     return data.rates.GBP;
@@ -2787,26 +2925,45 @@
     return isNaN(n) ? null : n;
   }
 
-  async function runApifyScrape(url, token) {
+  // `country` is 'GB' for the UK link and 'FR' for the French one. Without it Apify picks a proxy
+  // in a random country, and brand sites redirect by the visitor's country (a US address can be
+  // sent to the US site, with dollar prices), so a scrape could randomly come back without the
+  // £/€ price. If a run with the country set errors or comes back empty (that country's proxies
+  // unavailable on the account), it's tried once more without one, as it always ran before.
+  // The run itself can take up to the 60s actor limit, so the request gets 100s; it's retried
+  // only when the connection drops, since a retry after a timeout would just double the wait.
+  async function runApifyScrape(url, token, country) {
     const endpoint = `https://api.apify.com/v2/acts/apify~web-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(token)}&timeout=60`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        startUrls: [{ url }],
-        pageFunction: pageFunctionSource(),
-        proxyConfiguration: { useApifyProxy: true },
-        maxRequestRetries: 1,
-        maxPagesPerCrawl: 1,
-        waitUntil: ['networkidle2']
-      })
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`Apify request failed (${res.status}): ${errText.slice(0, 200)}`);
-    }
-    const items = await res.json();
-    return items && items[0] ? items[0] : null;
+    const once = async (proxyCountry) => {
+      const proxyConfiguration = { useApifyProxy: true };
+      if (proxyCountry) proxyConfiguration.apifyProxyCountry = proxyCountry;
+      const res = await netFetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          startUrls: [{ url }],
+          pageFunction: pageFunctionSource(),
+          proxyConfiguration,
+          maxRequestRetries: 1,
+          maxPagesPerCrawl: 1,
+          waitUntil: ['networkidle2']
+        })
+      }, { timeoutMs: 100000, retries: 1, retryOnTimeout: false });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`Apify request failed (${res.status}): ${errText.slice(0, 200)}`);
+      }
+      const items = await res.json();
+      return items && items[0] ? items[0] : null;
+    };
+    if (!country) return once(null);
+    let first = null, firstErr = null;
+    try { first = await once(country); } catch (e) { firstErr = e; }
+    if (first && !first['#error']) return first;
+    // A dropped connection or timeout isn't the country's fault: don't wait through another run.
+    if (firstErr && (firstErr.kind === 'timeout' || firstErr.kind === 'network')) throw firstErr;
+    console.warn('Apify run with proxy country', country, 'came back', firstErr ? firstErr.message : 'empty', '— trying without a country');
+    return once(null).catch(e => { if (first) return first; throw e; });
   }
 
   // Prefer the page's own schema.org price (JSON-LD) over regex-matched visible text —
@@ -2823,8 +2980,8 @@
   async function extractInfo(ukUrl, frUrl, token) {
     if (!token) throw new Error('Add your Apify API token in settings first.');
     const [ukResult, frResult] = await Promise.all([
-      runApifyScrape(ukUrl, token),
-      runApifyScrape(frUrl, token)
+      runApifyScrape(ukUrl, token, 'GB').catch(err => ({ '#error': (err && err.message) || 'scrape failed', netKind: err && err.kind })),
+      runApifyScrape(frUrl, token, 'FR').catch(err => ({ '#error': (err && err.message) || 'scrape failed', netKind: err && err.kind }))
     ]);
     const productName = (ukResult && ukResult.title) || (frResult && frResult.title) || null;
     const imageUrl = (ukResult && ukResult.ogImage) || (frResult && frResult.ogImage) || null;
@@ -2871,7 +3028,7 @@
     return data;
   }
   async function updateCatalogEntry(id, patch) {
-    if (!db || !id) return false;
+    if (!db || !id || isLocalId(id)) return false;
     const { error } = await db.from('products').update(patch).eq('id', id);
     if (error) console.error('updateCatalogEntry', error);
     return !error;
@@ -5751,7 +5908,7 @@
   // GBP -> chosen currency multiplier, today's rate. Throws rather than ever guessing a rate.
   async function scRate(cur) {
     if (cur === 'GBP') return 1;
-    const res = await fetch('https://api.frankfurter.dev/v1/latest?from=GBP&to=' + (cur === 'EUR' ? 'EUR' : 'USD'));
+    const res = await netFetch('https://api.frankfurter.dev/v1/latest?from=GBP&to=' + (cur === 'EUR' ? 'EUR' : 'USD'), {}, { timeoutMs: 15000, retries: 1 });
     if (!res.ok) throw new Error('rate fetch failed (' + res.status + ')');
     const data = await res.json();
     const r = Number(data && data.rates && data.rates[cur === 'EUR' ? 'EUR' : 'USD']);
@@ -6324,9 +6481,48 @@
     if (dots) dots.hidden = !loading;
   }
 
+  // A check on a device with no Supabase details still looks prices up: it gets a "local-" id,
+  // which every catalog write skips, instead of stopping before any search (which left every
+  // field blank on a phone that hadn't been set up).
+  let localIdSeq = 0;
+  function isLocalId(id) { return typeof id === 'string' && id.indexOf('local-') === 0; }
+
+  // Said plainly on the card when this device is missing a key the check needs.
+  function updateKeyWarn(scraped) {
+    const msgs = [];
+    const serper = !!serperTokenInput.value.trim(), apify = !!el('setApifyToken').value.trim();
+    if (!serper) msgs.push(scraped && apify
+      ? 'No Serper key on this device, so a price the scrape misses can’t be looked up on Google.'
+      : 'Add your Serper key in Settings: without it no prices can be looked up on this device.');
+    if (scraped && !apify && serper) msgs.push('No Apify key on this device, so prices come from Google only.');
+    if (!db) msgs.push('Not saved to the catalog: add your Supabase details in Settings.');
+    el('keyWarnText').textContent = msgs.join(' ');
+    el('keyWarn').hidden = !msgs.length;
+  }
+  el('keyWarnBtn').addEventListener('click', () => switchTab('settings'));
+
+  // Google (Serper) couldn't be reached for a side that's still blank: say so, one tap retries.
+  let lookupRetryFn = null;
+  function hideLookupRetry() { el('lookupRetry').hidden = true; lookupRetryFn = null; }
+  function showLookupRetry(id, fn) {
+    if (current.catalogId !== id) return;
+    const missing = [!el('frPrice').value && 'FR', !el('ukPrice').value && 'UK'].filter(Boolean);
+    if (!missing.length) { hideLookupRetry(); return; }
+    el('lookupRetry').textContent = 'Couldn’t reach Google for the ' + missing.join(' and ') + ' price. Tap to retry.';
+    el('lookupRetry').hidden = false;
+    lookupRetryFn = fn;
+  }
+  el('lookupRetry').addEventListener('click', () => {
+    const fn = lookupRetryFn;
+    hideLookupRetry();
+    if (fn) fn();
+  });
+
   function renderCard(brandLabel, productName, imageUrl, ukUrl, frUrl, ukPrice, frPrice, rate, notes) {
     setPriceLoading('frPrice', false);
     setPriceLoading('ukPrice', false);
+    hideLookupRetry();
+    el('keyWarn').hidden = true;
     el('brandName').textContent = brandLabel || 'Unrecognised brand';
     el('prodName').value = productName || '';
     el('prodImg').src = imageUrl || PLACEHOLDER_IMG;
@@ -6486,13 +6682,28 @@
   // correctly finds nothing for some items (e.g. a Chanel shoe with no Chanel-sourced Shopping
   // listing at all, only resellers) — that's the intended outcome, not a bug: no verified
   // listing means no price, never a reseller's possibly-different price passed off as one.
+  // Every Serper request goes through here: 20s limit, one automatic retry (netFetch). A request
+  // that still couldn't get through is counted in serperNetFailures and logged, so a check can
+  // tell "Google couldn't be reached" (worth a retry) apart from "Google had no price".
+  // Still strictly one request at a time: the retry waits for the first attempt to end.
+  let serperNetFailures = 0;
+  async function serperPost(endpoint, body, token, kind) {
+    try {
+      return await netFetch('https://google.serper.dev/' + endpoint, {
+        method: 'POST',
+        headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
+        body
+      }, { timeoutMs: 20000, retries: 1 });
+    } catch (e) {
+      serperNetFailures++;
+      try { const req = JSON.parse(body); serperLog.push({ kind: kind || endpoint, q: req.q, gl: req.gl, hl: req.hl, results: 'couldn’t reach Serper: ' + netErrorText(e) }); } catch (err) { /* log only */ }
+      throw e;
+    }
+  }
+
   async function serperShoppingLookup(query, token, isFr, brandLabel) {
     const body = JSON.stringify({ q: query, num: 10, gl: isFr ? 'fr' : 'gb', hl: isFr ? 'fr' : 'en' });
-    const res = await fetch('https://google.serper.dev/shopping', {
-      method: 'POST',
-      headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
-      body
-    });
+    const res = await serperPost('shopping', body, token);
     if (!res.ok) { logSerper('shopping', body, null); return null; }
     const data = await res.json();
     logSerper('shopping', body, data);
@@ -6510,11 +6721,7 @@
   // when the request failed, [] when it worked and found nothing.
   async function serperShoppingList(query, token) {
     const body = JSON.stringify({ q: query, num: 20, gl: 'gb', hl: 'en' });
-    const res = await fetch('https://google.serper.dev/shopping', {
-      method: 'POST',
-      headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
-      body
-    });
+    const res = await serperPost('shopping', body, token, 'shopping (market price)');
     if (!res.ok) { logSerper('shopping (market price)', body, null); return null; }
     const data = await res.json();
     logSerper('shopping (market price)', body, data);
@@ -6538,11 +6745,7 @@
     const body = JSON.stringify({ q: query, num, gl: isFr && !english ? 'fr' : 'gb', hl: isFr && !english ? 'fr' : 'en' });
     const hit = serperCache.get(body);
     if (hit && Date.now() - hit.at < SERPER_CACHE_MS) { logSerper('search (reused)', body, hit.data); return hit.data; }
-    const res = await fetch('https://google.serper.dev/search', {
-      method: 'POST',
-      headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
-      body
-    });
+    const res = await serperPost('search', body, token);
     if (!res.ok) { logSerper('search', body, null); return null; }
     const data = await res.json();
     logSerper('search', body, data);
@@ -6668,11 +6871,13 @@
     return pieces.sort((a, b) => b.length - a.length)[0] || last;
   }
 
-  async function serperLookup(url, token, targetHostname, brandLabel) {
+  async function serperLookup(url, token, targetHostname, brandLabel, side) {
     // gl/hl locale hints matter here: Google's "exact URL as query" ranking is noticeably more
     // forgiving for English/UK content than French, so an FR lookup without them is more likely
     // to surface a weak/unrelated top result than the UK lookup does with the same technique.
-    const isFr = /\bfr[-_.]|\/fr\//i.test(url);
+    // The caller says which side this is ('uk' -> gl gb/hl en, 'fr' -> gl fr/hl fr); guessing it
+    // from the link's text is only a fallback for a caller that doesn't.
+    const isFr = side ? side === 'fr' : /\bfr[-_.]|\/fr\//i.test(url);
     const codeHint = productCode(url);
     // A result only ever gets its price/title trusted if it's actually on the brand's own site
     // (or a genuine subdomain of it) — never an off-domain result, and never just whatever
@@ -6854,11 +7059,8 @@
   // against live data that this reliably returns the exact listing photo, whereas a
   // name-text search can match a different colourway/variant of the same model.
   async function serperImageSearch(url, token) {
-    const res = await fetch('https://google.serper.dev/images', {
-      method: 'POST',
-      headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: url, num: 3 })
-    });
+    // gl/hl explicit like every other call: never left to Serper's default (US) or the device.
+    const res = await serperPost('images', JSON.stringify({ q: url, num: 3, gl: 'gb', hl: 'en' }), token);
     if (!res.ok) return null;
     const data = await res.json();
     const top = data && data.images && data.images[0];
@@ -6891,6 +7093,7 @@
   async function trySerperFill(id, ukUrl, frUrl, brandLabel) {
     const token = serperTokenInput.value.trim();
     if (!token) return;
+    const netBefore = serperNetFailures;
     let nameApplied = false, anyApplied = false;
 
     // These only ever touch the DOM, so they must stay guarded by current.catalogId — if the
@@ -6940,7 +7143,7 @@
 
       if (ukUrl && !code && !hasPrice('ukPrice')) {
         if (current.catalogId === id && !el('ukPrice').value) setPriceLoading('ukPrice', true);
-        const ukInfo = await serperLookup(ukUrl, token, new URL(ukUrl).hostname, brandLabel).catch(err => { console.error('serperLookup (UK)', id, err); return null; });
+        const ukInfo = await serperLookup(ukUrl, token, new URL(ukUrl).hostname, brandLabel, 'uk').catch(err => { console.error('serperLookup (UK)', id, err); return null; });
         applyName(ukInfo && ukInfo.title);
         applyPrice('ukPrice', ukInfo ? parseMoney(ukInfo.gbpPrice) : null);
         if (current.catalogId === id) { setPriceLoading('ukPrice', false); recalc(); }
@@ -6948,7 +7151,7 @@
 
       if (frUrl && !code && !hasPrice('frPrice')) {
         if (current.catalogId === id && !el('frPrice').value) setPriceLoading('frPrice', true);
-        const frInfo = await serperLookup(frUrl, token, new URL(frUrl).hostname, brandLabel).catch(err => { console.error('serperLookup (FR)', id, err); return null; });
+        const frInfo = await serperLookup(frUrl, token, new URL(frUrl).hostname, brandLabel, 'fr').catch(err => { console.error('serperLookup (FR)', id, err); return null; });
         applyName(frInfo && frInfo.title);
         applyPrice('frPrice', frInfo ? parseMoney(frInfo.eurPrice) : null);
         if (current.catalogId === id) { setPriceLoading('frPrice', false); recalc(); }
@@ -7000,6 +7203,9 @@
       console.error('trySerperFill failed for', id, e);
       if (current.catalogId === id) { setPriceLoading('ukPrice', false); setPriceLoading('frPrice', false); }
     }
+    // A blank price because Google couldn't be reached (not because it had none): offer a retry.
+    // trySerperFill skips whichever side already has a price, so the retry only redoes the gap.
+    if (serperNetFailures > netBefore) showLookupRetry(id, () => trySerperFill(id, ukUrl, frUrl, brandLabel));
   }
 
   // For scraped brands where the page's own og:image was missing — same Google Images
@@ -7040,6 +7246,7 @@
   async function trySerperPriceFallback(id, ukUrl, frUrl, brandLabel, needUk, needFr) {
     const token = serperTokenInput.value.trim();
     if (!token || (!needUk && !needFr)) return;
+    const netBefore = serperNetFailures;
     let nameApplied = false;
 
     function applyName(title) {
@@ -7062,14 +7269,14 @@
     try {
       if (needUk) {
         if (current.catalogId === id) setPriceLoading('ukPrice', true);
-        const ukInfo = await serperLookup(ukUrl, token, new URL(ukUrl).hostname, brandLabel).catch(err => { console.error('serperLookup (UK)', id, err); return null; });
+        const ukInfo = await serperLookup(ukUrl, token, new URL(ukUrl).hostname, brandLabel, 'uk').catch(err => { console.error('serperLookup (UK)', id, err); return null; });
         applyName(ukInfo && ukInfo.title);
         applyPrice('ukPrice', ukInfo ? parseMoney(ukInfo.gbpPrice) : null);
         if (current.catalogId === id) { setPriceLoading('ukPrice', false); recalc(); }
       }
       if (needFr) {
         if (current.catalogId === id) setPriceLoading('frPrice', true);
-        const frInfo = await serperLookup(frUrl, token, new URL(frUrl).hostname, brandLabel).catch(err => { console.error('serperLookup (FR)', id, err); return null; });
+        const frInfo = await serperLookup(frUrl, token, new URL(frUrl).hostname, brandLabel, 'fr').catch(err => { console.error('serperLookup (FR)', id, err); return null; });
         applyName(frInfo && frInfo.title);
         applyPrice('frPrice', frInfo ? parseMoney(frInfo.eurPrice) : null);
         if (current.catalogId === id) { setPriceLoading('frPrice', false); recalc(); }
@@ -7090,11 +7297,15 @@
       console.error('trySerperPriceFallback failed for', id, e);
       if (current.catalogId === id) { setPriceLoading('ukPrice', false); setPriceLoading('frPrice', false); }
     }
+    if (serperNetFailures > netBefore) {
+      showLookupRetry(id, () => trySerperPriceFallback(id, ukUrl, frUrl, brandLabel, !el('ukPrice').value, !el('frPrice').value));
+    }
   }
 
   // Some brands' sites block automated scraping outright (bot protection) — for those,
   // skip the doomed scrape attempt entirely and go straight to a guided manual-entry view.
-  async function showManualMode(ukUrl, frUrl, brandLabel, brandKey, guessedName) {
+  // `scraped`: a brand that's normally scraped, here only because this device has no Apify key.
+  async function showManualMode(ukUrl, frUrl, brandLabel, brandKey, guessedName, scraped) {
     resetCardMode();
     card.classList.add('manual-mode');
     current.catalogId = null;
@@ -7136,6 +7347,7 @@
       cached ? 'Pre-filled from a previous check of this item — worth a quick glance before you commit.' : '');
     el('frPrice').placeholder = 'tap here';
     el('ukPrice').placeholder = 'tap here';
+    updateKeyWarn(!!scraped);
     renderStatusPill(el('statusBtn'), (existing && existing.status) || 'stock');
     // ukUrl/frUrl are the effective values (after the existing-catalog fallback above), so
     // this only actually flags a side as missing when we truly don't have a link for it yet —
@@ -7163,8 +7375,12 @@
         url_uk: ukUrl, url_fr: frUrl,
         eu_retail: initialFrPrice, uk_retail: initialUkPrice
       });
-      if (!row) { setStatus('Couldn’t save to the catalog — check your Supabase settings.', true); return; }
-      id = row.id;
+      if (row) id = row.id;
+      else {
+        // Not saved, but the prices are still looked up and shown: a blank card helps nobody.
+        id = 'local-' + (++localIdSeq);
+        if (db) setStatus('Couldn’t save to the catalog — check your Supabase settings. Prices are still being looked up.', true);
+      }
       current.catalogId = id;
     }
 
@@ -7194,8 +7410,10 @@
   async function runCheck(ukUrl, frUrl, brandLabel, brandKey) {
     const token = el('setApifyToken').value.trim();
     if (!token) {
-      setStatus('Add your Apify API token in Settings first.', true);
-      switchTab('settings');
+      // No Apify key on this device (a phone that was never set up): still find the prices on
+      // Google the way the unscrapeable brands do, and say on the card what's missing, rather
+      // than bouncing to Settings with nothing looked up.
+      showManualMode(ukUrl, frUrl, brandLabel, brandKey, null, true);
       return;
     }
     resetCardMode();
@@ -7227,6 +7445,7 @@
       const ukPrice = info.ukPrice != null ? info.ukPrice : (existing ? existing.uk_retail : null);
       const frPrice = info.frPrice != null ? info.frPrice : (existing ? existing.eu_retail : null);
       renderCard(brandLabel, productName, imageUrl, ukUrl, frUrl, ukPrice, frPrice, rate, info.notes);
+      updateKeyWarn(true);
       renderStatusPill(el('statusBtn'), (existing && existing.status) || 'stock');
       const fields = {
         brand: brandLabel, product_name: productName, sku,
@@ -7245,13 +7464,12 @@
         serperFollowUps(existing.id, ukUrl, frUrl, brandLabel, needUk, needFr, !imageUrl);
       } else {
         const row = await addCatalogEntry(fields);
-        if (row) {
-          current.catalogId = row.id;
-          recalc();
-          serperFollowUps(row.id, ukUrl, frUrl, brandLabel, needUk, needFr, !imageUrl);
-        } else {
-          setStatus('Couldn’t save to the catalog — check your Supabase settings.', true);
-        }
+        // Not saved (no Supabase on this device, or the insert failed): still fill the gaps.
+        const id = row ? row.id : 'local-' + (++localIdSeq);
+        if (!row && db) setStatus('Couldn’t save to the catalog — check your Supabase settings.', true);
+        current.catalogId = id;
+        recalc();
+        serperFollowUps(id, ukUrl, frUrl, brandLabel, needUk, needFr, !imageUrl);
       }
     } catch (err) {
       setStatus('Something went wrong. Check the links manually below.', true);
@@ -8113,6 +8331,14 @@
     recalc();
     syncSkuCache();
   });
+
+  // A #setup= link was opened: show Settings with what happened.
+  if (setupResult) {
+    el('setupDone').textContent = setupResult.text;
+    el('setupDone').style.color = setupResult.ok ? 'var(--profit)' : 'var(--danger)';
+    el('setupDone').hidden = false;
+    switchTab('settings');
+  }
 })();
 </script>
 </body>

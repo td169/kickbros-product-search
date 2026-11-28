@@ -6,6 +6,25 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-28 (evening) — Prices work the same abroad, and on a bad connection
+
+- **Being in France changes nothing now.** I checked everything the app sends: none of it depends
+  on your phone's language, time zone or location. The one real gap was the scraper (Apify): it
+  used a random country's connection, and brand sites redirect by country, so it could land on the
+  US site with no £ or € price. It now always visits UK links from the UK and French links from
+  France.
+- **Slow 4G or roaming:** every Google lookup now gives up after 20 seconds and tries once more by
+  itself. If it still can't get through, the card says "Couldn't reach Google for the FR price. Tap
+  to retry." instead of just leaving the box empty.
+- **Phone with no keys:** the card now says what's missing ("Add your Serper key in Settings",
+  "Not saved to the catalog"…) instead of showing blank boxes. Without the Apify key it still gets
+  the prices from Google. Without Supabase it still looks the prices up; it just can't save them.
+- **Settings → Set up another device** makes a QR code and link that copies all your keys onto
+  your phone. Scan it with the phone's camera, it opens the app and fills Settings. The link has
+  your keys in it, so only open it on your own devices. It stops working after 30 minutes.
+
+---
+
 ## 2026-11-28 (later still) — Search by image finds UK stores first
 
 - **UK links come first.** The photo search now asks Google Lens for UK results explicitly, so it
