@@ -842,6 +842,45 @@ unrelated to what one customer happened to pay). Reopening an existing entry via
 overridden — so revisiting an item to fix its FR/UK RRP never silently nudges an
 already-recorded sale price.
 
+### Store finder (Trip Detail, `#storeFinder`)
+
+A Leaflet map of the supported brands' main Paris stores, at the bottom of every trip page.
+Leaflet 1.9.4 comes from cdnjs and is only injected the first time a trip is opened
+(`sfLoadLeaflet`), with OpenStreetMap tiles (no key). `renderStoreMap(label)` runs from
+`openTripDetail`, not `renderTripDetail` (which re-runs after every save and would keep re-fitting
+the map). The map is created once and reused; `invalidateSize()` runs after showing, since it was
+built or last sized while the view was hidden.
+
+- **`PARIS_STORES`** is the list (brand key, name, address, lat/lng). Addresses were checked on
+  2026-11-28 against the brands' own store locators where search could read them (LV, Dior, Chanel,
+  Hermès, Prada, Moncler, Burberry), otherwise press/tourism listings, and those carry `check: true`.
+  **Coordinates are OpenStreetMap Nominatim's result for that exact house number** (every one came
+  back as a house-level match, not a street centroid), never guessed. Still to be checked by a
+  person (`check: true`): LV 170 Bd Saint-Germain (LV's pages also mention 6 Place
+  Saint-Germain-des-Prés), Goyard 233 Rue Saint-Honoré (no goyard.com page read; a 66 Rue François
+  1er store was only reported by a blog, so it's left out), Gucci 56 Av. Montaigne (new flagship,
+  press only) and 229 Rue Saint-Honoré (Valigeria, 2022 press), Loro Piana 38 Av. Montaigne and
+  12 Rue du Fbg Saint-Honoré, Balenciaga 57 Av. Montaigne, 336 Rue Saint-Honoré and 10 Av. George V.
+  Burberry is at 376-378 Rue Saint-Honoré now; its old 56 Rue du Fbg Saint-Honoré store is gone.
+- Brand chips are single-select ("All" or one brand) and re-fit the map to what's shown.
+- **Directions** opens Apple Maps (`maps.apple.com/?daddr=`) on iPhone/iPad (including iPadOS
+  reporting as `MacIntel` with touch), Google Maps (`/maps/dir/?api=1&destination=`) elsewhere.
+- **Hotel pin.** Trips didn't record which hotel was picked, so "Use this trip" now passes the
+  hotel name and "Create trip" writes `trips.hotel_name` in a **separate update after the trip's
+  upsert** (and `loadTripHotelName` reads it with its own query), so a missing column never stops a
+  trip saving or loading. `tracked_hotels` has no coordinates, so `sfHotelPosition` geocodes the
+  name once via Nominatim (bounded to Paris) and caches the answer, found or not, in localStorage
+  (`kickbros_hotel_geo`); a failed request isn't cached. Booking.com flat listings with marketing
+  names often aren't found, and the map says so. SQL, once:
+  ```sql
+  alter table trips add column if not exists hotel_name text;
+  ```
+- **"Locate me"** is the only thing that asks for location (never on load): a blue dot plus an
+  accuracy circle. Needs https, which GitHub Pages is.
+- **Phone gestures.** Leaflet's own CSS sets `touch-action` on the map, so one finger pans it and
+  pinch zooms it without moving the page. The map is `min(58vh, 440px)` tall, so there's always page
+  above and below it to scroll on. `scrollWheelZoom` is off so a desktop scroll passes over it.
+
 ### Home trip widget (`#tripWidgets`, top of the Home tab)
 
 Full-width cards right under the Home heading and above the section tiles, because they're

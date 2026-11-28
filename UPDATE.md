@@ -6,6 +6,24 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-28 (later) — Store finder map on every trip
+
+- At the bottom of a trip's page there's now a **Store finder**: a map of Paris with the main
+  stores of every brand the app supports (Louis Vuitton, Dior, Chanel, Hermès, Goyard, Gucci,
+  Prada, Loro Piana, Moncler, Balenciaga, Burberry). 24 stores in all.
+- Tap a brand along the top to show only its stores, or "All". Tap a pin for the store's name,
+  address and a **Directions** button (Apple Maps on your iPhone, Google Maps on a computer).
+- **Locate me** puts a blue dot where you are. It only asks for your location when you tap it.
+- **Your hotel** shows as a gold pin when the trip was made from Plan next trip with a hotel. Some
+  Booking.com flats can't be found on the map by name; it tells you when that happens.
+- One finger moves the map and two fingers zoom it, without the page moving.
+
+Some store addresses only came from press and guide listings, not the brand's own website. They're
+listed in CLAUDE.md (Store finder) so you can check them. The hotel pin needs a one-off SQL line
+(also there); without it everything else on the map still works.
+
+---
+
 ## 2026-11-28 — Savings card: market price and other currencies
 
 - **Market price for rare stock.** A product now has a "Market price (rare stock)" box, below the

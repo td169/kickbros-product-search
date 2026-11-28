@@ -1053,6 +1053,42 @@
   .td-stat-note{display:block;margin-top:4px;font-size:12px;color:var(--muted);}
   .td-stat-value small{font-size:12px;font-weight:600;color:var(--muted);}
 
+  /* Store finder (Trip Detail): Leaflet map of the brands' Paris stores. */
+  .sf{margin-top:8px;}
+  .sf-chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .sf-chips::-webkit-scrollbar{display:none;}
+  .sf-chip{
+    flex:none;border:1px solid var(--line);background:var(--card-bg);color:var(--ink);
+    padding:7px 12px;border-radius:var(--radius-pill);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .sf-chip[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink);}
+  .sf-map-wrap{position:relative;}
+  /* Shorter than the screen on purpose, so there's always page to scroll on above and below it. */
+  .sf-map{height:min(58vh,440px);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);z-index:0;}
+  .sf-locate{
+    position:absolute;right:10px;bottom:10px;z-index:500;display:flex;align-items:center;gap:6px;
+    border:none;background:#fff;color:#111;padding:9px 13px;border-radius:var(--radius-pill);
+    font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  .sf-locate:disabled{color:#888;cursor:wait;}
+  .sf-msg{margin:8px 2px 0;font-size:12px;line-height:1.45;color:var(--muted);}
+  .sf-msg:empty{display:none;}
+  .sf-msg.err{color:var(--danger);}
+  .sf-pin{
+    display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;
+    background:#111;color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);
+    font:800 10px/1 'Inter',sans-serif;letter-spacing:-.02em;
+  }
+  .sf-pin.hotel{background:#b8862b;font-size:15px;}
+  .sf-pop{font-family:'Inter',sans-serif;min-width:170px;}
+  .sf-pop b{display:block;font-size:13.5px;margin-bottom:3px;}
+  .sf-pop span{display:block;font-size:12px;color:#555;line-height:1.4;}
+  .sf-pop a.sf-dir{
+    display:inline-block;margin-top:8px;padding:6px 12px;border-radius:100px;background:#111;color:#fff !important;
+    font-size:12px;font-weight:700;text-decoration:none;
+  }
+  .sf-me{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35);}
+
   .td-section-title{
     display:flex;align-items:center;gap:8px;margin:22px 2px 10px;
     font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
@@ -2001,6 +2037,19 @@
       <b>No products yet</b>
       <span>Paste a link or pick from your catalog to start this trip's list.</span>
     </div>
+
+    <section class="sf" id="storeFinder" aria-labelledby="storeFinderTitle">
+      <h2 class="td-section-title" id="storeFinderTitle">Store finder</h2>
+      <div class="sf-chips" id="sfChips" role="group" aria-label="Show stores for"></div>
+      <div class="sf-map-wrap">
+        <div class="sf-map" id="sfMap" aria-label="Map of Paris stores"></div>
+        <button type="button" class="sf-locate" id="sfLocateBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>
+          Locate me
+        </button>
+      </div>
+      <p class="sf-msg" id="sfMsg"></p>
+    </section>
   </main>
 
   <main class="view" id="planTripView">
@@ -3285,6 +3334,7 @@
     // detail screen — it would otherwise float over the detail view's own content.
     el('tripsDock').classList.remove('show');
     renderTripDetail(label);
+    renderStoreMap(label);
   }
 
   // The hero mirrors the Home trip widget: green while the trip is on, a countdown before it,
@@ -3317,6 +3367,196 @@
     el('tripDetailDates').textContent = dates || 'Add dates in Edit trip details';
     el('tripDetailTitle').textContent = label;
   }
+
+  // ---- Store finder (Trip Detail) ----
+  // The brands' main Paris stores. Addresses were checked against each brand's own store locator
+  // where it could be read, otherwise against press/tourism listings (`src`), on 2026-11-28; the
+  // coordinates are OpenStreetMap's (Nominatim) for that exact house number, not guesses. `check`
+  // marks the ones no brand page confirmed, listed in CLAUDE.md for a human to look at.
+  const PARIS_STORES = [
+    { brand: 'lv', name: 'Louis Vuitton Maison Champs-Élysées', address: '101 Avenue des Champs-Élysées, 75008', lat: 48.871690, lng: 2.300497 },
+    { brand: 'lv', name: 'Louis Vuitton Maison Vendôme', address: '2 Place Vendôme, 75001', lat: 48.866677, lng: 2.328827 },
+    { brand: 'lv', name: 'Louis Vuitton Montaigne', address: '22 Avenue Montaigne, 75008', lat: 48.866278, lng: 2.305317 },
+    { brand: 'lv', name: 'Louis Vuitton Saint-Germain-des-Prés', address: '170 Boulevard Saint-Germain, 75006', lat: 48.854032, lng: 2.332961, check: true },
+    { brand: 'dior', name: 'Dior 30 Montaigne', address: '30 Avenue Montaigne, 75008', lat: 48.866693, lng: 2.306120 },
+    { brand: 'dior', name: 'Dior Champs-Élysées', address: '127 Avenue des Champs-Élysées, 75008', lat: 48.872599, lng: 2.297634 },
+    { brand: 'chanel', name: 'Chanel 31 Cambon', address: '31 Rue Cambon, 75001', lat: 48.868148, lng: 2.326717 },
+    { brand: 'chanel', name: 'Chanel 42 Montaigne', address: '42 Avenue Montaigne, 75008', lat: 48.867334, lng: 2.307363 },
+    { brand: 'chanel', name: 'Chanel Faubourg Saint-Honoré', address: '21 Rue du Faubourg Saint-Honoré, 75008', lat: 48.868827, lng: 2.321306 },
+    { brand: 'hermes', name: 'Hermès Faubourg Saint-Honoré', address: '24 Rue du Faubourg Saint-Honoré, 75008', lat: 48.868871, lng: 2.321719 },
+    { brand: 'hermes', name: 'Hermès Sèvres (Rive Gauche)', address: '17 Rue de Sèvres, 75006', lat: 48.851622, lng: 2.327828 },
+    { brand: 'goyard', name: 'Goyard Saint-Honoré', address: '233 Rue Saint-Honoré, 75001', lat: 48.866299, lng: 2.328984, check: true },
+    { brand: 'gucci', name: 'Gucci Montaigne', address: '56 Avenue Montaigne, 75008', lat: 48.868106, lng: 2.308861, check: true },
+    { brand: 'gucci', name: 'Gucci Valigeria (luggage)', address: '229 Rue Saint-Honoré, 75001', lat: 48.866081, lng: 2.329485, check: true },
+    { brand: 'prada', name: 'Prada Montaigne', address: '10-12 Avenue Montaigne, 75008', lat: 48.865663, lng: 2.304129 },
+    { brand: 'prada', name: 'Prada Faubourg', address: '6 Rue du Faubourg Saint-Honoré, 75008', lat: 48.868614, lng: 2.322754 },
+    { brand: 'loropiana', name: 'Loro Piana Montaigne', address: '38 Avenue Montaigne, 75008', lat: 48.867166, lng: 2.307038, check: true },
+    { brand: 'loropiana', name: 'Loro Piana Faubourg Saint-Honoré', address: '12 Rue du Faubourg Saint-Honoré, 75008', lat: 48.868677, lng: 2.322559, check: true },
+    { brand: 'moncler', name: 'Moncler Champs-Élysées', address: '119 Avenue des Champs-Élysées, 75008', lat: 48.872316, lng: 2.298525 },
+    { brand: 'moncler', name: 'Moncler Faubourg', address: '7 Rue du Faubourg Saint-Honoré, 75008', lat: 48.868557, lng: 2.322405 },
+    { brand: 'balenciaga', name: 'Balenciaga Montaigne', address: '57 Avenue Montaigne, 75008', lat: 48.868314, lng: 2.308401, check: true },
+    { brand: 'balenciaga', name: 'Balenciaga Saint-Honoré', address: '336 Rue Saint-Honoré, 75001', lat: 48.865856, lng: 2.330371, check: true },
+    { brand: 'balenciaga', name: 'Balenciaga Couture (George V)', address: '10 Avenue George V, 75008', lat: 48.865753, lng: 2.301664, check: true },
+    { brand: 'burberry', name: 'Burberry Rue Saint-Honoré', address: '376-378 Rue Saint-Honoré, 75001', lat: 48.867413, lng: 2.326521 }
+  ];
+  const SF_PIN = { lv: 'LV', dior: 'Dior', chanel: 'CC', hermes: 'H', goyard: 'Goy', gucci: 'GG', prada: 'Pra', loropiana: 'LP', moncler: 'Mon', balenciaga: 'Bal', burberry: 'Bur' };
+  const LEAFLET_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+  const LEAFLET_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
+  const SF_HOTEL_GEO_KEY = 'kickbros_hotel_geo';
+  let sfLeaflet = null;      // promise for window.L
+  let sfMap = null, sfStoreLayer = null, sfHotelLayer = null, sfMeLayer = null;
+  let sfBrand = 'all';
+  let sfRun = 0;
+
+  function sfIsApple() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function sfDirections(lat, lng, name) {
+    return sfIsApple()
+      ? 'https://maps.apple.com/?daddr=' + lat + ',' + lng + '&q=' + encodeURIComponent(name)
+      : 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
+  }
+  function sfSetMsg(text, isErr) {
+    el('sfMsg').textContent = text || '';
+    el('sfMsg').classList.toggle('err', !!isErr);
+  }
+  // Leaflet is only fetched the first time a trip page is opened, not on every app load.
+  function sfLoadLeaflet() {
+    if (window.L) return Promise.resolve(window.L);
+    if (sfLeaflet) return sfLeaflet;
+    sfLeaflet = new Promise((resolve, reject) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = LEAFLET_CSS;
+      document.head.appendChild(css);
+      const s = document.createElement('script');
+      s.src = LEAFLET_JS;
+      s.onload = () => (window.L ? resolve(window.L) : reject(new Error('Leaflet did not load')));
+      s.onerror = () => reject(new Error('Leaflet did not load'));
+      document.head.appendChild(s);
+    }).catch(e => { sfLeaflet = null; throw e; });
+    return sfLeaflet;
+  }
+  function sfPopup(name, address, lat, lng, extra) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sf-pop';
+    const b = document.createElement('b'); b.textContent = name; wrap.appendChild(b);
+    const a = document.createElement('span'); a.textContent = address; wrap.appendChild(a);
+    if (extra) { const e = document.createElement('span'); e.textContent = extra; wrap.appendChild(e); }
+    const d = document.createElement('a');
+    d.className = 'sf-dir'; d.href = sfDirections(lat, lng, name); d.target = '_blank'; d.rel = 'noopener';
+    d.textContent = 'Directions';
+    wrap.appendChild(d);
+    return wrap;
+  }
+  function sfRenderChips() {
+    const wrap = el('sfChips');
+    wrap.innerHTML = '';
+    const keys = ['all'].concat(Object.keys(BRANDS).filter(k => PARIS_STORES.some(s => s.brand === k)));
+    keys.forEach(k => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sf-chip';
+      b.textContent = k === 'all' ? 'All' : BRANDS[k].name;
+      b.setAttribute('aria-pressed', String(sfBrand === k));
+      b.addEventListener('click', () => { sfBrand = k; sfRenderChips(); sfShowStores(true); });
+      wrap.appendChild(b);
+    });
+  }
+  function sfShowStores(fit) {
+    if (!sfMap) return;
+    const L = window.L;
+    sfStoreLayer.clearLayers();
+    const shown = PARIS_STORES.filter(s => sfBrand === 'all' || s.brand === sfBrand);
+    shown.forEach(s => {
+      const icon = L.divIcon({ className: '', html: '<div class="sf-pin">' + SF_PIN[s.brand] + '</div>', iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] });
+      L.marker([s.lat, s.lng], { icon, title: s.name, keyboard: true })
+        .bindPopup(() => sfPopup(s.name, s.address + ', Paris', s.lat, s.lng))
+        .addTo(sfStoreLayer);
+    });
+    if (fit && shown.length) {
+      const pts = shown.map(s => [s.lat, s.lng]);
+      sfHotelLayer.eachLayer(m => pts.push(m.getLatLng()));
+      sfMap.fitBounds(pts, { padding: [36, 36], maxZoom: 16 });
+    }
+  }
+  // Hotel names from Booking.com have no coordinates on record, so they're looked up once on
+  // OpenStreetMap and remembered on this device. Flats with marketing names often aren't found.
+  async function sfHotelPosition(name) {
+    let cache = {};
+    try { cache = JSON.parse(localStorage.getItem(SF_HOTEL_GEO_KEY) || '{}') || {}; } catch (e) { cache = {}; }
+    if (Object.prototype.hasOwnProperty.call(cache, name)) return cache[name];
+    let pos = null;
+    try {
+      const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr&viewbox=2.25,48.90,2.42,48.81&bounded=1&q=' + encodeURIComponent(name + ', Paris');
+      const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+      if (!res.ok) return null;  // not cached: try again next time
+      const data = await res.json();
+      if (data && data[0]) pos = { lat: Number(data[0].lat), lng: Number(data[0].lon), address: data[0].display_name };
+    } catch (e) { return null; }
+    cache[name] = pos;
+    try { localStorage.setItem(SF_HOTEL_GEO_KEY, JSON.stringify(cache)); } catch (e) { /* fine */ }
+    return pos;
+  }
+  async function loadTripHotelName(label) {
+    if (!db) return null;
+    // Its own query: until trips.hotel_name exists this fails, and nothing else may fail with it.
+    const { data, error } = await db.from('trips').select('hotel_name').eq('trip_label', label).maybeSingle();
+    if (error) { console.warn('trips.hotel_name not readable (column missing?)', error.message); return null; }
+    return (data && data.hotel_name) || null;
+  }
+  async function renderStoreMap(label) {
+    const run = ++sfRun;
+    sfRenderChips();
+    let L;
+    try { L = await sfLoadLeaflet(); }
+    catch (e) { if (run === sfRun) sfSetMsg('The map couldn’t load. Check your connection and reopen the trip.', true); return; }
+    if (run !== sfRun) return;
+    if (!sfMap) {
+      sfMap = L.map('sfMap', { scrollWheelZoom: false, tap: false, zoomSnap: 0.5 }).setView([48.8686, 2.3160], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(sfMap);
+      sfStoreLayer = L.layerGroup().addTo(sfMap);
+      sfHotelLayer = L.layerGroup().addTo(sfMap);
+      sfMeLayer = L.layerGroup().addTo(sfMap);
+    }
+    // The view was hidden until now, so Leaflet has to re-measure the box.
+    setTimeout(() => sfMap && sfMap.invalidateSize(), 60);
+    sfSetMsg('');
+    sfHotelLayer.clearLayers();
+    sfShowStores(true);
+    const hotel = await loadTripHotelName(label);
+    if (run !== sfRun || !hotel) return;
+    const pos = await sfHotelPosition(hotel);
+    if (run !== sfRun) return;
+    if (!pos) { sfSetMsg('Your hotel (' + hotel + ') couldn’t be found on the map.'); return; }
+    const icon = L.divIcon({ className: '', html: '<div class="sf-pin hotel" aria-hidden="true">🛏</div>', iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] });
+    L.marker([pos.lat, pos.lng], { icon, title: 'Your hotel: ' + hotel, zIndexOffset: 1000 })
+      .bindPopup(() => sfPopup(hotel, pos.address, pos.lat, pos.lng, 'Your hotel'))
+      .addTo(sfHotelLayer);
+    sfShowStores(true);
+  }
+  // Location is only asked for when "Locate me" is tapped, never on page load.
+  el('sfLocateBtn').addEventListener('click', () => {
+    if (!sfMap) return;
+    if (!navigator.geolocation) { sfSetMsg('This browser can’t share your location.', true); return; }
+    const btn = el('sfLocateBtn');
+    btn.disabled = true;
+    sfSetMsg('Finding you…');
+    navigator.geolocation.getCurrentPosition(p => {
+      btn.disabled = false;
+      const L = window.L, ll = [p.coords.latitude, p.coords.longitude];
+      sfMeLayer.clearLayers();
+      L.circle(ll, { radius: Math.min(p.coords.accuracy || 0, 300), color: '#1a73e8', weight: 1, fillOpacity: 0.12 }).addTo(sfMeLayer);
+      L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="sf-me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), title: 'You are here', zIndexOffset: 2000 }).addTo(sfMeLayer);
+      sfMap.setView(ll, Math.max(sfMap.getZoom(), 15));
+      sfSetMsg('');
+    }, err => {
+      btn.disabled = false;
+      sfSetMsg(err && err.code === 1 ? 'Location is turned off for this site. Allow it in your browser settings to see where you are.'
+        : 'Couldn’t find your location. Try again outside or with Wi-Fi on.', true);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
 
   async function renderTripDetail(label) {
     currentTripDetailLabel = label;
@@ -3879,7 +4119,8 @@
           start: f.outbound_date,
           end: f.return_date,
           flight: f.total_price,
-          hotel: c.hotelPrice || 0
+          hotel: c.hotelPrice || 0,
+          hotelName: c.hotelPrice != null ? c.hotelName : null
         });
       });
       card.appendChild(useBtn);
@@ -4116,7 +4357,10 @@
   // `prefill` (optional) lets "Use this trip" from the Plan-next-trip screen pre-populate every
   // field with a scanned candidate's numbers — still fully editable before creating, same as
   // every other scraped/suggested figure elsewhere in this app.
+  // The hotel picked on Plan next trip, saved as trips.hotel_name so the Store finder can pin it.
+  let newTripHotelName = null;
   function openNewTripModal(prefill) {
+    newTripHotelName = (prefill && prefill.hotelName) || null;
     el('newTripName').value = (prefill && prefill.name) || '';
     el('newTripStart').value = (prefill && prefill.start) || '';
     el('newTripEnd').value = (prefill && prefill.end) || '';
@@ -4148,6 +4392,11 @@
     });
     el('newTripCreate').disabled = false;
     if (error) { alert('Couldn’t create the trip: ' + error.message); return; }
+    // Separate write: until trips.hotel_name exists it fails, and the trip itself must still save.
+    if (newTripHotelName) {
+      const hotelRes = await db.from('trips').update({ hotel_name: newTripHotelName }).eq('trip_label', name);
+      if (hotelRes.error) console.warn('trips.hotel_name not saved (column missing?)', hotelRes.error.message);
+    }
     closeNewTripModal();
     openTripDetail(name);
   });
