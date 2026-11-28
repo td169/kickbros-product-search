@@ -6,6 +6,22 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-28 (later still) — Search by image finds UK stores first
+
+- **UK links come first.** The photo search now asks Google Lens for UK results explicitly, so it
+  doesn't matter where your phone is. When it finds the item on several brand pages, the UK page is
+  listed first, then the French one, then any other country.
+- **No more US links.** If the only brand page it finds is for another country (say the US Louis
+  Vuitton site), it turns it into the UK page and marks it "UK version". For Hermès and Loro Piana,
+  whose links can't be converted, it looks up the UK page with one extra search.
+- **The "Load failed" fix.** The photo search now goes through a small relay on your own Supabase
+  (called `lens-proxy`). It needs deploying once: the steps are in CLAUDE.md under "Search by
+  image" (copy one file into the Supabase dashboard). Until then the app tries the old direct way,
+  and if that fails it tells you the relay isn't set up yet.
+- As before, nothing is priced until you tap the right product.
+
+---
+
 ## 2026-11-28 (later) — Store finder map on every trip
 
 - At the bottom of a trip's page there's now a **Store finder**: a map of Paris with the main

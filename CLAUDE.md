@@ -542,8 +542,12 @@ Steps, strictly one after the other (the "Serper calls never run concurrently" r
    mouse and touch. `isCroppedBlob` draws the crop to a canvas, long side 1200px at most, JPEG.
    It's uploaded to the public Supabase Storage bucket `lookup-images` under a random UUID name
    (Lens needs a URL, not a file).
-2. **Google Lens** via Serper: `POST https://google.serper.dev/lens`, body
-   `{ url, gl: "gb", hl: "en" }`, same `X-API-KEY`. **The upload is deleted in a `finally` right
+2. **Google Lens** via Serper, through the **Lens relay** (below): body
+   `{ url, gl: "gb", hl: "en-GB", location: "United Kingdom" }`, so the UK is always asked for
+   explicitly and the phone's own location never matters. If Serper answers 400 to that, `serperLens`
+   tries `{ gl: "gb", hl: "en" }`, then the bare `{ url }`, and logs which one it accepted in
+   `lensLog` ("lens request accepted"). Whether Serper's Lens really honours `location` hasn't been
+   seen in a live response yet; that log line is the place to check. **The upload is deleted in a `finally` right
    after this call, found or not**, because client screenshots can hold personal details.
    `remove()` reports no error when a policy blocks it, it just returns nothing deleted, so an
    empty answer counts as a failed delete and the widget tells the user to delete the file by hand.
@@ -552,7 +556,16 @@ Steps, strictly one after the other (the "Serper calls never run concurrently" r
    too loose for links picked automatically), is a product page (`isProductLink`), and is one
    `startCheckFromUrl` can use (`isUsableLink`: `build()` gives a UK/FR pair, or it's already a UK
    or FR link for Hermès/Loro Piana). One candidate per product (`productCode`), the UK link when
-   there is one, then FR, then another country (which `build()` converts for most brands).
+   there is one. **UK first** (user instruction: their own Lens on a UK phone gives UK stores, the
+   app sometimes gave US links): `isLocaleRank` is 0 for a UK page (generic `UK_LINK_RE` markers
+   `uk.`/`gb.`, `.co.uk`, `/gb/`, `/uk/`, `en_gb`/`en-gb`, `eng-gb`, `uk_en`, or the brand's own
+   build()/localePatterns), 1 for FR, 2 for anything else, and candidates are sorted by that rank,
+   then Lens's order. **Another country's page is never offered as is:** for brands whose `build()`
+   converts it, the candidate's link becomes `build(link).uk` (`ukVersion`, labelled "UK version",
+   `origLink` kept); a real UK page of the same product beats a converted one. For Hermès/Loro Piana,
+   which build() can't convert, when no usable candidate is left `runImageSearch` runs
+   `findOtherLocaleLink(link, …, 'uk')` for at most two such pages, one after the other, and adds
+   what it finds as "UK version".
 4. **Fallback, only when step 3 finds nothing:** one normal `serperSearch` for
    `site:<brand site> <item name>`, the brand and name taken from another country's brand page if
    Lens found one, else from the brand most often named in the match titles (`isBrandFromText`),
@@ -565,11 +578,31 @@ plain links that open in a new tab. No brand-site match says "Couldn't find this
 site" with those links. The candidates stay in the widget after a tap, so a wrong pick is fixed
 from "New product" without paying for another search.
 
+**Lens relay (`supabase/functions/lens-proxy/index.ts`).** Calling Serper's `/lens` straight
+from the phone failed with "Load failed" (reported by the user). Serper's CORS preflight and error
+responses do carry `Access-Control-Allow-Origin: *` (checked with curl), so the exact cause
+couldn't be pinned down without a real key; the relay takes the browser out of it either way. It's
+a Supabase Edge Function: OPTIONS answers with CORS headers (allowing `x-serper-key`); POST takes
+`{ url, gl, hl, location }` plus the Serper key in an `x-serper-key` header, forwards only those
+fields to `https://google.serper.dev/lens` (45s limit), and returns Serper's status and body as
+they are, with CORS. The key is never stored, logged or echoed; the function logs nothing.
+`lensPost` calls `<supabase url>/functions/v1/lens-proxy` with the anon key as both `apikey` and
+`Authorization: Bearer`. A 404 (not deployed) makes it fall back to calling Serper directly for the
+rest of the session, so image search is no worse until it's deployed; if that direct call also
+fails, the message says the relay isn't deployed. A 401 says Supabase refused it (anon key, or JWT
+verification). The handler is exported (`handle`) and `Deno.serve` is only called on Deno, so it was
+tested under Node 25's TypeScript support against Serper with an invalid key (403 body passed
+through with CORS). **Deploy, once, in the Supabase dashboard:** Edge Functions → Deploy a new
+function → Via Editor → name it exactly `lens-proxy` → replace the sample code with the file's
+contents → Deploy. No secrets are needed. If the anon key in Settings is a new-style
+`sb_publishable_…` key (not a JWT starting `eyJ`), open the function's settings and turn off
+"Verify JWT", or every call gets 401. (CLI alternative: `supabase functions deploy lens-proxy`.)
+
 **Not confirmed against a live Serper response.** Serper's Lens docs are behind a login. The
 endpoint and `{ url, gl, hl }` request come from third-party integrations' source
 (garylab/serper-mcp-server, an n8n node); the response's field names and the credit cost were not
-seen. So `serperLens` takes matches from whichever array is there (`organic` expected), retries
-once without `gl`/`hl` on a 400, and the widget shows the credits Serper itself reports
+seen. So `serperLens` takes matches from whichever array is there (`organic` expected), steps down
+to plainer request bodies on a 400 (above), and the widget shows the credits Serper itself reports
 (`data.credits`) after each search. **If image search misbehaves, ask for Settings → "Copy what
 Google returned"**: it now includes `lensLog` (the Lens response's keys and raw matches, plus the
 fallback search), which is kept apart from `serperLog` because every new check empties that.

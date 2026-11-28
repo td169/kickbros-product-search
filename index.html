@@ -2658,6 +2658,33 @@
 
   function fmtGBP(n){ return n==null || isNaN(n) ? '—' : '£' + n.toLocaleString('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 
+  // fetch() with a time limit and one automatic retry, for slow 4G/roaming connections where a
+  // request can otherwise hang for minutes and leave a field blank with no explanation. Retries
+  // after a dropped connection, a timeout, or a 502/503/504; never after a normal 4xx answer.
+  // Throws an Error whose .kind is 'timeout' or 'network' when every attempt failed.
+  async function netFetch(url, opts, cfg) {
+    const timeoutMs = (cfg && cfg.timeoutMs) || 20000;
+    const retries = cfg && cfg.retries != null ? cfg.retries : 1;
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, 1500));
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
+        if ([502, 503, 504].includes(res.status) && attempt < retries) { lastErr = new Error('server answered ' + res.status); lastErr.kind = 'network'; continue; }
+        return res;
+      } catch (e) {
+        lastErr = e && e.name === 'AbortError' ? Object.assign(new Error('timed out after ' + Math.round(timeoutMs / 1000) + 's'), { kind: 'timeout' })
+          : Object.assign(new Error((e && e.message) || 'network error'), { kind: 'network' });
+      } finally { clearTimeout(timer); }
+    }
+    throw lastErr;
+  }
+  function netErrorText(e) {
+    return e && e.kind === 'timeout' ? 'no answer in time' : ((e && e.message) || 'network error');
+  }
+
   async function fetchRate() {
     const res = await fetch('https://api.frankfurter.dev/v1/latest?from=EUR&to=GBP');
     if (!res.ok) throw new Error('rate fetch failed');
@@ -7473,23 +7500,66 @@
   // One Google Lens search. Returns { list, credits }; throws with what Serper said on failure.
   // The response's field names were never seen live (Serper's Lens docs sit behind a login), so
   // this takes the matches from whichever list is there, and logs the response's keys.
+  // Lens goes through the app's own Supabase Edge Function (supabase/functions/lens-proxy), which
+  // forwards to Serper: calling Serper's /lens straight from the phone failed with "Load failed".
+  // The Serper key travels in a header and is never stored by the relay. Until the relay is
+  // deployed (404) the direct call is tried instead, so nothing gets worse in the meantime.
+  // The UK is always asked for explicitly, never left to wherever the phone happens to be.
+  // Serper's Lens fields weren't confirmed live: if it turns down the full UK request (400), the
+  // plainer forms are tried, and the one it accepted is recorded in lensLog.
+  const LENS_BODIES = [
+    { gl: 'gb', hl: 'en-GB', location: 'United Kingdom' },
+    { gl: 'gb', hl: 'en' },
+    {}
+  ];
+  let lensRelayMissing = false;
+  function lensError(message, status) { const e = new Error(message); e.userMessage = message; e.status = status; return e; }
+  async function lensPost(body, token) {
+    const supaUrl = (localStorage.getItem(SUPA_URL_KEY) || '').replace(/\/+$/, '');
+    const anon = localStorage.getItem(SUPA_ANON_KEY) || '';
+    if (!lensRelayMissing && supaUrl && anon) {
+      let res;
+      try {
+        res = await netFetch(supaUrl + '/functions/v1/lens-proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: anon, Authorization: 'Bearer ' + anon, 'x-serper-key': token },
+          body: JSON.stringify(body)
+        }, { timeoutMs: 60000, retries: 1 });
+      } catch (e) {
+        throw lensError('Couldn’t reach the Lens relay on Supabase (' + netErrorText(e) + '). Check your connection and try again.');
+      }
+      if (res.status === 404) { lensRelayMissing = true; lensLog.push({ kind: 'lens relay', said: 'not deployed (404), trying Serper directly' }); }
+      else if (res.status === 401) throw lensError('Supabase refused the Lens relay (401). Check the Supabase anon key in Settings, or turn off “Verify JWT” for lens-proxy (steps in CLAUDE.md).', 401);
+      else return { res, via: 'relay' };
+    }
+    try {
+      const res = await netFetch('https://google.serper.dev/lens', {
+        method: 'POST',
+        headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }, { timeoutMs: 60000, retries: 1 });
+      return { res, via: 'direct' };
+    } catch (e) {
+      throw lensError((lensRelayMissing ? 'The Lens relay isn’t deployed on Supabase yet (steps in CLAUDE.md), and the' : 'The') +
+        ' direct Google Lens call failed (' + netErrorText(e) + '). Try again.');
+    }
+  }
   async function serperLens(imageUrl, token) {
-    const post = body => fetch('https://google.serper.dev/lens', {
-      method: 'POST',
-      headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-    let res = await post({ url: imageUrl, gl: 'gb', hl: 'en' });
-    // gl/hl are optional; if Serper objects to the request, the bare form is tried once.
-    if (res.status === 400) res = await post({ url: imageUrl });
+    let res, via, sent;
+    for (const extra of LENS_BODIES) {
+      sent = Object.assign({ url: imageUrl }, extra);
+      ({ res, via } = await lensPost(sent, token));
+      if (res.status !== 400) break;
+    }
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      lensLog.push({ kind: 'lens', failed: res.status, said: text.slice(0, 300) });
+      lensLog.push({ kind: 'lens', via, failed: res.status, said: text.slice(0, 300) });
       const err = new Error('Serper Lens answered ' + res.status + (text ? ': ' + text.slice(0, 200) : ''));
       err.status = res.status;
       throw err;
     }
     const data = await res.json();
+    lensLog.push({ kind: 'lens request accepted', via, sent: { gl: sent.gl, hl: sent.hl, location: sent.location } });
     const raw = [data.organic, data.visualMatches, data.visual_matches, data.images, data.results].find(Array.isArray)
       || Object.values(data).find(v => Array.isArray(v) && v.some(o => o && o.link)) || [];
     const list = raw.filter(o => o && o.link).map(o => ({
@@ -7521,8 +7591,12 @@
     if (/\/(c|ca|category|categories|collections?|search)(\/|$)|\/_\/N-/i.test(path)) return false;
     return path.length > 15 && /\d{3}/.test(path);
   }
-  // 0 = UK link, 1 = French, 2 = some other country.
+  // 0 = UK link, 1 = French, 2 = some other country. The generic markers (uk./gb. subdomain,
+  // .co.uk, /gb/ or /uk/ path, en_gb / en-gb / eng-gb / uk_en) catch a UK page even where the
+  // brand's own build() wouldn't produce that exact spelling.
+  const UK_LINK_RE = /^https?:\/\/(uk|gb)\.|\.co\.uk(\/|$)|\/(gb|uk)(\/|$)|[\/_-]en[_-]gb([\/_-]|$)|\/eng-gb\/|\/uk_en\//i;
   function isLocaleRank(brand, link) {
+    if (UK_LINK_RE.test(link)) return 0;
     if (brand.localePatterns) return brand.localePatterns.uk.test(link) ? 0 : (brand.localePatterns.fr.test(link) ? 1 : 2);
     const pair = brand.build(link);
     return pair.uk === link ? 0 : (pair.fr === link ? 1 : 2);
@@ -7555,12 +7629,23 @@
       const brand = BRANDS[key], link = isCleanLink(r.link);
       const cand = Object.assign({}, r, { link, brandKey: key, host: u.hostname.replace(/^www\./, ''), rank: isLocaleRank(brand, link), order: i });
       if (!isUsableLink(brand, link)) { unusable.push(cand); return; }
-      const id = key + ':' + String(productCode(link) || link).toLowerCase();
+      // Another country's page (a US one, say) becomes the UK page the brand's build() gives,
+      // shown as "UK version", so the user is never handed a US link to price.
+      if (cand.rank === 2) {
+        const pair = brand.build(link);
+        if (pair.uk && pair.uk !== pair.fr) {
+          try { cand.host = new URL(pair.uk).hostname.replace(/^www\./, ''); } catch (e) { /* keep the old host */ }
+          Object.assign(cand, { origLink: link, link: pair.uk, rank: 0, ukVersion: true });
+        }
+      }
+      const id = key + ':' + String(productCode(cand.link) || cand.link).toLowerCase();
       const have = byProduct.get(id);
+      const better = have && (cand.rank < have.rank || (cand.rank === have.rank && have.ukVersion && !cand.ukVersion));
       if (!have) byProduct.set(id, cand);
-      else if (cand.rank < have.rank) byProduct.set(id, Object.assign(cand, { order: have.order, thumb: cand.thumb || have.thumb }));
+      else if (better) byProduct.set(id, Object.assign(cand, { order: have.order, thumb: cand.thumb || have.thumb }));
     });
-    const official = Array.from(byProduct.values()).sort((a, b) => a.order - b.order);
+    // UK pages first, then French, then anything else; Lens's own order within each.
+    const official = Array.from(byProduct.values()).sort((a, b) => a.rank - b.rank || a.order - b.order);
     return { official, unusable, others };
   }
   // Which supported brand the matches are talking about, and the name they give the item.
@@ -7619,7 +7704,7 @@
     const site = document.createElement('span');
     site.className = 'is-cand-site';
     site.textContent = c.brandKey
-      ? c.host + (c.rank === 0 ? ' · UK' : (c.rank === 1 ? ' · France' : (priceable ? '' : ' · another country')))
+      ? c.host + (c.ukVersion ? ' · UK version' : (c.rank === 0 ? ' · UK' : (c.rank === 1 ? ' · France' : (priceable ? '' : ' · another country'))))
       : (c.source && normalizeBrandName(c.source) !== normalizeBrandName(c.host) ? c.source + ' · ' + c.host : c.host);
     text.appendChild(title);
     text.appendChild(site);
@@ -7900,7 +7985,24 @@
       isSetStep('find', 'active');
       const sorted = isSortMatches(lens.list);
       const result = Object.assign({ byName: false, lensCount: lens.list.length, nameSearchFailed: false }, sorted);
-      if (!sorted.official.length) {
+      // Only another country's page of a brand build() can't convert (Hermès, Loro Piana): look
+      // for its UK page the way a pasted link would (findOtherLocaleLink), at most two, in turn.
+      if (!result.official.length) {
+        for (const u of sorted.unusable.filter(c => BRANDS[c.brandKey].localePatterns).slice(0, 2)) {
+          step = 'finding the UK page';
+          const found = await findOtherLocaleLink(u.link, token, BRANDS[u.brandKey], 'uk').catch(err => { console.error('image search: UK page lookup failed', err); return null; });
+          lensLog.push({ kind: 'UK page for another country’s link', from: u.link, found: found || null });
+          if (stale()) return;
+          if (found && isUsableLink(BRANDS[u.brandKey], found)) {
+            let host = u.host;
+            try { host = new URL(found).hostname.replace(/^www\./, ''); } catch (e) { /* keep */ }
+            result.official.push(Object.assign({}, u, { origLink: u.link, link: isCleanLink(found), host, rank: 0, ukVersion: true }));
+            result.unusable = result.unusable.filter(x => x !== u);
+          }
+        }
+        step = 'find';
+      }
+      if (!result.official.length) {
         const fromSite = sorted.unusable[0];
         const guess = fromSite ? { key: fromSite.brandKey, title: fromSite.title, source: '' } : isBrandFromText(lens.list);
         const brand = guess && BRANDS[guess.key];
@@ -7929,6 +8031,7 @@
     } catch (e) {
       console.error('image search: ' + step + ' failed', e);
       if (step === 'upload') giveUp(isUploadProblem(e));
+      else if (step === 'lens' && e && e.userMessage) giveUp(e.userMessage);
       else if (step === 'lens') giveUp(e && (e.status === 401 || e.status === 403)
         ? 'Serper turned the search down (' + e.status + '). Check the Serper token in Settings.'
         : 'The Google Lens search failed' + (e && e.message ? ' (' + String(e.message).slice(0, 160) + ')' : '') + '. Try again.');
