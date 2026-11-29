@@ -6,7 +6,58 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
-## 2026-11-29 — Real-link test: Gucci and Goyard links fixed, faster scrapes
+## 2026-11-29 (later) — Every brand tested with real links: wrong prices stopped
+
+I pasted a real UK link and a real French link for all 11 brands, with the phone set to French
+and then to UK, and fixed what went wrong. The big finding: **the app sometimes showed a real
+but wrong price**, always one it got from Google Shopping. A blank box is now shown instead.
+
+- **No more prices for the wrong product.** Shopping was trusted whenever the seller was the
+  brand. That gave a £34 Dior lipstick as the price of a Lady Dior bag, a different Dior bag's
+  €4,700, £3,980 for a £640 Hermès sandal, and for a Gucci bag one of three Gucci listings
+  (£2,070 / £2,210 / £2,300) picked at random. Now a Shopping listing only counts if its title
+  is this product, and if the brand's listings disagree on the price, no price is shown.
+- **"via Google, check"** now appears next to a price that came from Google instead of the
+  brand's own page. Google can be out of date: it still had £2,050 for a Prada bag that costs
+  £2,900. Open the listing and check before quoting a price with that label.
+- **Prada now gets its real prices.** It was marked "can't scrape" without ever having been
+  tried for real. It works: £2,900 / €3,200, straight from Prada's pages.
+- **Hermès** now finds the other country's link by its product code, so both pages get checked
+  (£640 / €635 for the Oran sandal, from either link).
+- **Loro Piana** now finds both links and its prices (£800 / €890 for a Summer Walk), by
+  searching the exact colour code.
+- **Scrapes are steadier:** a failed page gets another go (Balenciaga failed one side at random
+  before), slow pages get more time (Moncler now gets both prices), and French prices written
+  "1 390,00 €" are recognised while the page loads.
+- **Goyard** no longer scrapes: its pages never gave a price and a check could take 3 minutes.
+  You get both links at once; type the prices in.
+- **"link not found"** no longer says "(price found anyway)" when no price was found.
+- **Still no prices online (type them in):** Dior and Chanel (Google doesn't show them), Goyard.
+  Dior, Louis Vuitton, Chanel and Loro Piana block scraping entirely.
+- **Gucci started blocking the scraper** late in the day. Its prices still come through Google
+  when Google is sure; if this carries on it'll move to the "type it in" group.
+
+**Live results** (one real product per brand; UK link and FR link each pasted with the phone in
+French and in UK settings; the phone setting made no difference anywhere). Both links were found
+in every one of the 44 checks. "Google" = shown with "via Google, check".
+
+| Brand | Item | UK price | FR price | Where the prices come from |
+|---|---|---|---|---|
+| Burberry | Kensington trench | £1,895 | €2,150 | Brand page, every time |
+| Balenciaga | Le Cagole XS | £1,890 | €1,990 | Brand page, every time |
+| Prada | Small leather bag | £2,900 | €3,200 | Brand page (Google still had an old £2,050) |
+| Moncler | Bady jacket | £1,340 | €1,390 | Brand page; UK missed once in 4 |
+| Louis Vuitton | All In GM | £2,120 | €2,300 | Google (LV blocks scraping) |
+| Hermès | Oran sandal | £640 | €635 | Brand page or Google; UK missed once in 4 |
+| Loro Piana | Summer Walk loafer | £800 | €890 | Google; UK often missing |
+| Gucci | GG Marmont medium | blank | €2,300 | Google; UK blank (three different Gucci prices on Google) |
+| Dior | Lady Dior medium | blank | blank | Blocked, and Google shows no price |
+| Chanel | Ballet flats | blank | blank | Blocked, and Google shows no price |
+| Goyard | Saint-Sulpice card holder | blank | blank | No price online for the scraper or Google |
+
+---
+
+## 2026-11-29 — Real-link test, part 1: Gucci and Goyard links fixed, faster scrapes
 
 - **Gucci:** pasting a French Gucci link never found the UK page. Gucci changed its French links
   to `gucci.com/fr/fr/…` (they used to be `/fr/fr_fr/`), so the app didn't recognise them. It now
@@ -21,8 +72,6 @@ is for tracking progress at a glance — for the technical "how it works" refere
   US connection, which gave the right £ and € prices in testing. That also means the scraper's
   country wasn't what caused the trouble in Paris. Apify's residential connections can do the UK
   and France, but they're paid per use, so that's your call.
-- Still being checked against real links: the rest of the brands, plus a Dior UK price that went
-  missing once, two different LV French prices for the same bag, and Moncler's French price.
 
 ---
 

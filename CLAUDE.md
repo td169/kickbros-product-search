@@ -65,7 +65,7 @@ and `#settingsBack` returns there. Prices keeps its own "Prices" heading and pit
 matching UK/FR URL from whichever one the user pasted, plus a `scrapeBlocked` flag. Each entry
 also has `site` (its bare domain), which search by image needs; give a new brand one.
 
-- **Non-blocked brands** (Gucci, Moncler, Balenciaga, Goyard, Hermès, Burberry) → `runCheck` →
+- **Non-blocked brands** (Gucci, Moncler, Balenciaga, Hermès, Prada, Burberry) → `runCheck` →
   `extractInfo` → `runApifyScrape`, which POSTs a `pageFunction` to Apify's `web-scraper` actor
   (user's own token). **`pageFunctionSource()` is serialized via `.toString()` and executed
   remotely inside Apify's sandbox** — it has no access to anything in the outer script's closure
@@ -81,17 +81,16 @@ also has `site` (its bare domain), which search by image needs; give a new brand
   uses the actor's own `context.waitFor(predicate, { timeoutSecs })` in place of Puppeteer's
   `page.waitForFunction`. Re-verified live (Burberry UK/FR, Hermès UK — real `structuredPrice`
   from each page's schema.org JSON-LD) that the corrected version actually returns real data.
-- **Blocked brands** (Dior, Louis Vuitton, Prada, Loro Piana, Chanel) → `showManualMode`. Direct
+- **Blocked brands** (Dior, Louis Vuitton, Loro Piana, Chanel, and Goyard: see below) → `showManualMode`. Direct
   scraping was tested and confirmed blocked at the network level for Dior/LV — Apify with a
   residential proxy, a plain fetch with browser headers, and a third-party metadata API
-  (microlink.io) all got 403s. Prada, Loro Piana, and Chanel were added later on different
-  evidence per brand (see below) — Loro Piana and Chanel the same way as Dior/LV (plain
-  fetch/curl 403s outright on every URL variant tried, confirmed live), Prada on a subtler
-  signal: a plain fetch/curl gets the real page fine, but a real headless browser hangs or
-  errors on every attempt, consistent with anti-automation blocking that specifically targets
-  headless-browser fingerprints (which is what Apify's actor looks like to the site) rather than
-  raw HTTP requests — **unconfirmed against a real Apify run, flip `scrapeBlocked` off for Prada
-  if a live scrape actually succeeds.** Blocked brands skip the scrape attempt entirely and
+  (microlink.io) all got 403s. Loro Piana and Chanel were added later the same way (plain
+  fetch/curl 403s outright on every URL variant tried). **Re-confirmed 2026-11-29 with a real
+  Apify run (datacenter proxy): Dior, LV, Loro Piana and Chanel all `Request blocked - received
+  403`.** **Prada is no longer blocked:** it had been marked so only because a sandboxed
+  headless browser hung on it; a real Apify run got 200 on both `/fr/fr/` and `/gb/en/` with the
+  price in the JSON-LD (€3,200 / £2,900), where Google's results for Prada pages have no price at
+  all and Shopping had given £2,050 for that bag. Blocked brands skip the scrape attempt entirely and
   instead: (a) build both links instantly so the user can open them, (b) let the user type
   name/price directly into always-editable fields, and (c) if a Serper API token is set,
   best-effort auto-suggest name/image/price via `trySerperFill` / `tryImageFallback`.
@@ -166,6 +165,18 @@ also has `site` (its bare domain), which search by image needs; give a new brand
     finds **nothing** for some items (e.g. a Chanel shoe with no Chanel-sourced Shopping listing
     at all, only resellers) — that's the intended outcome, not a bug: no verified listing means no
     price, never a reseller's possibly-different price passed off as one.
+  - **The seller being the brand is not enough: the listing's title must be this product**
+    (`shopTitleMatches`, every caller passes `{ name, code }`). Live test 2026-11-29: every wrong
+    price the app produced came from Shopping matched on `source` alone — a £34 "Dior Addict Lip
+    Glow" for a Lady Dior bag (raw-URL query), Dior.com's "Sac Lady **D-Joy Small**" (€4,700) for
+    "Sac Lady Dior Medium", and £3,980 for a £640 Hermès sandal. A listing now counts only if its
+    title contains the product code, or every word of its title (minus the brand and filler like
+    "size"/"femme"/"de") is in the confirmed name and it covers at least half of that name. With
+    no confirmed name (the raw-URL query), only a code match counts. **And the brand's fitting
+    listings must agree on the price**: live, Gucci's own listings for "GG Marmont medium
+    shoulder bag in black leather" were £2,070, £2,210 and £2,300 (several leathers, all titled
+    alike), and the first one taken was wrong. If they disagree, no price; a code-titled listing
+    still wins outright. Expect more blanks from Shopping; that's the point.
 - **A re-check searches for whichever price is still missing.** `showManualMode` only skips
   `trySerperFill` once BOTH prices are on record (catalog row or known-SKU cache), and
   `trySerperFill` skips a side whose field already has a price, and the photo search when the card
@@ -173,6 +184,12 @@ also has `site` (its bare domain), which search by image needs; give a new brand
   whose first check found only the UK price never had its FR price searched for again (reported
   on an LV scarf, M74353, whose FR price is right there in Google's result; the app's price
   parsing reads that exact snippet as 2020 fine, so the lookup was never the part failing).
+- **"via Google, check" beside a price from Google** (`.price-src`, `#frPriceSrc`/`#ukPriceSrc`,
+  `setPriceFromGoogle`). Set by both `applyPrice`s (i.e. `trySerperFill` and
+  `trySerperPriceFallback`), cleared by `renderCard` and by typing in the field; never set for a
+  scraped price. Live 2026-11-29: Google still had £2,050 for a Prada bag whose own page said
+  £2,900 (and £2,070 vs £2,210 for a Gucci one), i.e. a real but out-of-date price, which no
+  amount of result checking can catch. Screen only, not saved to the catalog.
 - **Per-field "still looking" indicator**: while a background price lookup (Serper organic or
   Shopping) is in flight for a specific side, a small "···" (`.price-dots`, `#frPriceLoading` /
   `#ukPriceLoading`) shows next to that field, toggled by `setPriceLoading(fieldId, bool)`. It's
@@ -185,7 +202,9 @@ also has `site` (its bare domain), which search by image needs; give a new brand
 ### Not every brand's UK/FR link pair can be derived from one link
 
 Most `build(url)` functions are a simple locale-segment swap (see Gucci/Moncler/Balenciaga/
-Goyard), sometimes with a locale-specific word fixed up explicitly (LV's `/produits/` vs
+Goyard; checked against real links 2026-11-29: Gucci is `/uk/en_gb/` but `/fr/fr/` (France and the
+US dropped the region part, so build() accepts both shapes), and Goyard's France is its European
+store `eu_fr`, there is no `fr_fr`), sometimes with a locale-specific word fixed up explicitly (LV's `/produits/` vs
 `/products/`, Chanel's `/gb/fashion/` vs `/fr/mode/`). Chanel joins Prada in the
 canonicalise-on-product-code group — confirmed live via search that the same code
 (`G02819X01000C0204`) resolves under two completely different descriptive slugs per locale
@@ -217,6 +236,14 @@ Two brands can't derive the UK/FR pair at all:
   canonicalises on its trailing product code and tolerates a mismatched slug — Hermès 403s a
   locale-swapped URL that keeps the wrong locale's slug words (confirmed live), and 403s a
   slug-less/code-only URL too. There's no way to derive one locale's link from the other.
+  **But the trailing code (`H021056Zv01`, colour included) is shared**, so since 2026-11-29 Hermès
+  is searched by code like Loro Piana: `code(url)` + `searchQuery` →
+  `"site:hermes.com/uk/en H021056Zv01"` (or `fr/fr`). Live: searching the pasted FR link only
+  ever returned the UK page as an unreadable `google.com/goto?url=…` redirect, so the UK side fell
+  back to a name search and once priced the sandal at £3,980; the `site:` query returns exactly
+  that page, then both links exist and `runCheck` scrapes both (£640 / €635). Google also lists the
+  page with a `?fbclid=…` tail titled "No information is available for this page";
+  `serperCodeLookup` ranks clean links first and strips any query string from the one it takes.
 - **Loro Piana**: locale is a subdomain (`fr.`/`uk.`) and the slug words are translated. An
   early pair of example links had different codes (`FAO4831_M15K` vs `FAR0854_B5VY`), but per the
   user the part before the first underscore (`FAO2625` in `...-loafer-FAO2625_30ES_37.html`) is
@@ -232,7 +259,17 @@ Two brands can't derive the UK/FR pair at all:
   the price stays blank: nothing looser is tried. The old `findOtherLocaleLink` took the first
   page on the other subdomain from a search for the pasted link, so a similar item's page (and
   price) could be adopted as "the FR link". `serperSearch` caches a response for 5 minutes, so
-  the "fr.loropiana <id>" search shared by both steps is only paid for once.
+  the code search shared by both steps is only paid for once.
+
+  **The query is `"site:fr.loropiana.com FAE8124"` now, not `"fr.loropiana FAE8124"`** (live
+  2026-11-29: the old form returned the `pt.`/`at.` sites' pages, correctly rejected, so nothing
+  at all). The id covers every colour (`_8000`, `_MB97`, `_D840`…), so `BRANDS.loropiana.variant`
+  passes the pasted colour and `serperCodeLookup` prefers it, falling back to another colour of
+  the same id. **The full colour code is searched first**
+  (`"site:fr.loropiana.com FAE8124_8000"`): live, that returned the page with "890.00 €" in its
+  snippet, while the id alone returned the same page with no price. In `serperCodeLookup` the
+  colour search only counts that colour's page; the id search, run only if needed, takes any
+  colour of the id (that colour first). Link, name and price always come from one result.
 
 For these, `build(url)` deliberately returns an identical `{ uk, fr }` pair. `startCheckFromUrl`
 already had a generic fallback for exactly this ("couldn't work out the FR/UK pair — paste both
@@ -265,8 +302,9 @@ bespoke UI, these two brands just trigger it, but only as a last resort now:
   `sameBrandSite`/`baseDomain` (distinct from `sameSite` — see below) verify a text-search
   candidate belongs to the brand's own site family regardless of *which* locale subdomain it
   happens to be, since there's no concrete URL for that locale to compare against.
-  The missing side's link stub is still visibly marked (`.stub-missing`, "link not found (price
-  found anyway)") and `manualUk`/`manualFr` are pre-filled with the known side, but the manual
+  The missing side's link stub is still visibly marked (`.stub-missing`, just "UK/FR link not
+  found": it used to add "(price found anyway)", but it's set before any search runs and the live
+  test showed it beside an empty price box) and `manualUk`/`manualFr` are pre-filled with the known side, but the manual
   panel is **not** force-opened any more — adding a real link for that side is now an optional
   nicety (open/screenshot the actual listing), never something blocking the check, so pasting one
   later just completes the *same* catalog row (`findExistingBySku` matches on the known side,
@@ -394,6 +432,12 @@ on English Google (`serperSearch(..., english = true)` → `gl: gb, hl: en`) bef
 is the search the user does: they saw Chanel's 11.12 bag as the first result there with
 "14 000 €", while the app's `gl: fr` searches came back without it. Only a code-matched page's
 price is taken.
+
+Still missing after that, `serperLookup` runs one `site:` search for the code on that country's
+part of the site (`site:uk.louisvuitton.com/eng-gb M12926`, `site:dior.com/fr_fr <code>`; the
+first path segment is added only when it looks like a locale) before Shopping, taking a price
+only from a code-matched page in the same locale. Live 2026-11-29: Google's snippet for LV's UK
+page carried "£2,120.00" on some runs and not others; this search returned it.
 
 **Debugging a wrong/blank price: ask the user for Settings → "Copy what Google returned".**
 `serperLog` records every `/search` and `/shopping` call (query, gl/hl, raw results, reused cache
@@ -980,6 +1024,27 @@ Reported: on a Paris trip the app "randomly struggled to pull any prices". Audit
   (confirmed), but it's billed per GB from the Apify credit, so switching to it is the user's
   call, not a default. The two sides are caught separately, so one failed scrape no longer throws
   away the other side's result.
+- **Scrapes retry.** Live 2026-11-29, a side failed at random while the other loaded at the same
+  moment (Balenciaga `ERR_HTTP2_PROTOCOL_ERROR`; Prada and Moncler an empty result). Each run
+  now allows `maxRequestRetries: 3` inside Apify (the actor rotates its session), and a result
+  with an error or no price of any kind gets one more run before the Google fallback. Our own
+  timeouts, dropped connections, runs Apify ended `TIMED-OUT`, and pages that answered 403
+  ("Request blocked") aren't re-run. **Gucci 403'd every Apify run late on 2026-11-29** (8 of 8),
+  after giving prices earlier the same day, possibly because of that day's volume of test runs;
+  it's still scraped, but if it keeps 403ing it belongs with the blocked brands. The run cap is
+  `timeout=90` (was 60: Moncler/Goyard plus actor start-up went past it and came back
+  `TIMED-OUT` with nothing; given 90s, Moncler's FR page gave "1.390,00 €"), with a 130s
+  `netFetch` limit. `pageFunctionSource`'s wait for a price now also knows the French form with
+  the sign after the number (`\d\s?€`) and waits up to 15s: before, on French pages it never
+  saw the price appear and always sat out the full wait. Strict Shopping matching (below) means a failed scrape
+  is no longer quietly papered over with a loosely-matched price, so this matters.
+- **Goyard doesn't price through the scrape** (live 2026-11-29): its pages have no JSON-LD price
+  and no price in the text the scraper sees from Apify's US connection, and the UK run sometimes
+  times out; Google shows no price either. Goyard redirects by visitor country (checked with
+  curl from the UK: `eu_fr`/`gb_en` both 302 to `uk_en`), so a UK/FR residential proxy is the
+  likely fix; it's untested because it's paid per GB. Until then Goyard gets its links and the
+  user types the prices. So Goyard is `scrapeBlocked` (not a 403: scraping just never got a price
+  and a check took up to 200s of retries and timeouts); it gets its links at once and Google only.
 - **Timeouts and one retry** (`netFetch`): Serper 20s per attempt plus one retry (still strictly
   one request at a time, the retry waits for the first to end); Frankfurter 15s + retry; Apify 100s
   (a scrape takes up to the actor's 60s), retried only after a dropped connection, never after a

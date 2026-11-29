@@ -479,6 +479,10 @@
   /* Shown next to a price field while a background lookup (scrape fallback / Serper / Shopping)
      is still trying to find that price; hidden the moment that attempt ends, found or not — its
      absence plus an empty field is the signal that every method was tried and none worked. */
+  /* A price that came from Google (snippet or Shopping), not the brand's own page: live
+     2026-11-29, Google still showed £2,050 for a Prada bag whose page said £2,900. */
+  .price-src{margin-left:6px;font-size:11px;color:var(--muted);white-space:nowrap;}
+  .price-src[hidden]{display:none;}
   .price-dots{
     margin-left:6px;font-weight:700;letter-spacing:1px;color:var(--muted);
     animation:pulse 1.1s ease-in-out infinite;
@@ -1602,11 +1606,11 @@
       <div class="ledger">
         <div class="ledger-row">
           <div class="label">FR price<span class="manual-badge">type it in</span></div>
-          <div class="val"><input type="number" id="frPrice" step="0.01">&nbsp;€<span class="price-dots" id="frPriceLoading" hidden>···</span></div>
+          <div class="val"><input type="number" id="frPrice" step="0.01">&nbsp;€<span class="price-dots" id="frPriceLoading" hidden>···</span><span class="price-src" id="frPriceSrc" hidden title="This price came from Google’s copy of the page, which can be out of date. Open the listing to check it.">via Google, check</span></div>
         </div>
         <div class="ledger-row">
           <div class="label">UK price<span class="manual-badge">type it in</span></div>
-          <div class="val"><input type="number" id="ukPrice" step="0.01">&nbsp;£<span class="price-dots" id="ukPriceLoading" hidden>···</span></div>
+          <div class="val"><input type="number" id="ukPrice" step="0.01">&nbsp;£<span class="price-dots" id="ukPriceLoading" hidden>···</span><span class="price-src" id="ukPriceSrc" hidden title="This price came from Google’s copy of the page, which can be out of date. Open the listing to check it.">via Google, check</span></div>
         </div>
         <button type="button" class="lookup-retry" id="lookupRetry" hidden></button>
         <div class="ledger-row sub">
@@ -2456,6 +2460,11 @@
       })
     },
     goyard: { name:'Goyard', site:'goyard.com', test: h => h.includes('goyard.com'),
+      // scrapeBlocked since 2026-11-29: not a 403, but in every live run the scrape got no price
+      // (no JSON-LD price, none in the text Apify's US connection sees; Goyard redirects by
+      // visitor country) and a check took up to 200s of retries and timeouts for nothing. Links
+      // straight away and Google only, like the blocked brands, is as good and takes seconds.
+      scrapeBlocked: true,
       build: (url) => ({
         // France is Goyard's European store, eu_fr (checked 2026-11-29: there is no fr_fr; it
         // redirected by visitor country, so a "fr_fr" link opened whatever store you were in).
@@ -2478,21 +2487,30 @@
       // Used both to pre-fill the manual-paste panel with whichever side was actually pasted,
       // and to recognise the *other* locale's link inside a Google search result when trying
       // to auto-find it (see findOtherLocaleLink) before falling back to asking the user.
-      localePatterns: { fr: /\/fr\/fr\//i, uk: /\/uk\/en\//i }
+      localePatterns: { fr: /\/fr\/fr\//i, uk: /\/uk\/en\//i },
+      // The product code at the end of the link ("H021056Zv01" in ".../sandales-oran-H021056Zv01/")
+      // is the same in every country, colour included. Tested live 2026-11-29: searching the
+      // pasted FR link never surfaced the UK page in a readable form (only as a google.com/goto
+      // redirect), so the UK side fell back to a search by name and once took a £3,980 price for
+      // a £640 sandal. "site:hermes.com/uk/en <code>" finds exactly that page, so Hermès is
+      // searched by code like Loro Piana, and only a result with the code in its link counts.
+      code: (url) => {
+        const last = (getSku(url) || '').split('-').pop();
+        return last && last.length >= 6 && /\d/.test(last) ? last : null;
+      },
+      searchQuery: (code, locale) => 'site:hermes.com/' + (locale === 'fr' ? 'fr/fr' : 'uk/en') + ' ' + code
     },
-    prada: { name:'Prada', site:'prada.com', test: h => h.includes('prada.com'), scrapeBlocked:true,
+    prada: { name:'Prada', site:'prada.com', test: h => h.includes('prada.com'),
       // Path-swap pattern works reliably: Prada's URL separates the descriptive slug from the
       // product code (.../p/<slug>/<code>) and canonicalises on the code, so a locale-swapped
       // URL that keeps the other locale's slug words still 200s and resolves to the right
       // product (confirmed live — its own canonical link, no redirect needed).
-      // scrapeBlocked despite that: a plain fetch/curl gets the real page fine, but a real
-      // headless browser (Playwright, same technology Apify's web-scraper actor uses) hangs or
-      // gets ERR_HTTP2_PROTOCOL_ERROR on every attempt against this site specifically — a
-      // generic HTTP/2 site (apple.com) loads fine from the same environment, so this isn't a
-      // sandbox networking issue. That's consistent with anti-automation blocking that
-      // specifically targets headless-browser fingerprints rather than raw HTTP requests, which
-      // is exactly what Apify's actor looks like to the site. Verify with a real Apify token
-      // after deploy — flip this flag off if a live scrape actually succeeds.
+      // Scraped (no longer scrapeBlocked) since 2026-11-29: it was marked blocked because a
+      // headless browser in a sandbox hung on it, never on a real Apify run. A real Apify run
+      // (datacenter proxy, US) got 200 on both the /fr/fr/ and /gb/en/ pages with the price in
+      // the page's JSON-LD (€3,200 / £2,900 for 1BC145_2DKV_F03V8_V_7NM). Google's results for
+      // Prada pages carry no price, so before this the app could only get one from Shopping,
+      // and for that bag it had shown £2,050.
       build: (url) => ({
         uk: url.replace(/\/[a-z]{2}\/[a-z]{2}\/p\//, '/gb/en/p/'),
         fr: url.replace(/\/[a-z]{2}\/[a-z]{2}\/p\//, '/fr/fr/p/')
@@ -2518,7 +2536,16 @@
         const m = (getSku(url) || '').replace(/\.html?$/i, '').match(/([a-z]{2,4}\d{3,})_[^-]*$/i);
         return m ? m[1] : null;
       },
-      searchQuery: (code, locale) => locale + '.loropiana ' + code
+      // "site:" form since 2026-11-29: tested live, "fr.loropiana FAE8124" returned the pt. and
+      // at. sites' pages (rightly rejected, so no price at all), while "site:fr.loropiana.com
+      // FAE8124" and "site:uk.loropiana.com FAE8124" return that country's own page.
+      searchQuery: (code, locale) => 'site:' + locale + '.loropiana.com ' + code,
+      // The id covers every colour (FAE8124_8000 black, _MB97, _D840…). The pasted colour is
+      // preferred when that country has it; another colour of the same id is the fallback.
+      variant: (url) => {
+        const m = (getSku(url) || '').replace(/\.html?$/i, '').match(/([a-z]{2,4}\d{3,}_[a-z0-9]+)/i);
+        return m ? m[1] : null;
+      }
     },
     chanel: { name:'Chanel', site:'chanel.com', test: h => h.includes('chanel.com'), scrapeBlocked:true,
       // Confirmed live: both /gb/fashion/ and /fr/mode/ product URLs 403 under a plain fetch
@@ -2851,7 +2878,10 @@
     return (async function pageFunction(context) {
       const { request, waitFor } = context;
       try {
-        await waitFor(() => /[£€]\s?\d/.test(document.body.innerText), { timeoutSecs: 9 });
+        // Both "£1,340" and the French "1 390,00 €" (sign after the number: the old check only
+        // knew the first, so on French pages it never saw the price and always waited the full
+        // time). 15s, not 9: Moncler's price shows up late from Apify's US connection.
+        await waitFor(() => /[£€]\s?\d|\d\s?€/.test(document.body.innerText), { timeoutSecs: 15 });
       } catch (e) { /* proceed anyway with whatever loaded */ }
       await new Promise(r => setTimeout(r, 800));
 
@@ -2937,7 +2967,10 @@
   // The run itself can take up to the 60s actor limit, so the request gets 100s; it's retried
   // only when the connection drops, since a retry after a timeout would just double the wait.
   async function runApifyScrape(url, token, country) {
-    const endpoint = `https://api.apify.com/v2/acts/apify~web-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(token)}&timeout=60`;
+    const endpoint = `https://api.apify.com/v2/acts/apify~web-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(token)}&timeout=90`;
+    // 90s run cap, not 60 (live 2026-11-29): Moncler's and Goyard's pages plus the actor's own
+    // start-up went past 60s and the run ended TIMED-OUT with nothing, while the same Moncler
+    // page given 90s returned its price ("1.390,00 €").
     const once = async (proxyCountry) => {
       const proxyConfiguration = { useApifyProxy: true };
       if (proxyCountry) proxyConfiguration.apifyProxyCountry = proxyCountry;
@@ -2948,11 +2981,14 @@
           startUrls: [{ url }],
           pageFunction: pageFunctionSource(),
           proxyConfiguration,
-          maxRequestRetries: 1,
+          // 3, not 1: live 2026-11-29, Balenciaga failed one side at random with
+          // ERR_HTTP2_PROTOCOL_ERROR while the other side loaded at the same moment. Those fail
+          // within seconds and the actor rotates its session on retry, so retrying is cheap.
+          maxRequestRetries: 3,
           maxPagesPerCrawl: 1,
           waitUntil: ['networkidle2']
         })
-      }, { timeoutMs: 100000, retries: 1, retryOnTimeout: false });
+      }, { timeoutMs: 130000, retries: 1, retryOnTimeout: false });
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
         throw new Error(`Apify request failed (${res.status}): ${errText.slice(0, 200)}`);
@@ -2967,7 +3003,24 @@
     // and brand pages still give the right £/€ price from there. Residential proxies do
     // GB/FR but are billed per GB, so they'd be a deliberate choice, not a default.
     void country;
-    return once(null);
+    // A run that comes back with an error or no price of any kind gets one more run before the
+    // app falls back to Google (live: Balenciaga, Prada and Moncler each lost one side at random,
+    // and a second run usually gets it). A run that failed on Apify's side (an error answer)
+    // counts too. Not re-run: our own timeout, a dropped connection, or a run Apify ended as
+    // TIMED-OUT, since each of those would most likely just double the wait.
+    const hasPrice = r => !!r && !r['#error'] && (r.structuredPrice != null || r.gbpPrice || r.eurPrice);
+    const noRetry = e => !!e && (e.kind === 'timeout' || e.kind === 'network' || /TIMED-OUT/.test(e.message || ''));
+    // A page that answered 403 ("Request blocked") will block the next run too (live: Gucci,
+    // 4 of 4 runs on 2026-11-29), so that isn't re-run either.
+    const blocked = r => !!r && !!r['#error'] && /403|request blocked/i.test(JSON.stringify(r['#debug'] || ''));
+    let first = null, firstErr = null;
+    try { first = await once(null); } catch (e) { if (noRetry(e)) throw e; firstErr = e; }
+    if (hasPrice(first) || blocked(first)) return first;
+    let second = null;
+    try { second = await once(null); } catch (e) { if (!first) throw firstErr || e; }
+    if (hasPrice(second)) return second;
+    if (first || second) return first || second;
+    throw firstErr || new Error('Apify returned nothing');
   }
 
   // Prefer the page's own schema.org price (JSON-LD) over regex-matched visible text —
@@ -6484,6 +6537,11 @@
     const dots = el(fieldId + 'Loading');
     if (dots) dots.hidden = !loading;
   }
+  // "via Google, check" beside a price taken from Google rather than the brand's page.
+  function setPriceFromGoogle(fieldId, on) {
+    const note = el(fieldId + 'Src');
+    if (note) note.hidden = !on;
+  }
 
   // A check on a device with no Supabase details still looks prices up: it gets a "local-" id,
   // which every catalog write skips, instead of stopping before any search (which left every
@@ -6525,6 +6583,8 @@
   function renderCard(brandLabel, productName, imageUrl, ukUrl, frUrl, ukPrice, frPrice, rate, notes) {
     setPriceLoading('frPrice', false);
     setPriceLoading('ukPrice', false);
+    setPriceFromGoogle('frPrice', false);
+    setPriceFromGoogle('ukPrice', false);
     hideLookupRetry();
     el('keyWarn').hidden = true;
     el('brandName').textContent = brandLabel || 'Unrecognised brand';
@@ -6535,9 +6595,11 @@
     el('ukLink').href = ukUrl || '#';
     // A blank side (pairing couldn't be resolved — see startCheckFromUrl) gets a visibly
     // inert stub instead of a dead "FR listing ↗" that looks clickable but goes nowhere.
-    el('frLink').textContent = frUrl ? 'FR listing ↗' : 'FR link not found (price found anyway)';
+    // No "(price found anyway)": this is set before any search runs, and the live test showed it
+    // next to an empty price box. The price box says whether a price was found.
+    el('frLink').textContent = frUrl ? 'FR listing ↗' : 'FR link not found';
     el('frLink').classList.toggle('stub-missing', !frUrl);
-    el('ukLink').textContent = ukUrl ? 'UK listing ↗' : 'UK link not found (price found anyway)';
+    el('ukLink').textContent = ukUrl ? 'UK listing ↗' : 'UK link not found';
     el('ukLink').classList.toggle('stub-missing', !ukUrl);
     el('frPrice').value = frPrice != null ? frPrice : '';
     el('ukPrice').value = ukPrice != null ? ukPrice : '';
@@ -6705,7 +6767,36 @@
     }
   }
 
-  async function serperShoppingLookup(query, token, isFr, brandLabel) {
+  // Words that say nothing about which product a listing is, left out when comparing titles.
+  const SHOP_FILLER = new Set(('de du des la le les l d en et a au aux un une pour avec the and in with of for on ' +
+    'size taille women womens woman men mens man femme femmes homme hommes new neuf official site store boutique ' +
+    'france uk gb').split(' '));
+  function shopTokens(s, brandLabel) {
+    const brand = new Set(normalizeBrandName(brandLabel).split(/[^a-z0-9]+/));
+    return new Set(normalizeBrandName(s).replace(/[’']/g, ' ').split(/[^a-z0-9]+/)
+      .filter(t => t.length >= 2 && !SHOP_FILLER.has(t) && !brand.has(t)));
+  }
+  // Is this Shopping listing this product? Yes if its title has the product code in it, or if
+  // every word of its title is in the confirmed product name and it covers at least half of that
+  // name. Tested live 2026-11-29: matching on the shop's name alone took a £34 Dior lipstick for
+  // a Lady Dior bag, and "Sac Lady D-Joy Small" (€4,700) for "Sac Lady Dior Medium": "d-joy" and
+  // "small" aren't in the name, so that listing is now refused. A blank price beats a wrong one.
+  function shopTitleMatches(title, match, brandLabel) {
+    if (!title || !match) return false;
+    const flat = s => normalizeBrandName(s).replace(/[^a-z0-9]/g, '');
+    if (match.code && flat(match.code).length >= 5 && flat(title).includes(flat(match.code))) return true;
+    if (!match.name) return false;
+    const want = shopTokens(cleanTitle(match.name, brandLabel) || match.name, brandLabel);
+    const got = shopTokens(title, brandLabel);
+    if (!want.size || !got.size) return false;
+    for (const t of got) if (!want.has(t)) return false;
+    let shared = 0;
+    for (const t of want) if (got.has(t)) shared++;
+    return shared >= Math.max(1, Math.ceil(want.size / 2));
+  }
+
+  // match: { name, code } of the product being priced. Without either, nothing is accepted.
+  async function serperShoppingLookup(query, token, isFr, brandLabel, match) {
     const body = JSON.stringify({ q: query, num: 10, gl: isFr ? 'fr' : 'gb', hl: isFr ? 'fr' : 'en' });
     const res = await serperPost('shopping', body, token);
     if (!res.ok) { logSerper('shopping', body, null); return null; }
@@ -6714,10 +6805,23 @@
     const items = (data && data.shopping) || [];
     if (!items.length) return null;
     const wanted = normalizeBrandName(brandLabel);
-    const top = items.find(it => {
+    const fits = items.filter(it => {
       const src = normalizeBrandName(it.source);
-      return !!src && (src === wanted || src.includes(wanted) || wanted.includes(src));
+      if (!src || !(src === wanted || src.includes(wanted) || wanted.includes(src))) return false;
+      return shopTitleMatches(it.title, match, brandLabel);
     });
+    if (!fits.length) return null;
+    // A listing with the product code in its title is this product: take it.
+    const flat = s => normalizeBrandName(s).replace(/[^a-z0-9]/g, '');
+    const byCode = match && match.code && flat(match.code).length >= 5 ? fits.find(it => flat(it.title).includes(flat(match.code))) : null;
+    if (byCode) return { title: byCode.title || null, price: byCode.price || null };
+    // Otherwise every fitting listing must agree on the price. Live 2026-11-29: for "GG Marmont
+    // medium shoulder bag in black leather" Gucci's own Shopping listings were £2,070, £2,210
+    // and £2,300 (different leathers, all titled alike); the first was taken and was wrong.
+    // When they disagree there's no telling which one this is, so no price.
+    const prices = new Set(fits.map(it => parseMoney(it.price)).filter(n => n != null));
+    if (prices.size !== 1) return null;
+    const top = fits.find(it => parseMoney(it.price) != null);
     return top ? { title: top.title || null, price: top.price || null } : null;
   }
 
@@ -6802,25 +6906,43 @@
   // that id's page for one locale and takes its link, name and price from that one result. A
   // result only counts if it's on that locale's site and its link has the id in it, so a
   // different item that happens to show up in the same search is never used.
-  async function serperCodeLookup(brand, code, locale, token, brandLabel, linkOnly) {
+  async function serperCodeLookup(brand, code, locale, token, brandLabel, linkOnly, variant) {
     const isFr = locale === 'fr';
-    const results = await serperOrganicSearch(brand.searchQuery(code, locale), token, isFr, 10);
-    const page = results.find(r => {
-      if (!r.link || !brand.localePatterns[locale].test(r.link)) return false;
-      try { if (!brand.test(new URL(r.link).hostname)) return false; } catch (e) { return false; }
-      return r.link.toLowerCase().includes(code.toLowerCase());
-    });
+    const pricePattern = isFr ? EUR_PRICE_RE : GBP_PRICE_RE;
+    // Prefer the pasted colour (Loro Piana), then a clean link: Google also lists the same page
+    // with a ?fbclid=… tail and the title "No information is available for this page".
+    const rank = r => (variant && r.link.toLowerCase().includes(variant.toLowerCase()) ? 0 : 2) + (r.link.includes('?') ? 1 : 0);
+    // The full colour code is searched first when there is one: live 2026-11-29,
+    // "site:fr.loropiana.com FAE8124_8000" returned the page with "890.00 €" in its snippet,
+    // while the id alone ("FAE8124") returned the same page without a price. The id alone is
+    // the fallback (another colour of the same item, or a link with no colour in it).
+    const queries = variant && variant.toLowerCase() !== code.toLowerCase() ? [variant, code] : [code];
+    let page = null, price = null;
+    for (const q of queries) {
+      if (linkOnly && page) break;
+      const results = await serperOrganicSearch(brand.searchQuery(q, locale), token, isFr, 10).catch(() => []);
+      const hits = results.filter(r => {
+        if (!r.link || !brand.localePatterns[locale].test(r.link)) return false;
+        try { if (!brand.test(new URL(r.link).hostname)) return false; } catch (e) { return false; }
+        return r.link.toLowerCase().includes(code.toLowerCase());
+      }).sort((a, b) => rank(a) - rank(b));
+      // The colour search only counts that colour's page; the id search any colour of the id,
+      // that colour first. Link, name and price always come from one result together.
+      const usable = queries.length > 1 && q === variant ? hits.filter(r => rank(r) < 2) : hits;
+      if (!usable.length) continue;
+      const priced = usable.find(r => pricePattern.test(resultText(r)));
+      if (priced) { page = priced; price = resultText(priced).match(pricePattern)[0]; break; }
+      if (!page) page = usable[0];
+    }
     if (!page) return null;
-    const text = resultText(page);
-    const m = isFr ? text.match(EUR_PRICE_RE) : text.match(GBP_PRICE_RE);
-    let price = m ? m[0] : null;
+    const link = page.link.split('#')[0].split('?')[0];
     // Same Shopping fallback serperLookup uses, and only ever with the confirmed page's name.
     if (!price && page.title && !linkOnly) {
-      const shop = await serperShoppingLookup(page.title + (isFr ? ' France' : ''), token, isFr, brandLabel)
+      const shop = await serperShoppingLookup(page.title + (isFr ? ' France' : ''), token, isFr, brandLabel, { name: page.title, code: variant || code })
         .catch(err => { console.error('serperShoppingLookup (code)', err); return null; });
       if (shop && shop.price) price = shop.price;
     }
-    return { link: page.link, title: page.title || null, price };
+    return { link, title: page.title || null, price };
   }
 
   // Finds a price for a specific locale using ONLY a text query — no URL for that locale
@@ -6849,7 +6971,7 @@
     let price = null;
     for (const r of siteMatches) { price = extractPrice(r); if (price) break; }
     if (!price) {
-      const shop = await serperShoppingLookup(query, token, isFr, brandLabel).catch(err => { console.error('serperShoppingLookup (byText)', err); return null; });
+      const shop = await serperShoppingLookup(query, token, isFr, brandLabel, { name: nameOrQuery }).catch(err => { console.error('serperShoppingLookup (byText)', err); return null; });
       if (shop && shop.price) price = shop.price;
     }
     return price;
@@ -7007,12 +7129,31 @@
       if (pe.productPage) eurPrice = extractFromText(pe.productPage).eurPrice;
     }
 
+    // Still missing: one "site:" search for the code on this country's part of the site
+    // ("site:uk.louisvuitton.com/eng-gb M12926", "site:dior.com/fr_fr M0565ONGE_M900"), before
+    // Shopping. Live 2026-11-29: Google's snippet for LV's UK page dropped "£2,120.00" on some
+    // runs, and this search returned it. Same checks as everywhere: this product's code in the
+    // link, and this country's page.
+    if (missing() && codeHint) {
+      let host = '';
+      try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
+      const seg = /^[a-z]{2,3}([-_][a-z]{2,3})?$/.test(ourSeg) ? '/' + ourSeg : '';
+      if (host) {
+        const ps = pickCandidates(await serperOrganicSearch('site:' + host + seg + ' ' + codeHint, token, isFr, 10).catch(() => []));
+        if (ps.productPage && sameLocale(ps.productPage.link)) {
+          const got = extractFromText(ps.productPage);
+          if (isFr) eurPrice = got.eurPrice || eurPrice; else gbpPrice = got.gbpPrice || gbpPrice;
+        }
+      }
+    }
+
     if (missing() && (isConfirmedProductPage || !top)) {
       // Same "+ France" addition as the organic retry above, only when querying by a real
       // confirmed title — appending it to the raw URL fallback (when nothing was ever
       // confirmed) wouldn't mean anything.
       const shopQuery = isConfirmedProductPage ? (title + (isFr ? ' France' : '')) : url;
-      const shop = await serperShoppingLookup(shopQuery, token, isFr, brandLabel).catch(err => { console.error('serperShoppingLookup', err); return null; });
+      // Raw-URL query (nothing confirmed): only a listing with the product code in its title counts.
+      const shop = await serperShoppingLookup(shopQuery, token, isFr, brandLabel, { name: isConfirmedProductPage ? title : null, code: codeHint }).catch(err => { console.error('serperShoppingLookup', err); return null; });
       if (shop) {
         if (isConfirmedProductPage) title = title || shop.title;
         if (shop.price) { if (isFr) eurPrice = shop.price; else gbpPrice = shop.price; }
@@ -7045,7 +7186,7 @@
     // Searching the pasted link used to accept any page on the other site, other items included.
     const code = brand.searchQuery ? productCode(pastedUrl) : null;
     if (code) {
-      const found = await serperCodeLookup(brand, code, otherLocale, token, brand.name, true);
+      const found = await serperCodeLookup(brand, code, otherLocale, token, brand.name, true, brand.variant ? brand.variant(pastedUrl) : null);
       return found ? found.link : null;
     }
     const isFr = otherLocale === 'fr';
@@ -7114,6 +7255,7 @@
     function applyPrice(fieldId, value) {
       if (value == null || current.catalogId !== id || el(fieldId).value) return;
       el(fieldId).value = value;
+      setPriceFromGoogle(fieldId, true);
       anyApplied = true;
     }
 
@@ -7138,7 +7280,8 @@
         for (const [locale, fieldId] of [['uk', 'ukPrice'], ['fr', 'frPrice']]) {
           if (hasPrice(fieldId)) continue;
           if (current.catalogId === id) setPriceLoading(fieldId, true);
-          const info = await serperCodeLookup(codeBrand, code, locale, token, brandLabel).catch(err => { console.error('serperCodeLookup', locale, id, err); return null; });
+          const variant = codeBrand.variant ? (codeBrand.variant(ukUrl || frUrl) || null) : null;
+          const info = await serperCodeLookup(codeBrand, code, locale, token, brandLabel, false, variant).catch(err => { console.error('serperCodeLookup', locale, id, err); return null; });
           applyName(info && info.title);
           applyPrice(fieldId, info ? parseMoney(info.price) : null);
           if (current.catalogId === id) { setPriceLoading(fieldId, false); recalc(); }
@@ -7268,6 +7411,7 @@
     function applyPrice(fieldId, value) {
       if (value == null || current.catalogId !== id || el(fieldId).value) return;
       el(fieldId).value = value;
+      setPriceFromGoogle(fieldId, true);
     }
 
     try {
@@ -8327,7 +8471,7 @@
     });
   }
 
-  ['frPrice','ukPrice'].forEach(id => el(id).addEventListener('input', () => { recalc(); syncSkuCache(); }));
+  ['frPrice','ukPrice'].forEach(id => el(id).addEventListener('input', () => { setPriceFromGoogle(id, false); recalc(); syncSkuCache(); }));
   el('quantityInput').addEventListener('input', recalc);
 
   el('prodName').addEventListener('input', () => {
