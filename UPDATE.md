@@ -6,6 +6,15 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-29 (night) — Store map: gold pins, a store list, tap to find
+
+- **Gold rings** round every logo on the map.
+- **A list of the stores under the map**: logo, store name and street. It follows the brand
+  buttons, so tapping Louis Vuitton or Goyard shows only those stores on the map and in the list.
+- **Tap a store in the list** and the map moves to it and its pin turns into a pointed gold
+  location pin, so you can see exactly which one it is. Tap that pin for the address and
+  Directions; tap empty map to go back to normal.
+
 ## 2026-11-29 (evening) — Store map: black and white, brand logos, follows you
 
 - **The map is black now, with white lines**, like the rest of the app. It shows streets, street

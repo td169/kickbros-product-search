@@ -1101,20 +1101,34 @@
   .sf-msg{margin:8px 2px 0;font-size:12px;line-height:1.45;color:var(--muted);}
   .sf-msg:empty{display:none;}
   .sf-msg.err{color:var(--danger);}
-  /* A wide wordmark (Dior, Chanel) makes the pin a pill; the rest are discs. */
+  .sf{--sf-gold:linear-gradient(135deg,#f7e7a6 0%,#d4af37 35%,#a3802a 65%,#f0d78c 100%);}
+  /* The marker element has no size and sits on the store's spot; the pin is drawn around it. */
+  .sf-mk{width:0;height:0;}
+  .sf-mk.sel{z-index:6;}
+  /* Logo in white on black with a gold ring. A wide wordmark (Dior, Chanel) makes it a pill. */
   .sf-pin{
-    display:flex;align-items:center;justify-content:center;height:36px;min-width:36px;padding:0 7px;border-radius:18px;
-    background:#000;color:#fff;border:1.5px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);cursor:pointer;
-    font:800 10px/1 'Inter',sans-serif;
+    position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    display:flex;align-items:center;justify-content:center;height:38px;min-width:38px;padding:0 8px;border-radius:19px;
+    border:2px solid transparent;background:linear-gradient(#000,#000) padding-box,var(--sf-gold) border-box;
+    color:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.5);cursor:pointer;
+    font:800 10px/1 'Inter',sans-serif;transition:transform .2s ease,border-radius .2s ease;
   }
-  .sf-pin img{display:block;pointer-events:none;}
-  .sf-pin.open{background:#fff;z-index:4;}
-  .sf-pin.open img{filter:invert(1);}
-  .sf-pin.hotel{background:#b8862b;font-size:15px;z-index:2;}
+  .sf-pin img,.sf-pin span{display:block;pointer-events:none;transition:transform .2s ease;}
+  .sf-pin.hotel{background:linear-gradient(#b8862b,#b8862b) padding-box,linear-gradient(#fff,#fff) border-box;font-size:15px;}
+  .sf-mk:has(.hotel){z-index:2;}
+  /* Selected: a pointed location pin, its tip on the spot. A 50px square with one sharp corner,
+     turned 45deg so that corner points down; its tip is then 50 x 0.707 = 35px below its centre. */
+  .sf-mk.sel .sf-pin{
+    width:50px;height:50px;min-width:0;padding:0;border-width:2.5px;border-radius:50% 50% 50% 0;
+    transform:translate(-50%,-50%) translateY(-35.4px) rotate(-45deg);
+    box-shadow:0 0 0 1.5px rgba(0,0,0,.65);filter:drop-shadow(0 4px 5px rgba(0,0,0,.6));
+  }
+  .sf-mk.sel .sf-pin > *{transform:rotate(45deg);}
+  .sf-mk.sel .sf-pin.wide img{width:36px;height:auto;}
   .sf-me{z-index:3;width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35);pointer-events:none;}
   /* MapLibre's own controls and popups, made dark to match the map. Its stylesheet loads after
      this one, so these need more specific selectors than its own to win. */
-  .sf-map .maplibregl-popup{z-index:5;}
+  .sf-map .maplibregl-popup{z-index:7;}
   .sf-map .maplibregl-popup-content{background:#111;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:12px 30px 12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.6);}
   .sf-map .maplibregl-popup-tip{display:none;}
   .sf-map .maplibregl-popup-close-button{color:#fff;font-size:20px;width:28px;height:28px;right:2px;top:2px;border-radius:50%;}
@@ -1124,6 +1138,22 @@
   .sf-map .maplibregl-ctrl.maplibregl-ctrl-attrib{background:rgba(0,0,0,.7);color:#999;font-size:10px;line-height:16px;}
   .sf-map .maplibregl-ctrl-attrib a{color:#ccc;}
   .sf-map .maplibregl-ctrl-attrib-button{filter:invert(1);}
+  /* The stores on the map, listed under it. */
+  .sf-list{list-style:none;margin:12px 0 0;padding:0;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--card-bg);overflow:hidden;}
+  .sf-list:empty{display:none;}
+  .sf-list li+li{border-top:1px solid var(--line);}
+  .sf-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;}
+  .sf-row.sel{background:var(--surface);}
+  .sf-row-logo{
+    flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;
+    border:2px solid transparent;background:linear-gradient(#000,#000) padding-box,var(--sf-gold) border-box;color:#fff;font:800 10px/1 'Inter',sans-serif;
+  }
+  .sf-row-logo img{display:block;}
+  .sf-row-text{flex:1;min-width:0;}
+  .sf-row-text b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sf-row-text span{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sf-row-go{flex:none;color:var(--muted-2);}
+  .sf-row.sel .sf-row-go{color:var(--luxury);}
   .sf-pop{font-family:'Inter',sans-serif;min-width:170px;}
   .sf-pop b{display:block;font-size:13.5px;margin-bottom:3px;}
   .sf-pop span{display:block;font-size:12px;color:#b5b5b5;line-height:1.4;}
@@ -2097,6 +2127,7 @@
         </button>
       </div>
       <p class="sf-msg" id="sfMsg"></p>
+      <ul class="sf-list" id="sfList" aria-label="Stores on the map"></ul>
     </section>
   </main>
 
@@ -3700,7 +3731,13 @@
     ['Rue du Faubourg Saint-Honoré', [[2.30644, 48.87454], [2.30785, 48.87408], [2.31018, 48.87303], [2.31225, 48.87232], [2.31612, 48.8712], [2.31875, 48.86975], [2.31941, 48.86948], [2.32102, 48.86896], [2.32185, 48.86879], [2.32327, 48.86838]]]
   ];
   let sfLib = null;          // promise for window.maplibregl
-  let sfStoreMarkers = [], sfHotelMarker = null;
+  let sfPins = [], sfHotelMarker = null, sfSelected = null, sfPopupObj = null;
+  // Popup offsets for a selected (pointed) pin, whose head is centred 35px above its spot: one per
+  // side MapLibre may put the popup on, clear of the pin's whole box (it reaches 35px each way).
+  const SF_SEL_OFFSET = {
+    center: [0, -35], top: [0, 8], bottom: [0, -72], left: [37, -35], right: [-37, -35],
+    'top-left': [12, 6], 'top-right': [-12, 6], 'bottom-left': [37, -38], 'bottom-right': [-37, -38]
+  };
   let sfBrand = 'all';
   let sfRun = 0;
   // `var`, not `let`: switchTab() stops the location watch (sfStopWatch) and may run before
@@ -3835,34 +3872,109 @@
     wrap.appendChild(d);
     return wrap;
   }
-  // A store pin: the brand's logo in white on a black disc, or a pill for a wide wordmark.
-  function sfPinEl(brand, title) {
+  // The brand's logo as an <img>, fitted in a `round` px square, or `wideW` x `wideH` for a wide
+  // wordmark (Dior, Chanel). Null for a brand without one.
+  function sfLogoImg(brand, round, wideW, wideH) {
+    const logo = SF_LOGOS[brand];
+    if (!logo) return null;
+    const [w, h, uri] = logo;
+    const wide = w / h > 2;
+    const s = wide ? Math.min(wideW / w, wideH / h) : Math.min(round / w, round / h);
+    const img = document.createElement('img');
+    img.src = uri; img.alt = '';
+    img.width = Math.round(w * s); img.height = Math.round(h * s);
+    if (wide) img.className = 'wide';
+    return img;
+  }
+  // A pin: the logo in white on a black disc with a gold ring (a pill for a wordmark). The marker
+  // element (.sf-mk) has no size and sits exactly on the spot, and the pin is drawn around it, so a
+  // selected pin can become a pointed location pin with its tip on the spot (CSS `.sf-mk.sel`).
+  function sfPinEl(place) {
+    const mk = document.createElement('div');
+    mk.className = 'sf-mk';
     const p = document.createElement('div');
-    p.className = 'sf-pin';
+    p.className = 'sf-pin' + (place.hotel ? ' hotel' : '');
     p.setAttribute('role', 'button');
     p.tabIndex = 0;
-    p.title = title;
-    p.setAttribute('aria-label', title);
-    const logo = SF_LOGOS[brand];
-    if (logo) {
-      const [w, h, uri] = logo;
-      const s = w / h > 2 ? Math.min(48 / w, 12 / h) : Math.min(22 / w, 22 / h);
-      const img = document.createElement('img');
-      img.src = uri; img.alt = '';
-      img.width = Math.round(w * s); img.height = Math.round(h * s);
-      p.appendChild(img);
-    } else {
-      p.textContent = ((BRANDS[brand] && BRANDS[brand].name) || '?').slice(0, 3);
+    p.title = place.hotel ? 'Your hotel: ' + place.name : place.name;
+    p.setAttribute('aria-label', p.title);
+    const img = !place.hotel && sfLogoImg(place.brand, 22, 48, 12);
+    if (img) { p.appendChild(img); if (img.className === 'wide') p.classList.add('wide'); }
+    else {
+      const t = document.createElement('span');
+      t.textContent = place.hotel ? '🛏' : ((BRANDS[place.brand] && BRANDS[place.brand].name) || '?').slice(0, 3);
+      p.appendChild(t);
     }
-    return p;
+    mk.appendChild(p);
+    return mk;
   }
-  function sfAddPin(pin, lat, lng, content) {
-    const popup = new window.maplibregl.Popup({ offset: 24, maxWidth: '230px', focusAfterOpen: false }).setDOMContent(content);
-    popup.on('open', () => pin.classList.add('open'));
-    popup.on('close', () => pin.classList.remove('open'));
-    const m = new window.maplibregl.Marker({ element: pin, anchor: 'center' }).setLngLat([lng, lat]).setPopup(popup).addTo(sfMap);
-    pin.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); m.togglePopup(); } });
-    return m;
+  function sfAddPin(place) {
+    const mk = sfPinEl(place);
+    const marker = new window.maplibregl.Marker({ element: mk, anchor: 'center' }).setLngLat([place.lng, place.lat]).addTo(sfMap);
+    const pin = mk.firstChild;
+    // Kept away from the map's own click, which clears the selection (sfCreateMap).
+    pin.addEventListener('click', e => { e.stopPropagation(); sfSelect(place, { popup: true }); });
+    pin.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfSelect(place, { popup: true }); } });
+    const entry = { place, marker, mk };
+    sfPins.push(entry);
+    return entry;
+  }
+  // One store (or the hotel) at a time is "selected": its pin turns into a pointed location pin and
+  // its row in the list is marked. popup: show its name, address and Directions; fly: move the map
+  // to it (a row tapped in the list). null clears it.
+  function sfSelect(place, opts) {
+    opts = opts || {};
+    sfSelected = place || null;
+    sfPins.forEach(p => p.mk.classList.toggle('sel', p.place === sfSelected));
+    el('sfList').querySelectorAll('.sf-row').forEach(r => {
+      const on = r.sfStore === sfSelected;
+      r.classList.toggle('sel', on);
+      r.setAttribute('aria-pressed', String(on));
+    });
+    if (sfPopupObj && (!sfSelected || !opts.popup)) sfPopupObj.remove();
+    if (!sfSelected || !sfMap) return;
+    const pl = sfSelected;
+    if (opts.popup) {
+      sfPopupObj.setLngLat([pl.lng, pl.lat])
+        .setDOMContent(sfPopup(pl.name, pl.hotel ? pl.address : pl.address + ', Paris', pl.lat, pl.lng, pl.hotel ? 'Your hotel' : ''))
+        .addTo(sfMap);
+    }
+    // offset: the pin stands above its spot, so centre a little below it to show the whole pin.
+    if (opts.fly) sfMap.flyTo({ center: [pl.lng, pl.lat], zoom: Math.max(sfMap.getZoom(), 16.5), offset: [0, 30], duration: 800, essential: true });
+  }
+  // "101 Avenue des Champs-Élysées, 75008" -> "101 Avenue des Champs-Élysées"
+  function sfStreet(address) { return String(address || '').split(',')[0].trim(); }
+  // The stores on the map, under it: logo, name, street. Same brand filter as the map. Drawn even
+  // if the map itself couldn't load.
+  function sfRenderList(shown) {
+    const list = el('sfList');
+    list.innerHTML = '';
+    shown.forEach(s => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sf-row' + (s === sfSelected ? ' sel' : '');
+      b.sfStore = s;
+      b.setAttribute('aria-pressed', String(s === sfSelected));
+      const logo = document.createElement('span');
+      logo.className = 'sf-row-logo';
+      const img = sfLogoImg(s.brand, 24, 32, 11);
+      if (img) logo.appendChild(img); else logo.textContent = ((BRANDS[s.brand] && BRANDS[s.brand].name) || '?').slice(0, 3);
+      const text = document.createElement('span');
+      text.className = 'sf-row-text';
+      const n = document.createElement('b'); n.textContent = s.name;
+      const st = document.createElement('span'); st.textContent = sfStreet(s.address);
+      text.appendChild(n); text.appendChild(st);
+      b.appendChild(logo); b.appendChild(text);
+      b.insertAdjacentHTML('beforeend', '<svg class="sf-row-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>');
+      b.addEventListener('click', () => {
+        if (!sfMap) return;
+        sfSelect(s, { fly: true });
+        el('sfMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
   }
   function sfRenderChips() {
     const wrap = el('sfChips');
@@ -3879,12 +3991,15 @@
     });
   }
   // fit: 'jump' (opening the trip) or 'fly' (a chip tapped). "All" goes back to Saint-Honoré;
-  // one brand shows all of its stores (and the hotel).
+  // one brand shows all of its stores (and the hotel). The list under the map follows the chip.
   function sfShowStores(fit) {
-    if (!sfMap) return;
-    sfStoreMarkers.forEach(m => m.remove());
     const shown = PARIS_STORES.filter(s => sfBrand === 'all' || s.brand === sfBrand);
-    sfStoreMarkers = shown.map(s => sfAddPin(sfPinEl(s.brand, s.name), s.lat, s.lng, sfPopup(s.name, s.address + ', Paris', s.lat, s.lng)));
+    if (sfSelected && !sfSelected.hotel && !shown.includes(sfSelected)) sfSelect(null);
+    sfRenderList(shown);
+    if (!sfMap) return;
+    sfPins = sfPins.filter(p => { if (p.place.hotel) return true; p.marker.remove(); return false; });
+    shown.forEach(s => sfAddPin(s));
+    sfSelect(sfSelected);
     if (!fit) return;
     // Room for half a pin at the edges, and the buttons at the top.
     const opts = { padding: { top: 56, bottom: 22, left: 22, right: 22 }, maxZoom: 16, duration: fit === 'fly' ? 700 : 0 };
@@ -3912,6 +4027,14 @@
     sfMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
     sfMap.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
     sfMap.on('load', () => { sfMapLoaded = true; sfApplyAccuracy(); });
+    // One popup for every pin. Not closed by the map's own click handling: a tap on empty map
+    // clears the selection (and the popup with it) here instead.
+    sfPopupObj = new maplibregl.Popup({ closeOnClick: false, offset: SF_SEL_OFFSET, maxWidth: '230px', focusAfterOpen: false });
+    sfMap.on('click', e => {
+      const t = e.originalEvent && e.originalEvent.target;
+      if (t && t.closest && t.closest('.sf-mk')) return;
+      if (sfSelected) sfSelect(null);
+    });
     // A tile or font that fails to load is retried by the map itself; nothing to show the user.
     sfMap.on('error', e => console.warn('map:', (e && e.error && e.error.message) || e));
     return true;
@@ -3943,7 +4066,9 @@
   }
   async function renderStoreMap(label) {
     const run = ++sfRun;
+    sfSelected = null;
     sfRenderChips();
+    sfRenderList(PARIS_STORES.filter(s => sfBrand === 'all' || s.brand === sfBrand));
     let maplibregl;
     try { maplibregl = await sfLoadMapLibre(); }
     catch (e) { if (run === sfRun) sfSetMsg('The map couldn’t load. Check your connection and reopen the trip.', true); return; }
@@ -3952,7 +4077,8 @@
     // The view was hidden until now, so the map has to re-measure its box.
     sfMap.resize();
     sfSetMsg('');
-    if (sfHotelMarker) { sfHotelMarker.remove(); sfHotelMarker = null; }
+    sfPins = sfPins.filter(p => { if (!p.place.hotel) return true; p.marker.remove(); return false; });
+    sfHotelMarker = null;
     sfShowStores('jump');
     // Your position shows by itself only once this site already has location permission
     // (from an earlier "Locate me"); otherwise nothing is asked until the button is tapped.
@@ -3966,10 +4092,7 @@
     const pos = await sfHotelPosition(hotel);
     if (run !== sfRun) return;
     if (!pos) { sfSetMsg('Your hotel (' + hotel + ') couldn’t be found on the map.'); return; }
-    const pin = sfPinEl('', 'Your hotel: ' + hotel);
-    pin.classList.add('hotel');
-    pin.textContent = '🛏';
-    sfHotelMarker = sfAddPin(pin, pos.lat, pos.lng, sfPopup(hotel, pos.address, pos.lat, pos.lng, 'Your hotel'));
+    sfHotelMarker = sfAddPin({ hotel: true, name: hotel, address: pos.address, lat: pos.lat, lng: pos.lng }).marker;
   }
 
   // ---- Where you are (blue dot) ----

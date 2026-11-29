@@ -954,10 +954,25 @@ on every open, since it was built or last sized while the view was hidden. It ne
 - **Pins are the brands' logos** (`SF_LOGOS`, inline PNG data URIs, about 21KB in all): each
   brand's own site icon, fetched once through Google's favicon service on 2026-11-29 (brand sites
   403 a direct download), turned white on transparent, cropped, long side 96px, 16 alpha levels.
-  Loro Piana and Balenciaga only exist at 48px there. White on a black disc; a wide wordmark (Dior,
-  Chanel) gets a pill (`sfPinEl`: aspect over 2). Pins are HTML markers (`.sf-pin`, focusable, Enter
-  opens the popup); the tapped one turns white (`.open`). Neighbouring stores on the Faubourg
-  overlap at the opening zoom and separate when zoomed in.
+  Loro Piana and Balenciaga only exist at 48px there. White on a black disc with a **gold ring**
+  (`--sf-gold`, a gradient drawn as a `border-box` background behind a transparent border); a wide
+  wordmark (Dior, Chanel) gets a pill (`sfLogoImg`: aspect over 2). Neighbouring stores on the
+  Faubourg overlap at the opening zoom and separate when zoomed in.
+- **Pins are HTML markers with a zero-size marker element** (`.sf-mk`, anchored `center`, so it
+  sits exactly on the spot) and the visible `.sf-pin` drawn around it. That's what lets the
+  **selected** pin (`.sf-mk.sel`) become a pointed location pin with its tip on the spot without
+  changing the marker's anchor (MapLibre 4 has no `setAnchor`): a 50px square with one sharp
+  corner, rotated -45deg, lifted 50 x 0.707 = 35.4px; its logo is turned back +45deg.
+- **Selection (`sfSelect`)**: one store (or the hotel) at a time. Tapping a pin selects it and
+  opens the one shared popup (`sfPopupObj`, offsets per side in `SF_SEL_OFFSET` so it clears the
+  pointed pin). Tapping a row in the list selects it and flies the map there (`offset` so the whole
+  pin shows), without a popup. Tapping empty map clears it. The popup has `closeOnClick: false`, and
+  pin clicks `stopPropagation`, because the map's own click would otherwise close the popup the
+  same tap had just opened.
+- **The list under the map (`#sfList`, `sfRenderList`)**: logo, store name and street (the address
+  before the comma) for each store on the map, filtered by the same chip. It's drawn before the map
+  loads, so it's there even if WebGL isn't. A chip that hides the selected store clears the
+  selection.
 - MapLibre's popups, zoom buttons and attribution are restyled dark in CSS with selectors more
   specific than MapLibre's own, because its stylesheet is injected after the page's.
 - **`PARIS_STORES`** is the list (brand key, name, address, lat/lng). Addresses were checked on
