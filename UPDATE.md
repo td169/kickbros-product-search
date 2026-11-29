@@ -6,6 +6,26 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-29 — Real-link test: Gucci and Goyard links fixed, faster scrapes
+
+- **Gucci:** pasting a French Gucci link never found the UK page. Gucci changed its French links
+  to `gucci.com/fr/fr/…` (they used to be `/fr/fr_fr/`), so the app didn't recognise them. It now
+  handles both, and builds the French link in the new shape. Tested live: £2,210 / €2,300 for a GG
+  Marmont, from either link.
+- **Goyard:** the "FR listing" link pointed at a French store that doesn't exist (`fr_fr`), which
+  just redirected you to whatever store your location picked. France is Goyard's European store,
+  `eu_fr`, and the link now goes there.
+- **Correction to yesterday:** the scraper can't visit UK links from the UK and French links from
+  France on your Apify plan. The free plan's connections are all in the US, so every one of those
+  attempts failed and was retried, wasting about 20 seconds per side. It now goes straight to the
+  US connection, which gave the right £ and € prices in testing. That also means the scraper's
+  country wasn't what caused the trouble in Paris. Apify's residential connections can do the UK
+  and France, but they're paid per use, so that's your call.
+- Still being checked against real links: the rest of the brands, plus a Dior UK price that went
+  missing once, two different LV French prices for the same bag, and Moncler's French price.
+
+---
+
 ## 2026-11-28 (evening) — Prices work the same abroad, and on a bad connection
 
 - **Being in France changes nothing now.** I checked everything the app sends: none of it depends

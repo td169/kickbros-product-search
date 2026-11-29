@@ -2437,8 +2437,10 @@
     },
     gucci: { name:'Gucci', site:'gucci.com', test: h => h.includes('gucci.com'),
       build: (url) => ({
-        uk: url.replace(/\/[a-z]{2}\/[a-z]{2}_[a-z]{2}\//, '/uk/en_gb/'),
-        fr: url.replace(/\/[a-z]{2}\/[a-z]{2}_[a-z]{2}\//, '/fr/fr_fr/')
+        // Checked 2026-11-29 against what Google indexes: the UK store is /uk/en_gb/ but France
+        // (and the US) dropped the region part, /fr/fr/ and /us/en/. Accept either shape.
+        uk: url.replace(/\/[a-z]{2}\/[a-z]{2}(?:_[a-z]{2})?\//, '/uk/en_gb/'),
+        fr: url.replace(/\/[a-z]{2}\/[a-z]{2}(?:_[a-z]{2})?\//, '/fr/fr/')
       })
     },
     moncler: { name:'Moncler', site:'moncler.com', test: h => h.includes('moncler.com'),
@@ -2455,8 +2457,10 @@
     },
     goyard: { name:'Goyard', site:'goyard.com', test: h => h.includes('goyard.com'),
       build: (url) => ({
+        // France is Goyard's European store, eu_fr (checked 2026-11-29: there is no fr_fr; it
+        // redirected by visitor country, so a "fr_fr" link opened whatever store you were in).
         uk: url.replace(/\/[a-z]{2}_[a-z]{2}\//, '/uk_en/'),
-        fr: url.replace(/\/[a-z]{2}_[a-z]{2}\//, '/fr_fr/')
+        fr: url.replace(/\/[a-z]{2}_[a-z]{2}\//, '/eu_fr/')
       })
     },
     hermes: { name:'Hermès', site:'hermes.com', test: h => h.includes('hermes.com'),
@@ -2956,14 +2960,14 @@
       const items = await res.json();
       return items && items[0] ? items[0] : null;
     };
-    if (!country) return once(null);
-    let first = null, firstErr = null;
-    try { first = await once(country); } catch (e) { firstErr = e; }
-    if (first && !first['#error']) return first;
-    // A dropped connection or timeout isn't the country's fault: don't wait through another run.
-    if (firstErr && (firstErr.kind === 'timeout' || firstErr.kind === 'network')) throw firstErr;
-    console.warn('Apify run with proxy country', country, 'came back', firstErr ? firstErr.message : 'empty', '— trying without a country');
-    return once(null).catch(e => { if (first) return first; throw e; });
+    // `country` is deliberately not sent. Tested live 2026-11-29 on the account's plan (Apify
+    // FREE): the default datacenter proxies have no GB or FR addresses, so every run with
+    // apifyProxyCountry failed (ERR_TUNNEL_CONNECTION_FAILED) and only the retry without it
+    // worked, adding a wasted run per side. Without a country they're always US, not random,
+    // and brand pages still give the right £/€ price from there. Residential proxies do
+    // GB/FR but are billed per GB, so they'd be a deliberate choice, not a default.
+    void country;
+    return once(null);
   }
 
   // Prefer the page's own schema.org price (JSON-LD) over regex-matched visible text —

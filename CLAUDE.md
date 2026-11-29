@@ -970,13 +970,16 @@ Reported: on a Paris trip the app "randomly struggled to pull any prices". Audit
   caller (`'uk'` → gb/en, `'fr'` → fr/fr, plus the existing English-Google FR retry) instead of
   guessing from the link's text, and `serperImageSearch` sends gb/en (it sent none, so Serper's US
   default applied). Lens sends gb/en-GB/United Kingdom (see Search by image).
-- **Apify sets its proxy country**: `runApifyScrape(url, token, 'GB' | 'FR')` puts
-  `apifyProxyCountry` in `proxyConfiguration`. It was `useApifyProxy: true` alone, i.e. a random
-  country, and brand sites redirect by visitor country, which is a plausible cause of "random"
-  missing prices on its own. Apify's docs say datacenter proxies support country selection; if a
-  run with the country set errors or comes back empty it's retried once without one (the old
-  behaviour). The two sides are now caught separately, so one failed scrape no longer throws away
-  the other side's result.
+- **Apify does NOT set a proxy country, on purpose.** `runApifyScrape(url, token, 'GB' | 'FR')`
+  still takes the side but doesn't send it. Tested live 2026-11-29 on the account's Apify FREE
+  plan: its datacenter proxy group (`BUYPROXIES94952`) has no GB or FR addresses, so every run
+  with `apifyProxyCountry` failed with `ERR_TUNNEL_CONNECTION_FAILED` and only the retry without a
+  country worked, a wasted run per side. Without a country the scrape is always from the **US**
+  (3 runs, 3 US IPs), so it's not random, and brand pages still gave the right £ and € prices
+  from there (see the live table in UPDATE.md). The `RESIDENTIAL` group does give real GB/FR IPs
+  (confirmed), but it's billed per GB from the Apify credit, so switching to it is the user's
+  call, not a default. The two sides are caught separately, so one failed scrape no longer throws
+  away the other side's result.
 - **Timeouts and one retry** (`netFetch`): Serper 20s per attempt plus one retry (still strictly
   one request at a time, the retry waits for the first to end); Frankfurter 15s + retry; Apify 100s
   (a scrape takes up to the actor's 60s), retried only after a dropped connection, never after a
