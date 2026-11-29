@@ -1080,7 +1080,7 @@
   .td-stat-note{display:block;margin-top:4px;font-size:12px;color:var(--muted);}
   .td-stat-value small{font-size:12px;font-weight:600;color:var(--muted);}
 
-  /* Store finder (Trip Detail): Leaflet map of the brands' Paris stores. */
+  /* Store finder (Trip Detail): MapLibre map of the brands' Paris stores, black with white lines. */
   .sf{margin-top:8px;}
   .sf-chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
   .sf-chips::-webkit-scrollbar{display:none;}
@@ -1091,30 +1091,46 @@
   .sf-chip[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink);}
   .sf-map-wrap{position:relative;}
   /* Shorter than the screen on purpose, so there's always page to scroll on above and below it. */
-  .sf-map{height:min(58vh,440px);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);z-index:0;}
+  .sf-map{height:min(58vh,440px);border-radius:var(--radius-md);overflow:hidden;background:#000;border:1px solid var(--line);z-index:0;}
   .sf-locate{
-    position:absolute;right:10px;bottom:10px;z-index:500;display:flex;align-items:center;gap:6px;
+    position:absolute;right:10px;top:10px;z-index:500;display:flex;align-items:center;gap:6px;
     border:none;background:#fff;color:#111;padding:9px 13px;border-radius:var(--radius-pill);
     font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);
   }
-  .sf-locate:disabled{color:#888;cursor:wait;}
+  .sf-locate.on svg{color:#1a73e8;}
   .sf-msg{margin:8px 2px 0;font-size:12px;line-height:1.45;color:var(--muted);}
   .sf-msg:empty{display:none;}
   .sf-msg.err{color:var(--danger);}
+  /* A wide wordmark (Dior, Chanel) makes the pin a pill; the rest are discs. */
   .sf-pin{
-    display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;
-    background:#111;color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);
-    font:800 10px/1 'Inter',sans-serif;letter-spacing:-.02em;
+    display:flex;align-items:center;justify-content:center;height:36px;min-width:36px;padding:0 7px;border-radius:18px;
+    background:#000;color:#fff;border:1.5px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);cursor:pointer;
+    font:800 10px/1 'Inter',sans-serif;
   }
-  .sf-pin.hotel{background:#b8862b;font-size:15px;}
+  .sf-pin img{display:block;pointer-events:none;}
+  .sf-pin.open{background:#fff;z-index:4;}
+  .sf-pin.open img{filter:invert(1);}
+  .sf-pin.hotel{background:#b8862b;font-size:15px;z-index:2;}
+  .sf-me{z-index:3;width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35);pointer-events:none;}
+  /* MapLibre's own controls and popups, made dark to match the map. Its stylesheet loads after
+     this one, so these need more specific selectors than its own to win. */
+  .sf-map .maplibregl-popup{z-index:5;}
+  .sf-map .maplibregl-popup-content{background:#111;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:12px 30px 12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.6);}
+  .sf-map .maplibregl-popup-tip{display:none;}
+  .sf-map .maplibregl-popup-close-button{color:#fff;font-size:20px;width:28px;height:28px;right:2px;top:2px;border-radius:50%;}
+  .sf-map .maplibregl-ctrl.maplibregl-ctrl-group{background:#111;border:1px solid rgba(255,255,255,.3);box-shadow:none;}
+  .sf-map .maplibregl-ctrl-group button+button{border-top:1px solid rgba(255,255,255,.2);}
+  .sf-map .maplibregl-ctrl-icon{filter:invert(1);}
+  .sf-map .maplibregl-ctrl.maplibregl-ctrl-attrib{background:rgba(0,0,0,.7);color:#999;font-size:10px;line-height:16px;}
+  .sf-map .maplibregl-ctrl-attrib a{color:#ccc;}
+  .sf-map .maplibregl-ctrl-attrib-button{filter:invert(1);}
   .sf-pop{font-family:'Inter',sans-serif;min-width:170px;}
   .sf-pop b{display:block;font-size:13.5px;margin-bottom:3px;}
-  .sf-pop span{display:block;font-size:12px;color:#555;line-height:1.4;}
+  .sf-pop span{display:block;font-size:12px;color:#b5b5b5;line-height:1.4;}
   .sf-pop a.sf-dir{
-    display:inline-block;margin-top:8px;padding:6px 12px;border-radius:100px;background:#111;color:#fff !important;
+    display:inline-block;margin-top:8px;padding:6px 12px;border-radius:100px;background:#fff;color:#000 !important;
     font-size:12px;font-weight:700;text-decoration:none;
   }
-  .sf-me{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.35);}
 
   .td-section-title{
     display:flex;align-items:center;gap:8px;margin:22px 2px 10px;
@@ -3640,14 +3656,58 @@
     { brand: 'balenciaga', name: 'Balenciaga Couture (George V)', address: '10 Avenue George V, 75008', lat: 48.865753, lng: 2.301664, check: true },
     { brand: 'burberry', name: 'Burberry Rue Saint-Honoré', address: '376-378 Rue Saint-Honoré, 75001', lat: 48.867413, lng: 2.326521 }
   ];
-  const SF_PIN = { lv: 'LV', dior: 'Dior', chanel: 'CC', hermes: 'H', goyard: 'Goy', gucci: 'GG', prada: 'Pra', loropiana: 'LP', moncler: 'Mon', balenciaga: 'Bal', burberry: 'Bur' };
-  const LEAFLET_JS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-  const LEAFLET_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
+  // Each brand's own site icon, made white on transparent: [width, height, PNG data URI]. Inline
+  // so the pins need no image requests (and brand sites block hotlinking anyway).
+  const SF_LOGOS = {
+    lv: [96, 96, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAQAAABIkb+zAAAFkElEQVR42uVc7ZGjMAxVmG3AW4Jb8JXAlsCWQEpgS0hKSEogJYQSSAlQApTg+3GbHWxsWbJNsplzftzshIAl6+PpSdxOa4hbF/iELRZzPwW8+PqPBZhfXQD5OwR4g+P3diriL0boYAaA20Y7On7/W6Eq6n6er++fSp90ePVaaXjIR+nWs4dWN1rcrzN/VOkhIED1oO2DBi301bGDxrzK/pHUEyrA6YECgD6snl/b17iODhfhmQL062vWUegG4y8N+TN8uKLQev2BCYT3NifYo48RoKK32KGh+uLMPUTboxtRreOXNO5UUp7r2wa2amT7oSCAL2HcqzG+u7qfWATSiWsd0Pwsog3oyzIR04A+vOiVfQaTddTLT7uRAQ2+JxZkh1q6aev5RpEBCTii32zdi6J/wPKgfw2eM1Bas31g0pOetNal5UsDRf/aGUbvUXf0wikJjTOYjvAJMwiQUBPQagcdjD96v1n6X/5+j1Zw3k+Jgjo8mIZ9obJijl//GrkSrQcwwKygScqqn560dPcyaVw7xxU0M1q2q8TtY7n8RFYk4IYgUeerIk2oD8JoBD5zTAhgRBIahnlKKJG77gPnw9E/hAAt7shS87FUw9J/sP4ogumlQ7ygivCPkEYbYjolngDoCtFm6wxwdVJFRztj8gkAjEiBUzltXTAQv71q469zuLgqCBjlzAqmytoEVRlrB75RqJuCxATNiMWqFczwg4hzYEulh/tJFOCCHrxCN2Grgq7/keDAJCde10YYMlVsl/fxIS2NuaBxo2dEG2YNJiNN8V+lJxYw5kLuJ5A+ODQQHhRpnpQKJLCJATeCRX0I4LqLcdyAOCpqqAIUZE56JJT5VUIGlkQMFmlCoEu0WAwVoT2LRGzp9GPBYM3GQAaVCQFUkuuQ6BMI83U9UjsoBt7qOQQwjy2e0Bo33oBO1Ao4xYRCUKxFczkOICpGtkgwIdxNseKTY5rMFlbBZOjHKM4NUCxVGU+4bdtmjRkv2Afij0y5/05vPMsAADt0+62BZ3fbN7o/M+tfMfiKLCfAPYMdSmG1Rv3wzh9gKBJ66ekOLI3tH6PmL6Ia0LFNo6wBNCYTYx10fkNQWD0w8SgBcM6U2g60+aMyrhkeK8CQwYCYFFZOAXC+jmYUZZ4hkvhhmHAvTJGR7RA/xFNE9xTPQdw0owhIGGj19viRs1uwbT0SwfdMpLAyC9AFUP6IZmBJZv42nFrsog2oZZ3lZnOjAv1OEPnUS9CbnjT4WiL6FxnnT/V2gdSXmoZYBiJnGLUDIX00trE4OHjOCQjCMMHkzMR98IqHnABlsEY4zsCcx72lT2AXm05OHxwCLHsAXwDPMSH6ZJwN4IhTQFubkCBPxh2s0CrTSvhcJ8CZjFsG3j7/DHARpX/OZFy1cHyVXf+wVTGzZkbtSjrTfHXMj+LGKU2xD7kEKLJCOPe6OrDREeBZJtRG0etVbA8sYMBiewO6CxHdg0HIsJbvA6VOX32CAMpWBNcH2gxWu09AQNIYgJhztpgO6EhIeGyZ9vzBNkTeDU5oxqWRvinvQTXrQJyrzdoTa4QU/YPrFQCeA08BFk4FBWgStn9yJULODa5ByCaQbn0SB73Sv+ILgNUANREnpQCIwX0fehg9ICDiQizS40v4YRFAR4MTzECiXIljr/EA4uo/R+oJNIj+v4gvSsfqvzaA4GgyeW/EoqQC6rvdFzg6rx4jEaiyylJ7bikZgTa5kD3pvcBVHkkH0KXe7n3iU3h4PJWB65MyK477ewrX94bWXnXgXYzQJF0sr608zJ/jxaH7rES5+Ep8j8CowObvMaHLsm35MwNceyPeu1sAAS0oQwDB7NWk/x8TglBtH11U5E4DSBjgFdbOR+5eX2L7X/55If26+gcoslS52y8vEfkXyJnpNX24Tr0AAAAASUVORK5CYII='],
+    dior: [96, 35, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAjCAQAAADBXcdxAAAC7klEQVR42s1Y733jIAx97e8WoCOwAjcCNwI3gjuCOwIdIR3BGQGPQEbAI5gRdB+OEIKxgxPXjfhCwh/rCQk98UKAgUS9DDhiwIAeTyEvBDDw8KuFuhr9xAlD6DMwCEhwMADACT0+4X8cAV03Sxc5EIpNURfn6Jk5u7X8j0MCYEk5RWOYZYn/JIDX7EBY5cEd8Sf0BFzmeLvK62K4LskJv2O/W3UNfCuANUF5wnsCoXR2AgYWYs8gTmOgqfBBE2ebyZiIY2K/GFh7Gh+xJyeRIAu9XWPAV7nRKfZ15kanymj6NgB18hl7PPP2Pox94fjMAFLr6omDveEtCfWnBJA6EZ/cRf67ycbrBnv4JA3KZ0pk9zgReyYA/g4AfG8AvzZ1oXtOgEGAAQlx392FloSjhUM7M6YxwkBDQ8PB3SitOA5wwUQaFhZqmUrUEoBmpobgcbd2soaRDiMs26VMz2WoQUYCgdyF7mwBQCdr2lgvmORfma3g5IhozFTlQbHxaj6jJtYe/xmXoS4WXuMWAEyBABpqSEaFWKboWIQFkme1khWKLKlYQBk6kEpqR7cEQFYCSMtQVYDmioDdojG6yYjLvsBJkyb+OACWHLDLbN0VVFWLBaucOX8WANg1dLpOZHJ1DhW5o5lw1WsCeCmGqnLTFgBK1cHt+X6WWy0B2DwPsGhRYJix6n3EhD8OoGaLNEW9r4T+GIHZ5ARS+x8rHxv9jTKTraviHgPQJZ+rtX9/A4CYhPMqAGwFMWsTJd6LR8+KT2LlAvTacf29AOqZpU4KyL8znysDGArxk1+yH9WxkCWGruptVCT0wS5QDlfMuXL25emcrvRsujTLj7sqyapElhqSJEnEJqmhNlF+LPDM6UfHCb+URerBws5t8TGZygQE5GiMrVYcWTKkMuJwrcqYrTAZoTPRTJIEycBpuwysJEM228uSvdD2F2pX3cAeHv4mZWBQYFk8eXxNcrKACqHs0aNHP7k8Rbgo8tgczpfBP+IsyUJNtXFiAAAAAElFTkSuQmCC'],
+    chanel: [96, 15, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAPCAQAAACxMwI8AAACU0lEQVR42q2W4ZWrIBCFv93zGmBLICX4SmBLcEswJZAStARTQlJCUkJSQighlDD7QzSCoHnnvMuPKANjmLlzhw8hQNGg0TgcRzyv+R7FgTtz9GjOHIlR0wBkLD0aIPJT0+D5md41PSnuHDa+KcOw8pQXnmJltFQiItJM78N4isgpmVOTj6eoxPaYLK+5k4jIbKWWJR4z7yIifeKXz3C2FjU7laKlDc+eHHzG0kw+FHVm/WC5LObW4AvPEz4BGxJ/YMcXu5A0i+XfMHjpZs85mBUbwJEvdnyF8b310U8UFvD8pcPhcXRh2+bpE/7rwNk7UC1yAI59yLdZjbnH4aexgT8h8XGRXvnBc53N2OijKpQk0Yox/h0nwHLORFdjgZ5d8R+piMzbgZM+W3SslpYsCspEJTeUrJnZb5P1JhIEoFTED3mG8ZAqkYhMEes3y2kdNlQRs98817/xQI3BFXxpVBg6ykaBQg62l9FxREVaMt9TTQSrJh4raqqkewy2PSfgUgjbPdrjtilkszpvREeJrTO63ieKvsQpQyEEaWdrUgq1BSoXKTR03TbEbpS6C7dIR9ZypDOKMypTft/hjchu94VAIU9Hi+LCgXNoQm1Badb0/540+YYKsLOrQFwJj2I4TERWF1HKUEfXnPuQiH7Wuke0UWKbIoXGC0RVUC+VoRCCNAUKpbgsLiqREg5XiT37cC49Fdrhbf1RwHVRri70AVvsuB3/AR/RbVSh8PjoNgo1cE3YZ9BccYAJB/CZlmQgUMCgcVFrHD2fk/fUx0uVTKai3C90DavlNQvXxwAAAABJRU5ErkJggg=='],
+    hermes: [96, 95, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABfCAQAAAC9vQrLAAAB4UlEQVR42u2b0XWDMAxFbzhewCt4BVZghayQFcgIYYWu0BU6QlnBI9Qj0I+kHyXGIcaQcM4Tv5aUaxFL2NZhgJYLnqVisXScZ4xsaYGw2KPjTGdwOMAWAJhrxRXw9mfJmZu5MibtE6NsEX+uwhcI5qsk4Ct2LgIQgAAE8GqAcnlxe7G4asdpDCAYejwQCP8iEbDJyIzHX+djXknoI6XcI39jjet4T38YwNFEAGouCXNn+ohDTz+rBKsjP6/mhEv48xGALzzD1GOHafkZ3EDhxw3fCY92Sq/KqixtYq6WfE9k1LnVwtJ4u/XmaYD3Wp2CMrEABCAAAQhAAAIQgAAE8CYAYYWvhUyb1apHGRtYNJnOmsIQgSayV7EaABxp9hwBVtiV0CokAAEIQAACEIAAtpfcWqgrcMdrXF2dcgo6k1n8fqwAkFVQV7kHzGx7RqY/sQAEIAABCEAAAhCAAAQgAAEIQAACEIAAdHea/d+dfqPLHgaw1BHl9O5nHQ2yn7Xle20ADncWUy9tE+kNsfQEAxxp7xyHJIDlhB85tMAnHXPuWRwjPTEu6fEUneKOD0NN80A5HoF6or0nV5cnI36LS7XjLjIAq4ZoZWIBCEAAqCF63w3R2yeyQNFE5osa3DwT/wIO4N5O/NT2hAAAAABJRU5ErkJggg=='],
+    goyard: [58, 96, 'data:image/png;base64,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'],
+    gucci: [96, 68, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABECAQAAADUrPiTAAADn0lEQVR42uVb7ZGjMAx9YbYBt+AWuBJogS2BFmiBK4EtgZSQlAAlhBJwCb4fYb9iGcsym3VyYibJTGyQZEm2nsTBQkQa+uNbATCYYWAATDAb8xRKAArKmTdjljDyEj2jRgWFCsrz/4wzgL8OOxotgGoV3CWDMwzOOEbyY/mXtoO9WC5dbGf1Oq+Lmjes81gXd2BjRyuh3vaieaNt9hOgFjKfSqOt0wXQ9mR/k062TBGgs4v9bVpsJxVgsLnQEC9AGWH3i3CdYuaNPlM6kBtZhcEb568xGzjibf1toAAoABoDI3K/Yl7vYaDW5zSo13v4n/mKM28fqAJu1VmVZHQ+g1C2C4SMimNCemNhtwNbH7E7yIL24m5x7g0u3h2yCkSsGNqMLLba4CIgwOB9oArs1D5z8d0xtNN2PAPkTWqC292WqfhMSwePL4zVC1v/JbQXWnhcrwmwcgretyRN6ZsnfB0+koPD7LeMVaNFaBkiLGQwIQSouYGLFbValpgL4+BMB/X6VgBFssE4DZIW3ieOvA2slOjquwCNaIFp9x0jfGVhJS+t30Tf9T+GIy5TO1teQ1l0zXrOhVCT+jwLlRidM8YfTIxzjYL+lsQrmM3kXEPdjJ83QYB38nPoWdrBIrPrRIfh65/uwpbZCVASxroK0Ai2mDzWoLEoAJSOdR2RIx0JzwAl2ZKl/ilTP1kUKFER+VaeZJzMsSyINO4tWwFcI1IFa1guRKi28IKtj0GqIGLQI5F2V8Bk7cTGXQH1MDGI4o50Ym6hIxy4ewBAzxhZS9koXJmEuthXs/7T7828wjn8KqYI064CTEz2CQGmh45CcyGrDebj1JQTN9myW3OcGMyIYEiwW0ZnphO7qjUvmHC+OY8q9snEPcfONzXj6+fk5MWy46NyBJ9ovKYRIhInYWZVM0u9BKpUkCGsZi787GRImtGkUJK1fYkHfKAS0qR+iMT9aQR8SE3qvZCFCNbS0UhqI1TWF1ilJKC7UpSlhtago/Uo0P/KYSq02EYh2pUQgd2AFu8L7o5+lDkN3E2B17skeL3bC16XFzhUHgWOlBJTs/2IDfXsWmJKKfINoiLfsHeR775l1rD7RpdZtwvduGuhW8kK3SmtBm0erQZP0OyR0m7T37/d5ikbnh6q5expm/6eou3yakq/3fiq//PW49Tm70HoSbs2f2fdfn+wP/MCxJsD1pRofuIFiEPSKyhfXyUxa99J/Cso7/idCGb+B3GfKpywgnZ3AAAAAElFTkSuQmCC'],
+    prada: [96, 55, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAA3CAQAAABZGof8AAACCUlEQVR42tWa3ZWCQAxGP9IBLbglQAlQAlsCLdgCLdgClAAlLCUsJTglZB84rKgI8wdMMi/q4Rzv1YlkEiPGLC6IESPciKGgoDDMXuNpJXxjKXHjZOKe8EuWFuVc4MoS48pgRAxkaCEzcnQRx2iRCBXokUec4AdyIyWUkBwlid0+YyQR34O+dW2Foqe7mrwYCI1ogYbQiRboCL3g76BBHzFwwa/MBEaKgQAMyEUKfGMAaNxJAhXyMXuj/wONrJIiRT8+oFlhlEKJ2fv99ISeazsBCgr5A/9ZQILCC/48Bx4H+59gqyOF9LX0offq4v2iUOqeJTL6cGEf4Olr8YMlvZ0WwuFxOTtJN1nCxP8sMCqEUal2q7+NvLZibk/v/rQcrzGuC4DB9an49RbftsCZCvU2nY7AWQq1DpueAE7oXN/0yHQFwNWh+JUul77AkQqVPpWJwFEKlQmTmcARCpUZkanA3sOQqymPucCe46jSnMZGYC+F0obFTmAPhdKOxFYAXHjFL2w57AV8KhT2FC4CvhQKFwY3AXDmjJ+5EbgKuCpkru//3heyGLRZd1U9dD/IU8NDuXU4HYL9rITvRlvn/vi/ydk5YKPgDd9PDph2VZXP5iXBZ+/ySwNM76pTBHQ+28H3GIXgvwHerIxF/U+BeI+VLXT0Wveb1t5J/JrSCTJcAAzo0O81c/gDB9n3edgQO14AAAAASUVORK5CYII='],
+    loropiana: [96, 87, 'data:image/png;base64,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'],
+    moncler: [96, 87, 'data:image/png;base64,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'],
+    balenciaga: [70, 96, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEYAAABgCAQAAAAK0swkAAADnElEQVR42uWbsXXbMBCGPzNcAG1KrIA2JVbgCsoIcplSHsFcQStghGAEs00XtO6YgqQpihKJkw2C7wV6lv2eLfnTATj+9x/41IJCo4CA4rMjfDyH/mfBKFEcqFDyly4CBQKBpv8e4tBKNBZDqjGAeTyOZj0ymnRD9V+GgMOtALW2fWu3G2/tqTUttx/ffiks39lqKH6geecP7/NfFmw/LK+cbq3THDCgOHDC7gOmi88MJx8MGI7TycoJA5bDZdbPCwPV5VTlhlFUY2xyw4AZY1M+cKVRC6lfPjQVrruMSmAcDt//2zADUSgM5oErncHgZDANjnpRCCgUGoPFiKKkhw8giUyzokk6BeOoqTiKIqTlCzhE/13Ncz+hyWAk48zLmpSaT1QhFEoSnLPgnXXqPOOiY6O6D5oSxgvWTXKYgJfVHGkvB7uCaaJh1D4ulBc57D+CUdEozRYwKnJtbQCjo2GST5PGRsMk39pmXqbdQfGpYVR0XFx6GBsdl/OQGlOIqw4lVuu5Tv+m0zP2unBdjAuPlCpq1fnrJLmNNuYC9RgXCYzCDJnyrlrTmFHrR4yaGh6DqbALkVGCjDtE5ar0KRMk97i18jKNiry8/Tp1XN+S69vDeOoxs+SC6epNf5lX8sB4Gjx+kAo5YbqYNOvyvNzEnTK9ZeLyR6bD0ViqC48n6wIeLhWdaeK3r5tu678Dr1PLNa/BaDjxuh+7XlFxovosTPiyBqLhOMWReXrD1rznduro4mTEacbFXIou+efFPDHYrzZaioPhwPPHR2tN+zuyoWfvtfOuHqo9RL5n27bt3/Y4vLJIkv5rfq54xtNGmE0pyMHzPBdPC4Z94q0dbguopRqrSOpbvURajH1VntrTc9Gx0ekzsIteNyY9TBM5USr9NLFY9s32anqYWC9Yo4pNFHDkRBXbmKp7gWEvdr2wQi+So+j9wBDt1gTCFpHZzZoxe4qMFTQzEsPEesF9PioSnxzSqWCCcBcdRXFp0hX+lsN1vbjecSoTCHJFxUF4XtRJYfSKQz7641po0jbdcZ5S1MrizmEe1ac3Izw5c6WVS9E6MAmOOV0o5fKhA7VfLdrdXk6jNdRb9CiRnrMpsqPUeznB6McpytdVGRbuy7TiLDNO0MwWKDPtoPN0gnLBBNy0TTq970BtCOI5329nlBvunK6JEZa6KoEm4T0Zw/0qPsY4KmlwEe3zR26b6SRT9G0z8JTglqLQP4vHP0Bx/zfSKWxUAAAAAElFTkSuQmCC'],
+    burberry: [96, 67, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABDCAQAAADJqcgrAAAIdklEQVR42s1a65mjuhKsvd8moBS0IWhD0ITAhKANgQlBDkETAg4BhyBCECFACHV+0CMjHjb2eM894tuHDRZq9au6Wj+IQ0NBFZ9HjHeerwB06DFCQaGXb6ffvnD8oAUwQuGyuxQDgwpmIcAZZwC9LO06KgBAjyifT6ig0eEPOgQ49Hhb/eY7g57TaIiNq2LkrZFYs6LKzztGNhu/SSQDG5JkvfmmJy8QNPLCltXituexURP0DAx5I6o8Z0syUs/mMq8WANT0rOhJRoZ8M/Lo8KyK3bacNsZSEfI3aBlJtq9cPvGjcGINg4BRnE0dtMIeHwjF039gYdDjhK5wWQUl7l9BAwAu6L7nAj8XS+lxhkaAubn8cbYkoMv/KllWDwUNDTt7flro9rwXnHG5G9l2nHjvqhk5bJhLZKAunrK0bBkJ1vILR8dnhp/N/JQJLYdFBVME0DPeNwKtA6DQowNgoWHwCY36if3s8f6gUd2VUdEx5B3aesLO9vDrm5rgc2OgezwK3b8sHcmBrUSY+WVyMC0DZOCzI2685SkTWpqKhofBiDM+ijtGvlVI2RB6ABpeMvO2uVwWczxjTDtmU35SVLR0VGJSAwdGmtVziQMHceRrPtGs2TDJFRlupDKXf09JhPZxDWg0OKFDD8BAS4w/wUHJzp9g4KEx4jcUNJTs3oSMFBQCFD5wgnoqNFpYAAY9gB4jeozyv4MaaEkmOjYk0yIjpxluMqyYNmzYsiE50LJ+PDBu+F8UtOaOOrHdiA1lTgi0BOsdJ6zY5lemhaE9d31lmPZoFNKCHMmBFQ01DQ3tLLIMGQRugbvIWiyYjC+Bb0Y2JR4TwFNTs6KlomdkZGKULNzKMl0Wci1AopaYHuXZ74ugRONpviF7DyeSLR21eMTcmL6gcbW4M9dNLbpyGUa7F+FPTc8onuepfm5GgQkrTrHghHekGQRTSPgF3AAKHXqcJSMojOhwhl1E+edHL5HQw8Ji3HOZ+dCrnBqpb2igngWBQEPNVFRtL73+t6OBMs9eNrLyfnk+ZhgNOMklDRJqAdsvHXMBPFpERKSVuu3is4HB507F0BcCABZnvOMNF3hEtKu5vl3Uz91jCpVmUQtvhcuWdhaPygxRrZz+a37LgWTaQbXfqInXXEQpQNpcKDYFqFbFjFsEw1awlP57AjSFS3pyszbbqrviJpehCZpiwY6RgyTJvyrAQMdBhFhzPXYlWE2zIZZhJfkBi4ohitH9NQECNf3KqK47Gxee4TbF0jcquoqBw6LS/rYArsiqkwOu821LtcgQmgNJs4IYWkSqd7OrY8Nhg1p7UoD5Hrby2rUBGYKqANGtuLFf6MUUm7EP1ypGpseoxyNRaHK2YfFNQ7BlyIu1WW9upRd/g31da+MhPexNMuTdUzQkY+Ga9QxwGA4k7UzoMjrZPFvzN6DEz13AZDFKUdmgx2/JoBP3owE4eABAgzdYAE0GEl3O0SPec6GPXQL/ZZl4vzZz9PQcSA4CykKRD1TBrl0TXEuVdZlu0AYv18C6zO9xxie0FOklogkAzgIAP3CCzqDtEzZr4wwtOpu6PWP+c97UzTTL5fvMnM70iWFFzWYDWDQSOKfSs5rteZxxdm6Xi0tsZ1lAs5WSZWBivF0KPaIuz8SajoaamkZi90DSsyVZU5MMdCQTW/rM2ZF2AVC2BcHM5Mo76vvMnIKCgoaBgcKIHp2w/wYdDAJ6vCHiEyOU9M8s2q9eHEzumt0av2DgcZE3zccHzrKOAIMOf4QnOlyHtrs752ipqWZh0uYUeN1bc5AXtQU7tc2cNmzZTmnxqAD3OeV6xkwPs/7YF6BuDgpQLQi2sqHolh5xzIQUhgNP/UYFjRFOPr9BS4R6h0M4aKqnGXFcmt2IM0bpRHzmcvag+x7h9ZVA7CsGAg1N5ob4hA7CrhnpR6JQOvBaR5D0WYBIJZHr0REK402rkG1oOLCZItMxcnU45HyaQyYASXVQ8NuODNpiliHfC1N1cYTQO7YMzYZDdvdhVSs8a0SgYsh1dMtY3r0PJVwGBj3Gm/yaKTrFV2d+fCwPlvyR2bvVe+4KYDKFeMYfobxGBADjgqbSGHHJGKl7qkd5nWuLsFz/724UMrkUtFSscwxW1NRsGLLFN6zJ7AH+6R7lNJd6vqAxucuVqBhnrI7LHbBqYZ+GrVRhauaEhoaGWrK0PdzqVrNNMo8LkGZIUrPKu62lXzAUzJxaZE2V978RYRO9PKcz1AhSWaRVeEgSOhU9E+MRDm952CMBGPGBs7hKherGqYlRmoE9FCI+0aPBiN+oBPnP3XCcnccwcPgDAKhRQ+GCMzQMPtDBwaPDRbxM4bw4MHKzHrCZC0oPnXCY6uOJhm93YdjAIN4EKnppANoC3YRbWfcInB4AvMHf5ZCnvZ9On3To0MDgF3o4jOgQF1rrcAJwme2kRoBFj0+cADhYOeRT7dTov/bPzJWfPQzeMNw5K3TBCV6AlUaPHhWAX/A445w7xwbAiAv6nQ7vBPC6ZWTfHO9SDdwtKS3jDPqmHWOIhLi1oRXn/srC4YEaz92Bh0NRrR2KQlqYtM2W5u5RBCfccxCO6LFCdeqBXiNTYmJDKxuUbjcJ10trpSnRHCajDCOTNLTV00yzXlHtUwr9wmJp25X31JokIgz0Bxl882LOTck6VC5GwzEBqtnjIYe/KbeGB83je9e1Re72yeEtVaZZRRVm9dVQ1L5//7IzHrbdE2FbeUqKyLjRI+ZrelsPUAmmoBU0NeN1G+8pcJAziUZyrn/90dW7Ang6AZaTSRUHqm5NMHFrLit04u2rf9ELQlEnhwXAqR+lFv/9a16Wuhzkr4ewzH9dgJJS8AQVGyH03XSG778vwNThv/qeyofJHz52+f8dFgan9ff/AOO7Ma1/2Z+wAAAAAElFTkSuQmCC']
+  };
+  const MAPLIBRE_JS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js';
+  const MAPLIBRE_JS_SRI = 'sha512-x8Bt/82VRs91xVTqHDpQ1t8c4qit3QCRbo9BVqnUsyw5yKqzvL4BAgcz7R34BDCiCwx9ypXPTnxPaNnazQz1ag==';
+  const MAPLIBRE_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css';
+  const MAPLIBRE_CSS_SRI = 'sha512-6AYkNPc8EvA9WwC0CvbRQHWpK1zV1+QeW+lVBfYqN2zTfG9IfWMRMyUDOw6GdF5US0poI/C/pz8tkiL+nfmYHg==';
   const SF_HOTEL_GEO_KEY = 'kickbros_hotel_geo';
-  let sfLeaflet = null;      // promise for window.L
-  let sfMap = null, sfStoreLayer = null, sfHotelLayer = null, sfMeLayer = null;
+  // The map opens on Rue Saint-Honoré, from the Faubourg (Hermès) to Place Vendôme, where most
+  // of the stores are.
+  const SF_HOME_BOUNDS = [[2.3208, 48.8656], [2.3302, 48.8690]];
+  // The only places named on the map apart from streets and the Seine. Positions are
+  // OpenStreetMap's (Nominatim, 2026-11-29). The last number is the zoom it appears from.
+  const SF_LANDMARKS = [
+    ['Place Vendôme', 48.86746, 2.32943, 13.5], ['Place de la Concorde', 48.86557, 2.32122, 13],
+    ['Tuileries', 48.86357, 2.32696, 13], ['Louvre', 48.86115, 2.33803, 12],
+    ['Palais Royal', 48.86491, 2.33776, 14], ['Opéra Garnier', 48.87203, 2.33179, 13],
+    ['La Madeleine', 48.87013, 2.32454, 13.5], ['Galeries Lafayette', 48.87365, 2.33213, 14],
+    ['Printemps', 48.87389, 2.32905, 14.5], ['Élysée Palace', 48.87037, 2.31607, 14],
+    ['Grand Palais', 48.86616, 2.31222, 13], ['Petit Palais', 48.86604, 2.31535, 14],
+    ['Pont Alexandre III', 48.86347, 2.31352, 14], ['Arc de Triomphe', 48.87378, 2.29504, 12],
+    ['Eiffel Tower', 48.85826, 2.29450, 12], ['Le Bon Marché', 48.85047, 2.32442, 13.5],
+    ['Saint-Germain-des-Prés', 48.85397, 2.33452, 13.5]
+  ];
+  // The two shopping streets, always drawn a little brighter and always named. The tiles cut them
+  // into short pieces, none long enough for the name to fit at the opening zoom, so the name never
+  // showed. These are those same pieces joined up ([lng, lat], from the tiles, 2026-11-29).
+  const SF_KEY_STREETS = [
+    ['Rue Saint-Honoré', [[2.32327, 48.86838], [2.32708, 48.86718], [2.32858, 48.86662], [2.33564, 48.86313], [2.3411, 48.86171], [2.34504, 48.86104], [2.34577, 48.86071]]],
+    ['Rue du Faubourg Saint-Honoré', [[2.30644, 48.87454], [2.30785, 48.87408], [2.31018, 48.87303], [2.31225, 48.87232], [2.31612, 48.8712], [2.31875, 48.86975], [2.31941, 48.86948], [2.32102, 48.86896], [2.32185, 48.86879], [2.32327, 48.86838]]]
+  ];
+  let sfLib = null;          // promise for window.maplibregl
+  let sfStoreMarkers = [], sfHotelMarker = null;
   let sfBrand = 'all';
   let sfRun = 0;
+  // `var`, not `let`: switchTab() stops the location watch (sfStopWatch) and may run before
+  // these lines have, where a `let` would throw.
+  var sfMap = null, sfMapLoaded = false;
+  var sfWatchId = null, sfWantLocation = false, sfCenterOnFix = false, sfLastFix = null, sfFixTimer = null;
+  var sfMeMarker = null, sfMeAccuracy = null;
 
   function sfIsApple() {
     return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3661,21 +3721,107 @@
     el('sfMsg').textContent = text || '';
     el('sfMsg').classList.toggle('err', !!isErr);
   }
-  // Leaflet is only fetched the first time a trip page is opened, not on every app load.
-  function sfLoadLeaflet() {
-    if (window.L) return Promise.resolve(window.L);
-    if (sfLeaflet) return sfLeaflet;
-    sfLeaflet = new Promise((resolve, reject) => {
+  // MapLibre is only fetched the first time a trip page is opened, not on every app load.
+  function sfLoadMapLibre() {
+    if (window.maplibregl) return Promise.resolve(window.maplibregl);
+    if (sfLib) return sfLib;
+    sfLib = new Promise((resolve, reject) => {
       const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = LEAFLET_CSS;
+      css.rel = 'stylesheet'; css.href = MAPLIBRE_CSS; css.integrity = MAPLIBRE_CSS_SRI; css.crossOrigin = 'anonymous';
       document.head.appendChild(css);
       const s = document.createElement('script');
-      s.src = LEAFLET_JS;
-      s.onload = () => (window.L ? resolve(window.L) : reject(new Error('Leaflet did not load')));
-      s.onerror = () => reject(new Error('Leaflet did not load'));
+      s.src = MAPLIBRE_JS; s.integrity = MAPLIBRE_JS_SRI; s.crossOrigin = 'anonymous';
+      s.onload = () => (window.maplibregl ? resolve(window.maplibregl) : reject(new Error('MapLibre did not load')));
+      s.onerror = () => reject(new Error('MapLibre did not load'));
       document.head.appendChild(s);
-    }).catch(e => { sfLeaflet = null; throw e; });
-    return sfLeaflet;
+    }).catch(e => { sfLib = null; throw e; });
+    return sfLib;
+  }
+  // Black with white lines: roads, building outlines, street names, the Seine and SF_LANDMARKS,
+  // nothing else (no shops, no metro, no icons). OpenFreeMap's vector tiles (OpenStreetMap data,
+  // OpenMapTiles layers): free, no key, commercial use allowed with the attribution shown.
+  function sfMapStyle() {
+    const isLine = ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false];
+    const notTunnel = ['!=', ['get', 'brunnel'], 'tunnel'];
+    const cls = list => ['match', ['get', 'class'], list, true, false];
+    const zoomed = stops => ['interpolate', ['exponential', 1.5], ['zoom']].concat(stops);
+    const road = (id, filter, widths, opacity, minzoom) => ({
+      id, type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: minzoom || 0,
+      filter: ['all', isLine, notTunnel, filter],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#fff', 'line-opacity': opacity, 'line-width': zoomed(widths) }
+    });
+    const keyNames = SF_KEY_STREETS.map(s => s[0]);
+    const roadName = (id, classes, minzoom, sizes, opacity) => ({
+      id, type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom,
+      filter: ['all', isLine, cls(classes), ['!', ['in', ['get', 'name'], ['literal', keyNames]]]],
+      layout: {
+        'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 14, sizes[0], 17, sizes[1]],
+        'text-letter-spacing': 0.04, 'text-max-angle': 30, 'symbol-spacing': 260,
+        // Beside the street, not on it: on a white line the line shows through the gaps between words.
+        'text-offset': [0, -0.85]
+      },
+      paint: { 'text-color': '#fff', 'text-opacity': opacity, 'text-halo-color': '#000', 'text-halo-width': 1.6 }
+    });
+    const landmarks = (id, test, minzoom) => ({
+      id, type: 'symbol', source: 'landmarks', minzoom, filter: test,
+      layout: {
+        'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12, 9.5, 16, 11.5],
+        'text-transform': 'uppercase', 'text-letter-spacing': 0.12, 'text-max-width': 7, 'text-padding': 4
+      },
+      paint: { 'text-color': '#fff', 'text-halo-color': '#000', 'text-halo-width': 2 }
+    });
+    const riverName = (id, layer, filter) => ({
+      id, type: 'symbol', source: 'omt', 'source-layer': layer, filter,
+      layout: {
+        'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Italic'],
+        'text-size': 12, 'text-letter-spacing': 0.2, 'symbol-spacing': 400
+      },
+      paint: { 'text-color': 'rgba(255,255,255,0.6)', 'text-halo-color': '#000', 'text-halo-width': 1.5 }
+    });
+    return {
+      version: 8,
+      glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+      sources: {
+        omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+        landmarks: { type: 'geojson', data: { type: 'FeatureCollection', features: SF_LANDMARKS.map(([name, lat, lng, z]) => ({ type: 'Feature', properties: { name, z }, geometry: { type: 'Point', coordinates: [lng, lat] } })) } },
+        streets: { type: 'geojson', data: { type: 'FeatureCollection', features: SF_KEY_STREETS.map(([name, coordinates]) => ({ type: 'Feature', properties: { name }, geometry: { type: 'LineString', coordinates } })) } },
+        me: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+      },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': '#000' } },
+        { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'landuse', filter: cls(['park', 'cemetery']), paint: { 'fill-color': '#0b0b0b' } },
+        { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls(['grass', 'wood']), paint: { 'fill-color': '#0b0b0b' } },
+        { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: notTunnel, paint: { 'fill-color': '#101010', 'fill-outline-color': 'rgba(255,255,255,0.45)' } },
+        { id: 'building', type: 'line', source: 'omt', 'source-layer': 'building', minzoom: 14,
+          paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.4, 17, 0.8], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.12, 16, 0.3] } },
+        road('road-pedestrian', ['all', cls(['path']), ['==', ['get', 'subclass'], 'pedestrian']], [15, 0.5, 18, 2], 0.3, 15),
+        road('road-minor', cls(['minor', 'service']), [13, 0.3, 15, 0.9, 18, 3.5], ['match', ['get', 'class'], 'service', 0.35, 0.6], 13),
+        road('road-mid', cls(['secondary', 'tertiary']), [12, 0.5, 15, 1.6, 18, 5], 0.8),
+        road('road-major', cls(['motorway', 'trunk', 'primary']), [11, 0.7, 15, 2.2, 18, 6.5], 0.95),
+        { id: 'key-street', type: 'line', source: 'streets', layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#fff', 'line-width': zoomed([12, 0.8, 15, 2.4, 18, 6]) } },
+        { id: 'me-accuracy', type: 'fill', source: 'me', paint: { 'fill-color': '#1a73e8', 'fill-opacity': 0.18 } },
+        { id: 'me-accuracy-edge', type: 'line', source: 'me', paint: { 'line-color': '#1a73e8', 'line-opacity': 0.6, 'line-width': 1 } },
+        riverName('river-name', 'waterway', cls(['river'])),
+        riverName('water-name', 'water_name', isLine),
+        roadName('name-minor', ['minor', 'service'], 14, [10, 12.5], 0.8),
+        roadName('name-major', ['trunk', 'primary', 'secondary', 'tertiary'], 13, [10.5, 13], 0.95),
+        { id: 'name-key', type: 'symbol', source: 'streets', minzoom: 13,
+          layout: {
+            'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 13.5],
+            'text-letter-spacing': 0.04, 'text-max-angle': 30, 'symbol-spacing': 220, 'text-offset': [0, -0.9]
+          },
+          paint: { 'text-color': '#fff', 'text-halo-color': '#000', 'text-halo-width': 1.8 } },
+        landmarks('landmarks-big', ['<=', ['get', 'z'], 12], 12),
+        landmarks('landmarks', ['all', ['>', ['get', 'z'], 12], ['<=', ['get', 'z'], 13]], 13),
+        landmarks('landmarks-close', ['all', ['>', ['get', 'z'], 13], ['<=', ['get', 'z'], 14]], 13.5),
+        landmarks('landmarks-closer', ['>', ['get', 'z'], 14], 14.5)
+      ]
+    };
   }
   function sfPopup(name, address, lat, lng, extra) {
     const wrap = document.createElement('div');
@@ -3689,6 +3835,35 @@
     wrap.appendChild(d);
     return wrap;
   }
+  // A store pin: the brand's logo in white on a black disc, or a pill for a wide wordmark.
+  function sfPinEl(brand, title) {
+    const p = document.createElement('div');
+    p.className = 'sf-pin';
+    p.setAttribute('role', 'button');
+    p.tabIndex = 0;
+    p.title = title;
+    p.setAttribute('aria-label', title);
+    const logo = SF_LOGOS[brand];
+    if (logo) {
+      const [w, h, uri] = logo;
+      const s = w / h > 2 ? Math.min(48 / w, 12 / h) : Math.min(22 / w, 22 / h);
+      const img = document.createElement('img');
+      img.src = uri; img.alt = '';
+      img.width = Math.round(w * s); img.height = Math.round(h * s);
+      p.appendChild(img);
+    } else {
+      p.textContent = ((BRANDS[brand] && BRANDS[brand].name) || '?').slice(0, 3);
+    }
+    return p;
+  }
+  function sfAddPin(pin, lat, lng, content) {
+    const popup = new window.maplibregl.Popup({ offset: 24, maxWidth: '230px', focusAfterOpen: false }).setDOMContent(content);
+    popup.on('open', () => pin.classList.add('open'));
+    popup.on('close', () => pin.classList.remove('open'));
+    const m = new window.maplibregl.Marker({ element: pin, anchor: 'center' }).setLngLat([lng, lat]).setPopup(popup).addTo(sfMap);
+    pin.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); m.togglePopup(); } });
+    return m;
+  }
   function sfRenderChips() {
     const wrap = el('sfChips');
     wrap.innerHTML = '';
@@ -3699,26 +3874,47 @@
       b.className = 'sf-chip';
       b.textContent = k === 'all' ? 'All' : BRANDS[k].name;
       b.setAttribute('aria-pressed', String(sfBrand === k));
-      b.addEventListener('click', () => { sfBrand = k; sfRenderChips(); sfShowStores(true); });
+      b.addEventListener('click', () => { sfBrand = k; sfRenderChips(); sfShowStores('fly'); });
       wrap.appendChild(b);
     });
   }
+  // fit: 'jump' (opening the trip) or 'fly' (a chip tapped). "All" goes back to Saint-Honoré;
+  // one brand shows all of its stores (and the hotel).
   function sfShowStores(fit) {
     if (!sfMap) return;
-    const L = window.L;
-    sfStoreLayer.clearLayers();
+    sfStoreMarkers.forEach(m => m.remove());
     const shown = PARIS_STORES.filter(s => sfBrand === 'all' || s.brand === sfBrand);
-    shown.forEach(s => {
-      const icon = L.divIcon({ className: '', html: '<div class="sf-pin">' + SF_PIN[s.brand] + '</div>', iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] });
-      L.marker([s.lat, s.lng], { icon, title: s.name, keyboard: true })
-        .bindPopup(() => sfPopup(s.name, s.address + ', Paris', s.lat, s.lng))
-        .addTo(sfStoreLayer);
-    });
-    if (fit && shown.length) {
-      const pts = shown.map(s => [s.lat, s.lng]);
-      sfHotelLayer.eachLayer(m => pts.push(m.getLatLng()));
-      sfMap.fitBounds(pts, { padding: [36, 36], maxZoom: 16 });
+    sfStoreMarkers = shown.map(s => sfAddPin(sfPinEl(s.brand, s.name), s.lat, s.lng, sfPopup(s.name, s.address + ', Paris', s.lat, s.lng)));
+    if (!fit) return;
+    // Room for half a pin at the edges, and the buttons at the top.
+    const opts = { padding: { top: 56, bottom: 22, left: 22, right: 22 }, maxZoom: 16, duration: fit === 'fly' ? 700 : 0 };
+    if (sfBrand === 'all' || !shown.length) { sfMap.fitBounds(SF_HOME_BOUNDS, opts); return; }
+    const b = new window.maplibregl.LngLatBounds();
+    shown.forEach(s => b.extend([s.lng, s.lat]));
+    if (sfHotelMarker) b.extend(sfHotelMarker.getLngLat());
+    sfMap.fitBounds(b, Object.assign(opts, { padding: 50 }));
+  }
+  function sfCreateMap(maplibregl) {
+    try {
+      sfMap = new maplibregl.Map({
+        container: 'sfMap', style: sfMapStyle(), bounds: SF_HOME_BOUNDS, fitBoundsOptions: { padding: { top: 56, bottom: 22, left: 22, right: 22 } },
+        minZoom: 11, maxZoom: 18.5, maxPitch: 0, scrollZoom: false, dragRotate: false, pitchWithRotate: false,
+        touchPitch: false, attributionControl: false
+      });
+    } catch (e) {
+      console.warn('map', e);
+      sfMap = null;
+      sfSetMsg('This browser can’t draw the map (it needs WebGL).', true);
+      return false;
     }
+    sfMap.touchZoomRotate.disableRotation();
+    sfMap.keyboard.disableRotation();
+    sfMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+    sfMap.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+    sfMap.on('load', () => { sfMapLoaded = true; sfApplyAccuracy(); });
+    // A tile or font that fails to load is retried by the map itself; nothing to show the user.
+    sfMap.on('error', e => console.warn('map:', (e && e.error && e.error.message) || e));
+    return true;
   }
   // Hotel names from Booking.com have no coordinates on record, so they're looked up once on
   // OpenStreetMap and remembered on this device. Flats with marketing names often aren't found.
@@ -3748,55 +3944,113 @@
   async function renderStoreMap(label) {
     const run = ++sfRun;
     sfRenderChips();
-    let L;
-    try { L = await sfLoadLeaflet(); }
+    let maplibregl;
+    try { maplibregl = await sfLoadMapLibre(); }
     catch (e) { if (run === sfRun) sfSetMsg('The map couldn’t load. Check your connection and reopen the trip.', true); return; }
     if (run !== sfRun) return;
-    if (!sfMap) {
-      sfMap = L.map('sfMap', { scrollWheelZoom: false, tap: false, zoomSnap: 0.5 }).setView([48.8686, 2.3160], 14);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      }).addTo(sfMap);
-      sfStoreLayer = L.layerGroup().addTo(sfMap);
-      sfHotelLayer = L.layerGroup().addTo(sfMap);
-      sfMeLayer = L.layerGroup().addTo(sfMap);
-    }
-    // The view was hidden until now, so Leaflet has to re-measure the box.
-    setTimeout(() => sfMap && sfMap.invalidateSize(), 60);
+    if (!sfMap && !sfCreateMap(maplibregl)) return;
+    // The view was hidden until now, so the map has to re-measure its box.
+    sfMap.resize();
     sfSetMsg('');
-    sfHotelLayer.clearLayers();
-    sfShowStores(true);
+    if (sfHotelMarker) { sfHotelMarker.remove(); sfHotelMarker = null; }
+    sfShowStores('jump');
+    // Your position shows by itself only once this site already has location permission
+    // (from an earlier "Locate me"); otherwise nothing is asked until the button is tapped.
+    if (sfWantLocation || await sfLocationGranted()) {
+      if (run !== sfRun) return;
+      sfWantLocation = true;
+      sfStartWatch(false);
+    }
     const hotel = await loadTripHotelName(label);
     if (run !== sfRun || !hotel) return;
     const pos = await sfHotelPosition(hotel);
     if (run !== sfRun) return;
     if (!pos) { sfSetMsg('Your hotel (' + hotel + ') couldn’t be found on the map.'); return; }
-    const icon = L.divIcon({ className: '', html: '<div class="sf-pin hotel" aria-hidden="true">🛏</div>', iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16] });
-    L.marker([pos.lat, pos.lng], { icon, title: 'Your hotel: ' + hotel, zIndexOffset: 1000 })
-      .bindPopup(() => sfPopup(hotel, pos.address, pos.lat, pos.lng, 'Your hotel'))
-      .addTo(sfHotelLayer);
-    sfShowStores(true);
+    const pin = sfPinEl('', 'Your hotel: ' + hotel);
+    pin.classList.add('hotel');
+    pin.textContent = '🛏';
+    sfHotelMarker = sfAddPin(pin, pos.lat, pos.lng, sfPopup(hotel, pos.address, pos.lat, pos.lng, 'Your hotel'));
   }
-  // Location is only asked for when "Locate me" is tapped, never on page load.
+
+  // ---- Where you are (blue dot) ----
+  async function sfLocationGranted() {
+    try { return !!(navigator.permissions && navigator.geolocation) && (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; }
+    catch (e) { return false; }
+  }
+  // A circle of `r` metres as a polygon, for the accuracy ring.
+  function sfCircle(lng, lat, r) {
+    const dLat = r / 111320, dLng = r / (111320 * Math.cos(lat * Math.PI / 180)), pts = [];
+    for (let i = 0; i <= 48; i++) { const a = i / 48 * 2 * Math.PI; pts.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]); }
+    return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [pts] } };
+  }
+  function sfApplyAccuracy() {
+    const src = sfMap && sfMapLoaded && sfMap.getSource('me');
+    if (src) src.setData({ type: 'FeatureCollection', features: sfMeAccuracy ? [sfMeAccuracy] : [] });
+  }
+  function sfShowMe(p) {
+    const ll = [p.coords.longitude, p.coords.latitude];
+    sfLastFix = ll;
+    if (!sfMeMarker) {
+      const d = document.createElement('div');
+      d.className = 'sf-me';
+      d.title = 'You are here';
+      sfMeMarker = new window.maplibregl.Marker({ element: d, anchor: 'center' }).setLngLat(ll).addTo(sfMap);
+    } else sfMeMarker.setLngLat(ll);
+    sfMeAccuracy = sfCircle(ll[0], ll[1], Math.min(p.coords.accuracy || 0, 300));
+    sfApplyAccuracy();
+    el('sfLocateBtn').classList.add('on');
+  }
+  function sfFlyToMe() {
+    if (sfMap && sfLastFix) sfMap.easeTo({ center: sfLastFix, zoom: Math.max(sfMap.getZoom(), 15.5), duration: 600 });
+  }
+  // Follows you as you walk (watchPosition), only while a trip page is open and the app is on
+  // screen. center: move the map to you on the next fix (a tap on "Locate me").
+  function sfStartWatch(center) {
+    if (!navigator.geolocation || !sfMap) return;
+    if (center) sfCenterOnFix = true;
+    if (sfWatchId != null) return;
+    sfWatchId = navigator.geolocation.watchPosition(p => {
+      if (!el('tripDetailView').classList.contains('active')) { sfStopWatch(); return; }
+      sfShowMe(p);
+      if (sfCenterOnFix) { sfCenterOnFix = false; clearTimeout(sfFixTimer); sfSetMsg(''); sfFlyToMe(); }
+    }, err => {
+      if (err && err.code === 1) {
+        sfWantLocation = false;
+        sfStopWatch();
+        sfSetMsg('Location is turned off for this site. Allow it in your browser settings to see where you are.', true);
+      } else if (sfCenterOnFix && !sfLastFix) {
+        sfSetMsg('Couldn’t find your location. Try again outside or with Wi-Fi on.', true);
+      }
+    }, { enableHighAccuracy: true, maximumAge: 10000 });
+  }
+  function sfStopWatch() {
+    if (sfWatchId != null && navigator.geolocation) navigator.geolocation.clearWatch(sfWatchId);
+    sfWatchId = null;
+    sfCenterOnFix = false;
+    clearTimeout(sfFixTimer);
+    // An old position on the map would be misleading, so the dot goes until the next fix.
+    if (sfMeMarker) { sfMeMarker.remove(); sfMeMarker = null; }
+    sfMeAccuracy = null;
+    sfLastFix = null;
+    sfApplyAccuracy();
+    const btn = document.getElementById('sfLocateBtn');
+    if (btn) btn.classList.remove('on');
+  }
   el('sfLocateBtn').addEventListener('click', () => {
     if (!sfMap) return;
     if (!navigator.geolocation) { sfSetMsg('This browser can’t share your location.', true); return; }
-    const btn = el('sfLocateBtn');
-    btn.disabled = true;
+    sfWantLocation = true;
+    if (sfLastFix) { sfFlyToMe(); return; }
     sfSetMsg('Finding you…');
-    navigator.geolocation.getCurrentPosition(p => {
-      btn.disabled = false;
-      const L = window.L, ll = [p.coords.latitude, p.coords.longitude];
-      sfMeLayer.clearLayers();
-      L.circle(ll, { radius: Math.min(p.coords.accuracy || 0, 300), color: '#1a73e8', weight: 1, fillOpacity: 0.12 }).addTo(sfMeLayer);
-      L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="sf-me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), title: 'You are here', zIndexOffset: 2000 }).addTo(sfMeLayer);
-      sfMap.setView(ll, Math.max(sfMap.getZoom(), 15));
-      sfSetMsg('');
-    }, err => {
-      btn.disabled = false;
-      sfSetMsg(err && err.code === 1 ? 'Location is turned off for this site. Allow it in your browser settings to see where you are.'
-        : 'Couldn’t find your location. Try again outside or with Wi-Fi on.', true);
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    clearTimeout(sfFixTimer);
+    sfFixTimer = setTimeout(() => {
+      if (sfCenterOnFix && !sfLastFix) sfSetMsg('Couldn’t find your location yet. Try outside or with Wi-Fi on.', true);
+    }, 20000);
+    sfStartWatch(true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') { if (sfWatchId != null) sfStopWatch(); return; }
+    if (sfWantLocation && sfMap && el('tripDetailView').classList.contains('active')) sfStartWatch(false);
   });
 
   async function renderTripDetail(label) {
@@ -3968,6 +4222,7 @@
   function openPlanTrip() {
     Object.keys(views).forEach(k => views[k].classList.remove('active'));
     el('tripDetailView').classList.remove('active');
+    sfStopWatch();
     el('planTripView').classList.add('active');
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'trips'));
     document.body.dataset.tab = 'trips';
@@ -5408,6 +5663,7 @@
   function openClientDetail(id) {
     Object.keys(views).forEach(k => views[k].classList.remove('active'));
     el('tripDetailView').classList.remove('active');
+    sfStopWatch();
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.add('active');
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'clients'));
@@ -5752,6 +6008,7 @@
   function switchTab(name) {
     Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
     el('tripDetailView').classList.remove('active');
+    sfStopWatch();  // the store map's location tracking only runs on a trip page
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
     // Settings has no tab of its own (it's a tile on Home), so Home stays highlighted there.

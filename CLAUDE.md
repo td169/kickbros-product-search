@@ -921,13 +921,45 @@ already-recorded sale price.
 
 ### Store finder (Trip Detail, `#storeFinder`)
 
-A Leaflet map of the supported brands' main Paris stores, at the bottom of every trip page.
-Leaflet 1.9.4 comes from cdnjs and is only injected the first time a trip is opened
-(`sfLoadLeaflet`), with OpenStreetMap tiles (no key). `renderStoreMap(label)` runs from
-`openTripDetail`, not `renderTripDetail` (which re-runs after every save and would keep re-fitting
-the map). The map is created once and reused; `invalidateSize()` runs after showing, since it was
-built or last sized while the view was hidden.
+A map of the supported brands' main Paris stores, at the bottom of every trip page. **MapLibre GL
+4.7.1** (cdnjs, with SRI hashes) is only injected the first time a trip is opened
+(`sfLoadMapLibre`). It replaced Leaflet + OpenStreetMap's raster tiles on explicit product
+instruction: the map should be black like the page, with white lines, and show only streets,
+street names, building outlines and main landmarks. Raster tiles can't be restyled, so it draws
+**OpenFreeMap's vector tiles** (`tiles.openfreemap.org/planet`, OpenMapTiles layers, CORS `*`; free,
+no key, commercial use allowed with the attribution shown) with its own style (`sfMapStyle`).
+`renderStoreMap(label)` runs from `openTripDetail`, not `renderTripDetail` (which re-runs after
+every save and would keep re-fitting the map). The map is created once and reused; `resize()` runs
+on every open, since it was built or last sized while the view was hidden. It needs WebGL: if the
+`Map` constructor throws, the store finder says so instead.
 
+- **The style** (`sfMapStyle`): black background; white roads by class (tunnels and footways left
+  out, pedestrian streets faint), building outlines from z14, water as a dark fill with a white
+  edge, street names in white *beside* the line (`text-offset`: on the line, the white road showed
+  through the gaps between words and "Rue de Rivoli" read as "Rue-de-Rivoli"), the Seine's name,
+  and **`SF_LANDMARKS`**, a hand-picked list of 17 landmark labels (Nominatim positions). No POIs,
+  icons, metro or house numbers. Fonts are OpenFreeMap's Noto Sans glyphs (`glyphs` URL); there's
+  no sprite.
+- **`SF_KEY_STREETS`**: Rue Saint-Honoré and Rue du Faubourg Saint-Honoré are drawn a little
+  brighter and always named. In the tiles each is cut into short pieces (Rue Saint-Honoré: 6
+  `minor` + 2 `tertiary` near Vendôme), none long enough for MapLibre to fit the name at the opening
+  zoom, so the app's own main street was the one street with no name. The lines are those pieces
+  from the tiles, joined and simplified; the tiles' own labels for these two names are filtered out
+  so they don't show twice.
+- **Opening view: `SF_HOME_BOUNDS`**, Rue Saint-Honoré from the Faubourg (Hermès) to Place
+  Vendôme (user instruction), zoom about 14.6 on a phone; Champs-Élysées/Montaigne are off screen
+  until you pan or pick a brand. The fit's padding leaves half a pin at the edges and room for the
+  buttons at the top. "All" goes back to this view; a brand chip fits that brand's stores (and the
+  hotel pin).
+- **Pins are the brands' logos** (`SF_LOGOS`, inline PNG data URIs, about 21KB in all): each
+  brand's own site icon, fetched once through Google's favicon service on 2026-11-29 (brand sites
+  403 a direct download), turned white on transparent, cropped, long side 96px, 16 alpha levels.
+  Loro Piana and Balenciaga only exist at 48px there. White on a black disc; a wide wordmark (Dior,
+  Chanel) gets a pill (`sfPinEl`: aspect over 2). Pins are HTML markers (`.sf-pin`, focusable, Enter
+  opens the popup); the tapped one turns white (`.open`). Neighbouring stores on the Faubourg
+  overlap at the opening zoom and separate when zoomed in.
+- MapLibre's popups, zoom buttons and attribution are restyled dark in CSS with selectors more
+  specific than MapLibre's own, because its stylesheet is injected after the page's.
 - **`PARIS_STORES`** is the list (brand key, name, address, lat/lng). Addresses were checked on
   2026-11-28 against the brands' own store locators where search could read them (LV, Dior, Chanel,
   Hermès, Prada, Moncler, Burberry), otherwise press/tourism listings, and those carry `check: true`.
@@ -952,11 +984,23 @@ built or last sized while the view was hidden.
   ```sql
   alter table trips add column if not exists hotel_name text;
   ```
-- **"Locate me"** is the only thing that asks for location (never on load): a blue dot plus an
-  accuracy circle. Needs https, which GitHub Pages is.
-- **Phone gestures.** Leaflet's own CSS sets `touch-action` on the map, so one finger pans it and
-  pinch zooms it without moving the page. The map is `min(58vh, 440px)` tall, so there's always page
-  above and below it to scroll on. `scrollWheelZoom` is off so a desktop scroll passes over it.
+- **Where you are.** Nothing asks for location on load. "Locate me" starts `watchPosition`, so the
+  blue dot (plus an accuracy ring, a GeoJSON circle in the style's `me` source) follows you as you
+  walk, and centres the map on the first fix; tapping it again re-centres. If the site already has
+  location permission (`navigator.permissions` says `granted`, i.e. after an earlier "Locate me"),
+  opening a trip starts following you by itself, without moving the map. The watch stops
+  (`sfStopWatch`, which also removes the dot, since an old position is misleading) whenever Trip
+  Detail is left (`switchTab`, `openPlanTrip`, `openClientDetail`) or the app goes to the
+  background (`visibilitychange`), and restarts on return. GPS state is `var`, not `let`, because
+  `switchTab` calls `sfStopWatch` and may run before those lines. Needs https, which GitHub Pages is.
+- **Phone gestures.** MapLibre sets `touch-action: none` on its canvas container, so one finger
+  pans the map and pinch zooms it without moving the page; rotation and pitch are off. The map is
+  `min(58vh, 440px)` tall, so there's always page above and below it to scroll on. `scrollZoom` is
+  off so a desktop scroll passes over it.
+- **Testing:** headless Chromium needs `--use-angle=swiftshader --enable-unsafe-swiftshader` for
+  WebGL. The map object isn't global; tests that need it wrap `maplibregl.Map.prototype.resize`
+  through a setter on `window.maplibregl` before the script loads (the script can't be modified in
+  transit, the SRI hash would block it).
 
 ### Home trip widget (`#tripWidgets`, top of the Home tab)
 

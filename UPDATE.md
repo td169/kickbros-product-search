@@ -6,6 +6,25 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-29 (evening) — Store map: black and white, brand logos, follows you
+
+- **The map is black now, with white lines**, like the rest of the app. It shows streets, street
+  names, the outlines of buildings, the Seine and a short list of landmarks (Place Vendôme,
+  Concorde, Tuileries, the Louvre, Opéra, Madeleine, Galeries Lafayette, Arc de Triomphe, Eiffel
+  Tower and a few more), and nothing else: no shops, restaurants or metro signs.
+- **Each store pin is the brand's logo** (LV, Dior, Chanel, the Hermès H, Goyard, Gucci's GG, the
+  Prada triangle, Loro Piana's crest, the Moncler patch, Balenciaga's B, the Burberry knight)
+  instead of "Goy", "Bal" and so on. A tapped pin turns white.
+- **It opens zoomed in on Rue Saint-Honoré**, from Hermès on the Faubourg to Place Vendôme. Rue
+  Saint-Honoré and the Faubourg are drawn a bit brighter and always named. Tap "All" to come back
+  to this view, or a brand to see all of its stores.
+- **It follows you.** Tap "Locate me" once and allow location: the blue dot then moves with you
+  as you walk, and the button turns blue. After that, opening a trip shows where you are straight
+  away, without tapping. It stops when you leave the trip page or put the phone away, to save
+  battery.
+- On a store that's next door to another one (the Faubourg has five in 100 metres), pins overlap
+  until you zoom in.
+
 ## 2026-11-29 (later) — Every brand tested with real links: wrong prices stopped
 
 I pasted a real UK link and a real French link for all 11 brands, with the phone set to French
