@@ -633,8 +633,21 @@ they are, with CORS. The key is never stored, logged or echoed; the function log
 `lensPost` calls `<supabase url>/functions/v1/lens-proxy` with the anon key as both `apikey` and
 `Authorization: Bearer`. A 404 (not deployed) makes it fall back to calling Serper directly for the
 rest of the session, so image search is no worse until it's deployed; if that direct call also
-fails, the message says the relay isn't deployed. A 401 says Supabase refused it (anon key, or JWT
-verification). The handler is exported (`handle`) and `Deno.serve` is only called on Deno, so it was
+fails, the message says there's no function called `lens-proxy`. A 401 says Supabase refused it
+(anon key, or JWT verification). **A real browser never sees that 404 or 401 on the call itself**
+(user's iPhone 2026-11-30: "Couldn't reach the Lens relay on Supabase (Load failed)"). Supabase's
+answer to the CORS preflight for a missing function is a 404 that only allows `authorization,
+x-client-info, apikey`, so the POST with `x-serper-key`/`content-type` never goes out and `fetch`
+just throws. So after a failed call (not a timeout) `lensRelayProbe` sends a plain `GET`, which
+needs no preflight and whose error answer carries `Access-Control-Allow-Origin: *`: 404 = no such
+function, 401 = JWT check, 405 = the relay is there (its own answer to a GET), so the message stays
+"couldn't reach". Checked live against the project with no interception: POST threw, GET read 404.
+**Playwright hides this:** while any `route` is set it answers CORS preflights itself, so a stubbed
+404/401 reaches the page. test3 stubs the failure as `route.abort()` on the POST plus a status on
+the GET. To check the deployed function from a terminal: `curl -i -X OPTIONS
+<supabase url>/functions/v1/lens-proxy` should give 200 with `x-serper-key` in
+`access-control-allow-headers`; `{"code":"NOT_FOUND"}` means it isn't deployed under that name.
+The handler is exported (`handle`) and `Deno.serve` is only called on Deno, so it was
 tested under Node 25's TypeScript support against Serper with an invalid key (403 body passed
 through with CORS). **Deploy, once, in the Supabase dashboard:** Edge Functions → Deploy a new
 function → Via Editor → name it exactly `lens-proxy` → replace the sample code with the file's

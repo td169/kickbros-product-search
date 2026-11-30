@@ -8260,22 +8260,37 @@
   ];
   let lensRelayMissing = false;
   function lensError(message, status) { const e = new Error(message); e.userMessage = message; e.status = status; return e; }
+  // When the function doesn't exist (or JWT checking turns the call away), Supabase's answer to
+  // the browser's CORS preflight doesn't allow our x-serper-key/content-type headers, so the real
+  // call never goes out and Safari only reports "Load failed" (seen live: the 404 never reached
+  // the page). A plain GET needs no preflight and Supabase's error answers carry
+  // Access-Control-Allow-Origin, so its status can be read: 404 = no such function, 401 = JWT
+  // check on. A deployed relay answers a GET with 405. Returns 0 when even that can't be read.
+  async function lensRelayProbe(fnUrl) {
+    try { return (await netFetch(fnUrl, { method: 'GET' }, { timeoutMs: 15000, retries: 0 })).status; }
+    catch (e) { return 0; }
+  }
+  const LENS_401 = 'Supabase refused the Lens relay (401). Check the Supabase anon key in Settings, or turn off “Verify JWT” for lens-proxy (steps in CLAUDE.md).';
   async function lensPost(body, token) {
     const supaUrl = (localStorage.getItem(SUPA_URL_KEY) || '').replace(/\/+$/, '');
     const anon = localStorage.getItem(SUPA_ANON_KEY) || '';
     if (!lensRelayMissing && supaUrl && anon) {
-      let res;
+      const fnUrl = supaUrl + '/functions/v1/lens-proxy';
+      let res = null, status;
       try {
-        res = await netFetch(supaUrl + '/functions/v1/lens-proxy', {
+        res = await netFetch(fnUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: anon, Authorization: 'Bearer ' + anon, 'x-serper-key': token },
           body: JSON.stringify(body)
         }, { timeoutMs: 60000, retries: 1 });
+        status = res.status;
       } catch (e) {
-        throw lensError('Couldn’t reach the Lens relay on Supabase (' + netErrorText(e) + '). Check your connection and try again.');
+        status = e.kind === 'timeout' ? 0 : await lensRelayProbe(fnUrl);
+        lensLog.push({ kind: 'lens relay', failed: netErrorText(e), probe: status || 'unreadable' });
+        if (status !== 404 && status !== 401) throw lensError('Couldn’t reach the Lens relay on Supabase (' + netErrorText(e) + '). Check your connection and try again.');
       }
-      if (res.status === 404) { lensRelayMissing = true; lensLog.push({ kind: 'lens relay', said: 'not deployed (404), trying Serper directly' }); }
-      else if (res.status === 401) throw lensError('Supabase refused the Lens relay (401). Check the Supabase anon key in Settings, or turn off “Verify JWT” for lens-proxy (steps in CLAUDE.md).', 401);
+      if (status === 404) { lensRelayMissing = true; lensLog.push({ kind: 'lens relay', said: 'not deployed (404), trying Serper directly' }); }
+      else if (status === 401) throw lensError(LENS_401, 401);
       else return { res, via: 'relay' };
     }
     try {
@@ -8286,8 +8301,9 @@
       }, { timeoutMs: 60000, retries: 1 });
       return { res, via: 'direct' };
     } catch (e) {
-      throw lensError((lensRelayMissing ? 'The Lens relay isn’t deployed on Supabase yet (steps in CLAUDE.md), and the' : 'The') +
-        ' direct Google Lens call failed (' + netErrorText(e) + '). Try again.');
+      throw lensError(lensRelayMissing
+        ? 'Your Supabase project has no Edge Function called “lens-proxy”, so the Lens relay isn’t set up (steps in CLAUDE.md). The direct Google Lens call failed too (' + netErrorText(e) + ').'
+        : 'The direct Google Lens call failed (' + netErrorText(e) + '). Try again.');
     }
   }
   async function serperLens(imageUrl, token) {

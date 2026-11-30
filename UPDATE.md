@@ -6,6 +6,17 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-11-30 — Image search: says when the Lens relay is missing
+
+- **"Couldn't reach the Lens relay on Supabase (Load failed)"** on the iPhone wasn't a connection
+  problem: Supabase has no function called `lens-proxy` on the project (checked from here, it
+  answers "Requested function was not found"). It needs deploying again under exactly that name.
+- **The app now says so** instead of "check your connection": "Your Supabase project has no Edge
+  Function called "lens-proxy"…". When that happens it still tries Google Lens directly, so image
+  search works if that call gets through. A "Verify JWT" problem is now named on the phone too.
+  Before, Safari hid both behind "Load failed", and my tests couldn't show it because the test
+  browser quietly let those calls through.
+
 ## 2026-11-29 (night) — Store map: gold pins, a store list, tap to find
 
 - **Gold rings** round every logo on the map.
