@@ -2638,6 +2638,22 @@
       // Chanel) even though the trailing `-p<digits>` code is shared — pull that out explicitly
       // so a UK and FR check of the same item still dedupe to one catalog row.
       sku: url => { const m = url.match(/-p(\d+)(?:[\/?#]|$)/i); return m ? 'p' + m[1] : null; }
+    },
+    louboutin: { name:'Christian Louboutin', site:'christianlouboutin.com', test: h => h.includes('christianlouboutin.com'),
+      // UK and France are both on the eu. store, same slug and code, only the locale segment
+      // differs: eu.christianlouboutin.com/uk_en/louis-junior-black-bk-3240421b074.html vs
+      // /fr_fr/. NOT scrapeBlocked: checked 2026-11-30 in a headless browser, both pages 200 with
+      // a schema.org Product/Offer (GBP 760.00 / EUR 790.00). It's behind Cloudflare: plain curl
+      // gets 403 and one browser that had already loaded the UK page got "Just a moment..." on
+      // the FR one, so a scrape can fail now and then; the Google fallback covers that.
+      // Pasted links from Google ads carry utm/gclid tails, dropped here so they aren't saved.
+      build: (url) => {
+        const clean = url.split(/[?#]/)[0].replace(/^https?:\/\/[a-z]{2}\.christianlouboutin\.com/i, 'https://eu.christianlouboutin.com');
+        return {
+          uk: clean.replace(/\/[a-z]{2}_[a-z]{2}\//, '/uk_en/'),
+          fr: clean.replace(/\/[a-z]{2}_[a-z]{2}\//, '/fr_fr/')
+        };
+      }
     }
   };
 

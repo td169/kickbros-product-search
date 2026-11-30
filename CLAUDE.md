@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 KICKBROS Product Search is a single-file client-side tool for a designer resale/arbitrage
 business. You paste a product link (Dior, Louis Vuitton, Gucci, Moncler, Balenciaga, Goyard,
-Hermès, Prada, Loro Piana, Chanel, Burberry), and it finds the matching FR and UK listings, gets
+Hermès, Prada, Loro Piana, Chanel, Burberry, Christian Louboutin), and it finds the matching FR and UK listings, gets
 both prices, and works out what to charge after the French détaxe (tax) refund — cost, sale
 price, reseller price, and profit.
 
@@ -65,7 +65,7 @@ and `#settingsBack` returns there. Prices keeps its own "Prices" heading and pit
 matching UK/FR URL from whichever one the user pasted, plus a `scrapeBlocked` flag. Each entry
 also has `site` (its bare domain), which search by image needs; give a new brand one.
 
-- **Non-blocked brands** (Gucci, Moncler, Balenciaga, Hermès, Prada, Burberry) → `runCheck` →
+- **Non-blocked brands** (Gucci, Moncler, Balenciaga, Hermès, Prada, Burberry, Christian Louboutin) → `runCheck` →
   `extractInfo` → `runApifyScrape`, which POSTs a `pageFunction` to Apify's `web-scraper` actor
   (user's own token). **`pageFunctionSource()` is serialized via `.toString()` and executed
   remotely inside Apify's sandbox** — it has no access to anything in the outer script's closure
@@ -204,7 +204,7 @@ also has `site` (its bare domain), which search by image needs; give a new brand
 Most `build(url)` functions are a simple locale-segment swap (see Gucci/Moncler/Balenciaga/
 Goyard; checked against real links 2026-11-29: Gucci is `/uk/en_gb/` but `/fr/fr/` (France and the
 US dropped the region part, so build() accepts both shapes), and Goyard's France is its European
-store `eu_fr`, there is no `fr_fr`), sometimes with a locale-specific word fixed up explicitly (LV's `/produits/` vs
+store `eu_fr`, there is no `fr_fr`), Christian Louboutin keeps UK and France both on `eu.christianlouboutin.com`, `/uk_en/` vs `/fr_fr/`, same slug and code (its build() also moves any other `xx.` store to `eu.` and drops the utm/gclid tail ad links carry; it's behind Cloudflare, so curl 403s but a browser got 200 with JSON-LD prices on both, 2026-11-30), sometimes with a locale-specific word fixed up explicitly (LV's `/produits/` vs
 `/products/`, Chanel's `/gb/fashion/` vs `/fr/mode/`). Chanel joins Prada in the
 canonicalise-on-product-code group — confirmed live via search that the same code
 (`G02819X01000C0204`) resolves under two completely different descriptive slugs per locale
