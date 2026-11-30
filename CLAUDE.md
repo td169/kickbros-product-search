@@ -615,6 +615,25 @@ Steps, strictly one after the other (the "Serper calls never run concurrently" r
    Lens found one, else from the brand most often named in the match titles (`isBrandFromText`),
    with the shop's name cut off the title (`isSearchTitle`). Same sorting applied to its results.
 
+5. **The text in the photo** (`isReadPhotoText`/`isParsePhotoText`/`isPhotoVerdict`/
+   `isFindPhotoItem`). Lens matches pages that *show* the photo, and a brand page shows other items
+   in its "you may also like" row. Live 2026-11-30: a screenshot of LV's "Wintry Double Face Wool
+   Jacket 1AL5EY" gave five LV pages for other items (the jacket was only in their carousels), and
+   tapping one priced a crewneck. So the **whole** photo (not the crop) is read on the device with
+   Tesseract.js 5.1.1 (jsdelivr, SRI, loaded only on first use, ~5MB, 30s limit, run alongside the
+   upload and Lens, never fails the search). Codes are any code-like tokens, compared with OCR's
+   letter/digit mix-ups evened out (`isCodeKey`: it read 1AL5EY as "1ALSEY"); the name is the line
+   just above the first code. Each brand-site candidate gets `photo`: `'code'` (its link's
+   `productCode` is the photo's), `'name'` (≥75% of name words shared), `'differs'` (under 60% of
+   the photo's name words, English pages only: an FR page's French title can't be held against
+   an English name), or null. If no candidate is `code`/`name`, one `site:<brand site> "<name>"`
+   search runs, then (only if that finds nothing) one for the code, keeping only pages that match.
+   The photo's item goes first with "Same code/name as photo"; the rest show "Name differs from
+   photo", and if every page differs the message says not to price them. Tested headless (WebKit and
+   Chromium) on the real screenshot with stubbed Lens/Serper; not yet against a live Lens response.
+   Also from this case: French pages of build() brands are now turned into "UK version" like US
+   ones; left French they sorted below every converted US page and could fall out of the five shown.
+
 **Nothing is priced until the user taps a card.** Up to 5 brand-site candidates; "Best match"
 only when Lens found exactly one, never for name-search results (those say so, since a name can
 match a different item). Other matches (resellers, a brand page for another country) show as

@@ -316,6 +316,8 @@
     padding:3px 7px;border-radius:var(--radius-pill);background:rgba(95,216,132,.18);color:#a9e2b8;
   }
   .is-badge.best{background:#e8c88c;color:#10162e;}
+  .is-badge.differs{background:rgba(255,157,143,.16);color:#ff9d8f;}
+  .is-cand.differs .is-cand-title{opacity:.7;}
   .is-cand-go{flex:none;opacity:.6;font-size:15px;}
 
   /* home screen — iOS-style widgets: the time-sensitive trip widget full width at the top, then
@@ -1611,6 +1613,7 @@
         <ol class="is-steps" id="isSteps" hidden>
           <li data-step="upload">Uploading</li>
           <li data-step="lens">Searching Google Lens</li>
+          <li data-step="read">Reading the text in the photo</li>
           <li data-step="find">Finding official site</li>
         </ol>
         <p class="is-msg" id="isMsg"></p>
@@ -8391,9 +8394,11 @@
       const brand = BRANDS[key], link = isCleanLink(r.link);
       const cand = Object.assign({}, r, { link, brandKey: key, host: u.hostname.replace(/^www\./, ''), rank: isLocaleRank(brand, link), order: i });
       if (!isUsableLink(brand, link)) { unusable.push(cand); return; }
-      // Another country's page (a US one, say) becomes the UK page the brand's build() gives,
-      // shown as "UK version", so the user is never handed a US link to price.
-      if (cand.rank === 2) {
+      // Another country's page (a US or French one) becomes the UK page the brand's build()
+      // gives, shown as "UK version", so the user is never handed a US link to price. French
+      // pages too: left as French they sorted below every converted US page, so a French page of
+      // the right item could drop out of the five shown behind US pages of other items.
+      if (cand.rank !== 0) {
         const pair = brand.build(link);
         if (pair.uk && pair.uk !== pair.fr) {
           try { cand.host = new URL(pair.uk).hostname.replace(/^www\./, ''); } catch (e) { /* keep the old host */ }
@@ -8432,6 +8437,156 @@
     return t.split(' ').slice(0, 10).join(' ');
   }
 
+  // ---- The text in the photo (name and product code), read on the phone ----
+  // Lens matches pages that SHOW the photo, and a brand's product page shows other items in its
+  // "you may also like" row. Live 2026-11-30: a screenshot of LV's "Wintry Double Face Wool
+  // Jacket 1AL5EY" gave five LV pages, all other items with the jacket in their carousel, and the
+  // one tapped priced a crewneck. A screenshot usually has the name and code written on it, so
+  // that text is read with Tesseract (on the device, nothing uploaded; loaded only for this),
+  // while the upload and Lens run. It is used to pick the page with that name or code, to find it
+  // on the brand's site when Lens didn't, and to flag every page whose name differs.
+  const TESSERACT_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  const TESSERACT_SRI = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
+  const IS_READ_MS = 30000;          // first use downloads ~5MB; after that it takes a second or two
+  const IS_READ_MAX_SIDE = 2000;
+  let tesseractLoading = null;
+  function isLoadTesseract() {
+    if (window.Tesseract) return Promise.resolve();
+    if (!tesseractLoading) {
+      tesseractLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = TESSERACT_JS; s.integrity = TESSERACT_SRI; s.crossOrigin = 'anonymous';
+        s.onload = () => (window.Tesseract ? resolve() : reject(new Error('no Tesseract')));
+        s.onerror = () => { tesseractLoading = null; s.remove(); reject(new Error('the text reader did not load')); };
+        document.head.appendChild(s);
+      });
+    }
+    return tesseractLoading;
+  }
+  // The whole photo, not the crop: the crop is for Lens and often leaves the name out.
+  async function isReadPhotoText() {
+    const img = el('isCropImg');
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh) return '';
+    const scale = Math.min(1, IS_READ_MAX_SIDE / Math.max(nw, nh));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(nw * scale));
+    c.height = Math.max(1, Math.round(nh * scale));
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(img, 0, 0, c.width, c.height);
+    await isLoadTesseract();
+    const worker = await window.Tesseract.createWorker('eng');
+    try { return String(((await worker.recognize(c)).data || {}).text || ''); }
+    finally { worker.terminate().catch(() => {}); }
+  }
+  // Codes are compared with the letters OCR mixes up with digits made the same ("1ALSEY" was
+  // read for LV's 1AL5EY in the live case).
+  const IS_CODE_FIX = { O: '0', Q: '0', I: '1', L: '1', S: '5', B: '8', Z: '2' };
+  function isCodeKey(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[OQILSBZ]/g, ch => IS_CODE_FIX[ch]); }
+  function isCodesMatch(a, b) {
+    const x = isCodeKey(a), y = isCodeKey(b);
+    if (x.length < 5 || y.length < 5) return false;
+    return x === y || (Math.min(x.length, y.length) >= 6 && (x.startsWith(y) || y.startsWith(x)));
+  }
+  // Words that say nothing about which item it is: the brand, the section, filler.
+  const IS_NAME_FILLER = new Set(['men', 'mens', 'women', 'womens', 'woman', 'man', 'ready', 'wear', 'the', 'and', 'with',
+    'for', 'new', 'louis', 'vuitton', 'official', 'site', 'homme', 'femme', 'pour', 'des', 'les', 'avec']);
+  Object.keys(BRANDS).forEach(k => normalizeBrandName(BRANDS[k].name).split(/[^a-z0-9]+/).forEach(w => { if (w.length >= 3) IS_NAME_FILLER.add(w); }));
+  function isNameWords(s) {
+    return Array.from(new Set(normalizeBrandName(s).replace(/[^a-z0-9]+/g, ' ').split(' ')
+      .filter(w => w.length >= 3 && !/^\d+$/.test(w) && !IS_NAME_FILLER.has(w))));
+  }
+  // A page title cut down to the item: "Coach Jacket - Men - Ready-to-Wear | LOUIS VUITTON ®" -> "Coach Jacket".
+  function isTitleName(title) { return String(title || '').split(/\s[|–—]\s/)[0].split(/\s-\s/)[0].trim(); }
+  const IS_CODE_TOKEN_RE = /^[A-Z0-9][A-Za-z0-9_.\-]{3,23}$/;
+  function isLooksLikeCode(t) {
+    const k = t.replace(/[^A-Za-z0-9]/g, '');
+    return IS_CODE_TOKEN_RE.test(t) && k.length >= 5 && /\d/.test(k) && /[A-Za-z]/.test(k)
+      && !/^\d+(st|nd|rd|th|s|h|m|min|gb|mb|kb|cm|mm|ml|g|kg|px|pm|am)$/i.test(k)
+      && !/[a-z]{3}/.test(t);   // a word with a number on it ("Size36"), not a code
+  }
+  function isLooksLikeName(line) {
+    const words = line.split(' ');
+    return words.length >= 2 && words.length <= 10 && /^[A-Za-zÀ-ÿ0-9'’&.\- ]+$/.test(line)
+      && (line.match(/[A-Za-zÀ-ÿ]/g) || []).length >= line.replace(/ /g, '').length * 0.8 && isNameWords(line).length >= 2;
+  }
+  // { text, codes, name }: codes are any code-like tokens; name is the line just above the first
+  // code (the way product pages lay it out), or the rest of the code's own line.
+  function isParsePhotoText(text) {
+    const lines = String(text || '').split(/\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const codes = [];
+    let name = null;
+    lines.forEach((line, i) => {
+      const toks = line.split(/[\s:·|,]+/).map(t => t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '')).filter(isLooksLikeCode);
+      toks.forEach(t => { if (!codes.some(c => isCodeKey(c) === isCodeKey(t))) codes.push(t); });
+      if (toks.length && !name) {
+        const rest = toks.reduce((s, t) => s.replace(t, ' '), line).replace(/\b(ref(erence)?|code|sku|style|art(icle)?|model|modèle|réf(érence)?)\b\.?/gi, ' ').replace(/\s+/g, ' ').trim();
+        if (i > 0 && isLooksLikeName(lines[i - 1])) name = lines[i - 1];
+        else if (isLooksLikeName(rest)) name = rest;
+      }
+    });
+    return { text: String(text || ''), codes: codes.slice(0, 3), name };
+  }
+  // 'code' (the page's product code is the photo's), 'name' (the page's item name is the
+  // photo's), 'differs' (the photo has a name and this page's is another), or null (can't tell).
+  function isPhotoVerdict(c, photo) {
+    if (!photo) return null;
+    const code = productCode(c.link);
+    if (code && photo.codes.some(p => isCodesMatch(p, code))) return 'code';
+    if (!photo.name) return null;
+    const want = isNameWords(photo.name), have = isNameWords(isTitleName(c.title));
+    if (!want.length || !have.length) return null;
+    const shared = want.filter(w => have.includes(w)).length;
+    if (shared / Math.max(want.length, have.length) >= 0.75) return 'name';
+    // A page in another language names the item in that language, so its name can't be held
+    // against the photo's (an FR page shown as "UK version" keeps its French title).
+    return shared / want.length < 0.6 && isEnglishPage(c.origLink || c.link) ? 'differs' : null;
+  }
+  // UK/US-style host or a locale path segment that is English ("eng-us", "en_us", "/us/en/").
+  function isEnglishPage(link) {
+    if (UK_LINK_RE.test(link)) return true;
+    try {
+      const u = new URL(link);
+      if (/^(us|en|ca|au)\./i.test(u.hostname)) return true;
+      return u.pathname.split('/').some(seg => /^(en|eng)([-_][a-z]{2})?$|^[a-z]{2}[-_]en$/i.test(seg));
+    } catch (e) { return false; }
+  }
+  // The brand the photo is about: Lens's brand-site pages first, else the brand Lens's titles or
+  // the photo's own text name most.
+  function isPhotoBrandKey(sorted, lensList, photo) {
+    const fromSite = sorted.official[0] || sorted.unusable[0];
+    if (fromSite) return fromSite.brandKey;
+    const guess = isBrandFromText(lensList) || (photo && isBrandFromText([{ title: photo.text, source: '' }]));
+    return guess ? guess.key : null;
+  }
+  // When none of Lens's pages is the photo's item: one search of the brand's site for the name
+  // read off the photo, then (only if that finds nothing) one for the code. A page only counts if
+  // its own name or code is the photo's. Strictly one search at a time, like every Serper call.
+  async function isFindPhotoItem(brandKey, photo, token, stale) {
+    const brand = BRANDS[brandKey];
+    const out = { found: [], credits: 0 };
+    if (!brand || !brand.site) return out;
+    const queries = [];
+    if (photo.name) queries.push('site:' + brand.site + ' "' + photo.name.replace(/["“”]/g, '') + '"');
+    photo.codes.slice(0, 1).forEach(code => queries.push('site:' + brand.site + ' ' + code));
+    for (const q of queries) {
+      if (stale()) return out;
+      const data = await serperSearch(q, token, false, 10).catch(err => { console.error('image search: photo text search failed', err); return null; });
+      lensLog.push({ kind: 'search for the photo’s text', q, results: data ? (data.organic || []) : 'failed' });
+      if (!data) continue;
+      out.credits += Number(data.credits) || 0;
+      const sorted = isSortMatches((data.organic || []).map(o => ({ title: o.title || '', link: String(o.link || ''), source: brand.name, thumb: o.imageUrl || o.thumbnailUrl || null })));
+      out.found = sorted.official.filter(c => {
+        c.photo = isPhotoVerdict(c, photo);
+        return c.photo === 'code' || c.photo === 'name';
+      });
+      if (out.found.length) break;
+    }
+    return out;
+  }
+
   function isCandidateCard(c, opts) {
     const priceable = !!c.brandKey && !opts.linkOnly;
     const node = document.createElement(priceable ? 'button' : 'a');
@@ -8456,7 +8611,8 @@
     if (c.brandKey) {
       const tags = document.createElement('span');
       tags.className = 'is-cand-tags';
-      if (opts.best) { const b = document.createElement('span'); b.className = 'is-badge best'; b.textContent = 'Best match'; tags.appendChild(b); }
+      if (opts.best) { const b = document.createElement('span'); b.className = 'is-badge best'; b.textContent = c.photo === 'code' ? 'Same code as photo' : (c.photo === 'name' ? 'Same name as photo' : 'Best match'); tags.appendChild(b); }
+      if (c.photo === 'differs') { const d = document.createElement('span'); d.className = 'is-badge differs'; d.textContent = 'Name differs from photo'; tags.appendChild(d); node.classList.add('differs'); }
       const o = document.createElement('span'); o.className = 'is-badge'; o.textContent = 'Official site'; tags.appendChild(o);
       text.appendChild(tags);
     }
@@ -8503,10 +8659,18 @@
     const sub = text => { const p = document.createElement('p'); p.className = 'is-sublabel'; p.textContent = text; wrap.appendChild(p); };
 
     if (official.length) {
-      const best = !r.byName && r.official.length === 1;
-      if (r.byName) isSetMsg('No photo match on a brand site. These came from searching ' + r.site + ' by name, so check it’s the same item, then tap it to get prices.');
+      const said = r.photo && r.photo.name ? '“' + r.photo.name + '”' : (r.photo && r.photo.codes[0]) || '';
+      const sure = official.filter(c => c.photo === 'code' || c.photo === 'name');
+      const best = sure.length ? 1 : (!r.byName && r.official.length === 1 ? 1 : 0);
+      if (sure.length) isSetMsg('This page is ' + said + ', the item named in your photo. Tap it to get prices.');
+      else if (official.every(c => c.photo === 'differs')) isSetMsg('Your photo says ' + said + ', but none of these pages is that item: Lens matched pages that only show it among other products. Don’t price these. Paste the item’s own link below if you have it.', true);
+      else if (r.byName) isSetMsg('No photo match on a brand site. These came from searching ' + r.site + ' by name, so check it’s the same item, then tap it to get prices.');
       else isSetMsg(best ? 'Is this the one? Tap it to get prices.' : 'Which one is it? Tap it to get prices.');
-      official.forEach((c, i) => wrap.appendChild(isCandidateCard(c, { best: best && i === 0 })));
+      let shownSub = false;
+      official.forEach((c, i) => {
+        if (sure.length && i === sure.length && !shownSub) { sub('Other pages Lens matched'); shownSub = true; }
+        wrap.appendChild(isCandidateCard(c, { best: sure.length ? i < sure.length : (!!best && i === 0) }));
+      });
       if (elsewhere.length) sub('Other matches (open to look)');
     } else if (elsewhere.length) {
       isSetMsg('Couldn’t find this on a brand site.' + (r.nameSearchFailed ? ' The search by name failed too.' : '') + ' These matches were found elsewhere. Open one to look, or paste its brand-site link below if you find it.', true);
@@ -8517,6 +8681,7 @@
     elsewhere.forEach(c => wrap.appendChild(isCandidateCard(c, { linkOnly: true })));
 
     const notes = [];
+    if (r.photo && (r.photo.name || r.photo.codes.length)) notes.push('Read from your photo: ' + [r.photo.name].concat(r.photo.codes).filter(Boolean).join(' · ') + '.');
     if (official.length) notes.push('Colour and size variants can look identical, so double-check the colour and size on the brand page.');
     if (r.credits) notes.push('This search used ' + r.credits + ' Serper credit' + (r.credits === 1 ? '' : 's') + '.');
     el('isNote').textContent = notes.join(' ');
@@ -8708,6 +8873,14 @@
     el('isSteps').hidden = false;
     isSetState('running');
 
+    // Reading the photo's text runs alongside the upload and Lens (it's on the device, not a
+    // Serper call). It never holds the search up for long and never fails it.
+    isSetStep('read', 'active');
+    const reading = Promise.race([
+      isReadPhotoText().then(isParsePhotoText),
+      new Promise((resolve, reject) => setTimeout(() => reject(new Error('took longer than ' + IS_READ_MS / 1000 + 's')), IS_READ_MS))
+    ]).catch(err => { lensLog.push({ kind: 'text read from photo', failed: String((err && err.message) || err) }); return null; });
+
     let step = 'upload', path = null, credits = 0;
     const giveUp = (message) => {
       if (stale()) return;
@@ -8747,6 +8920,35 @@
       isSetStep('find', 'active');
       const sorted = isSortMatches(lens.list);
       const result = Object.assign({ byName: false, lensCount: lens.list.length, nameSearchFailed: false }, sorted);
+
+      // The name and code written on the photo decide between Lens's pages, and find the item's
+      // own page on the brand's site when none of Lens's is it.
+      const photo = await reading;
+      isSetStep('read', photo ? 'done' : 'failed');
+      if (stale()) return;
+      if (photo) lensLog.push({ kind: 'text read from photo', name: photo.name, codes: photo.codes, text: photo.text.slice(0, 600) });
+      if (photo && (photo.name || photo.codes.length)) {
+        result.photo = photo;
+        result.official.forEach(c => { c.photo = isPhotoVerdict(c, photo); });
+        if (!result.official.some(c => c.photo === 'code' || c.photo === 'name')) {
+          const brandKey = isPhotoBrandKey(sorted, lens.list, photo);
+          if (brandKey) {
+            step = 'searching for the photo’s text';
+            const extra = await isFindPhotoItem(brandKey, photo, token, stale);
+            if (stale()) return;
+            credits += extra.credits;
+            const have = new Set(result.official.map(c => c.brandKey + ':' + String(productCode(c.link) || c.link).toLowerCase()));
+            extra.found.forEach(c => {
+              const id = c.brandKey + ':' + String(productCode(c.link) || c.link).toLowerCase();
+              if (!have.has(id)) { have.add(id); result.official.push(c); }
+            });
+            step = 'find';
+          }
+        }
+        // The photo's item first (by code, then by name), pages with another name last.
+        const order = c => (c.photo === 'code' ? 0 : c.photo === 'name' ? 1 : c.photo === 'differs' ? 3 : 2);
+        result.official.sort((a, b) => order(a) - order(b));
+      }
       // Only another country's page of a brand build() can't convert (Hermès, Loro Piana): look
       // for its UK page the way a pasted link would (findOtherLocaleLink), at most two, in turn.
       if (!result.official.length) {
@@ -8787,6 +8989,7 @@
         }
       }
       if (stale()) return;
+      if (result.photo) result.official.forEach(c => { if (c.photo === undefined) c.photo = isPhotoVerdict(c, result.photo); });
       isSetStep('find', 'done');
       result.credits = credits;
       isShowResults(result);
