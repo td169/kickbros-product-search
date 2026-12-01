@@ -2870,19 +2870,20 @@
       return [401, 403].includes(res.status) && said && 'message' in said ? 'reachable' : 'answers, but not like Serper (' + res.status + ')';
     } catch (e) { return e.kind === 'timeout' ? 'no answer in time' : 'blocked'; }
   }
-  async function relayVersion() {
+  async function relayVersion(again) {
     const t = relayTarget();
     if (!t) return { state: 'none' };
+    const found = async (r) => (r.state === 'missing' && !again && await relayFindOther() ? relayVersion(true) : Object.assign(r, { name: t.name }));
     try {
       const res = await netFetch(t.fnUrl, { method: 'GET', headers: { apikey: t.anon, Authorization: 'Bearer ' + t.anon } }, { timeoutMs: 15000, retries: 0 });
-      if (res.status === 200) { const d = await res.json().catch(() => ({})); return { state: d.version >= 2 ? 'ok' : 'v1' }; }
-      if (res.status === 405) return { state: 'v1' };
-      if (res.status === 404) return { state: 'missing' };
-      if (res.status === 401) return { state: 'jwt' };
-      return { state: 'other', status: res.status };
+      if (res.status === 200) { const d = await res.json().catch(() => ({})); return found({ state: d.version >= 2 ? 'ok' : 'v1' }); }
+      if (res.status === 405) return found({ state: 'v1' });
+      if (res.status === 404) return found({ state: 'missing' });
+      if (res.status === 401) return found({ state: 'jwt' });
+      return found({ state: 'other', status: res.status });
     } catch (e) {
       const st = await lensRelayProbe(t.fnUrl);
-      return st === 404 ? { state: 'missing' } : st === 401 ? { state: 'jwt' } : { state: 'unreachable', said: netErrorText(e) };
+      return found(st === 404 ? { state: 'missing' } : st === 401 ? { state: 'jwt' } : { state: 'unreachable', said: netErrorText(e) });
     }
   }
   el('routeTestBtn').addEventListener('click', async () => {
@@ -2890,6 +2891,7 @@
     btn.disabled = true;
     out.textContent = 'Testing…';
     const direct = await routeReachable(SERPER_HOSTS.direct);
+    relayLookedFor = false;   // a function added since the last look should be found
     const relay = await relayVersion();
     const alt = await routeReachable(SERPER_HOSTS.alt);
     if (relay.state === 'ok' || relay.state === 'v1' || relay.state === 'missing' || relay.state === 'jwt') serperRoutes.relay = relay.state;
@@ -2901,7 +2903,7 @@
     const via = serperPreferred();
     const lines = [
       'google.serper.dev: ' + (direct === 'reachable' ? 'reachable' : direct + (direct === 'blocked' ? ' on this network' : '')),
-      'lens-proxy relay: ' + relayText,
+      'Supabase relay' + (relay.name ? ' (' + relay.name + ')' : '') + ': ' + relayText,
       'scrape.serper.dev (backup): ' + alt,
       'Searches go ' + (via === 'direct' ? 'straight to google.serper.dev' : via === 'relay' ? 'through the relay' : 'through scrape.serper.dev') + ' first' + (via === 'direct' ? '' : ' (it worked last time)') + '.'
     ];
@@ -7295,7 +7297,36 @@
   const SERPER_ROUTE_KEY = 'kickbros_serper_route';
   const SERPER_ROUTE_MS = 6 * 3600 * 1000;
   const RELAY_V1_SAID = 'url must be an https image link';
-  const RELAY_FN = 'lens-proxy';
+  // A Supabase function's address is the name it was first created with; renaming it in the
+  // dashboard keeps the old address. Live 2026-12-01 it was created as "lens-proxy-ts", so the app,
+  // looking for "lens-proxy", got 404s while the relay itself was fine. Any of these names is
+  // accepted, and the one found is remembered (kickbros_relay_fn).
+  const RELAY_FN_NAMES = ['lens-proxy', 'lens-proxy-ts', 'serper-proxy'];
+  const RELAY_FN_KEY = 'kickbros_relay_fn';
+  let relayLookedFor = false;
+  function relayFnName() {
+    const n = localStorage.getItem(RELAY_FN_KEY);
+    return RELAY_FN_NAMES.includes(n) ? n : RELAY_FN_NAMES[0];
+  }
+  // When the function isn't under the current name: a plain GET of each other name (no CORS
+  // preflight, no Serper call), where 404 means it isn't that one either. Once per session.
+  async function relayFindOther() {
+    if (relayLookedFor) return false;
+    relayLookedFor = true;
+    const t = relayTarget();
+    if (!t) return false;
+    for (const n of RELAY_FN_NAMES) {
+      if (n === t.name) continue;
+      const st = await lensRelayProbe(t.base + n);
+      if (st && st !== 404) {
+        localStorage.setItem(RELAY_FN_KEY, n);
+        serperRoutes.relay = 'unknown';
+        serperLog.push({ kind: 'route', said: 'the relay is called ' + n + ' in Supabase, not ' + t.name });
+        return true;
+      }
+    }
+    return false;
+  }
   // relay: 'unknown' | 'ok' | 'v1' (Lens only) | 'missing' (404) | 'jwt' (401); alt: 'unknown' | 'ok' | 'bad'
   const serperRoutes = { relay: 'unknown', alt: 'unknown' };
   function serperPreferred() {
@@ -7312,7 +7343,9 @@
   function relayTarget() {
     const supaUrl = (localStorage.getItem(SUPA_URL_KEY) || '').trim().replace(/\/+$/, '');
     const anon = (localStorage.getItem(SUPA_ANON_KEY) || '').trim();
-    return supaUrl && anon ? { fnUrl: supaUrl + '/functions/v1/' + RELAY_FN, anon } : null;
+    if (!supaUrl || !anon) return null;
+    const name = relayFnName(), base = supaUrl + '/functions/v1/';
+    return { fnUrl: base + name, base, name, anon };
   }
   function routeErr(message) { const e = new Error(message); e.kind = 'route'; return e; }
   function serperRouteUsable(via, endpoint) {
@@ -7336,16 +7369,22 @@
         // so all the browser sees is a failed fetch; a plain GET says which (see lensRelayProbe).
         if (e.kind !== 'timeout') {
           const st = await lensRelayProbe(t.fnUrl);
-          if (st === 404) serperRoutes.relay = 'missing';
-          else if (st === 401) serperRoutes.relay = 'jwt';
+          if (st === 404) {
+            if (await relayFindOther()) return serperVia(via, endpoint, bodyObj, token);
+            serperRoutes.relay = 'missing';
+          } else if (st === 401) serperRoutes.relay = 'jwt';
         }
         throw e;
       }
-      if (res.status === 404) { serperRoutes.relay = 'missing'; throw routeErr('the ' + RELAY_FN + ' function isn’t in Supabase (404)'); }
+      if (res.status === 404) {
+        if (await relayFindOther()) return serperVia(via, endpoint, bodyObj, token);
+        serperRoutes.relay = 'missing';
+        throw routeErr('the ' + t.name + ' function isn’t in Supabase (404)');
+      }
       if (res.status === 401) { serperRoutes.relay = 'jwt'; throw routeErr('Supabase refused the relay (401)'); }
       if (res.status === 400 && endpoint !== 'lens') {
         const said = await res.clone().text().catch(() => '');
-        if (said.includes(RELAY_V1_SAID)) { serperRoutes.relay = 'v1'; throw routeErr('the ' + RELAY_FN + ' function in Supabase is v1, which only does photo searches'); }
+        if (said.includes(RELAY_V1_SAID)) { serperRoutes.relay = 'v1'; throw routeErr('the ' + t.name + ' function in Supabase is v1, which only does photo searches'); }
       }
       if (res.ok) serperRoutes.relay = 'ok';
       return res;
