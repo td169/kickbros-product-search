@@ -1118,6 +1118,15 @@ allows the clipboard write from the tap), and a link to the project's Edge Funct
 deployed relay must be **v2**, or prices only work on the blocked network through the
 undocumented `alt` route. Tested headless with google.serper.dev made to fail and the relay
 stubbed; the v2 relay was run under Node with Serper's fetch stubbed (this Mac is on O2 too).
+**The function's name:** a Supabase function's address is the name it was first created with
+(renaming it in the dashboard keeps the address). The live one was created as `lens-proxy-ts`, so
+the app's calls to `lens-proxy` all 404'd although the relay itself was fine. The app now accepts
+any of `RELAY_FN_NAMES` (`lens-proxy`, `lens-proxy-ts`, `serper-proxy`): after a 404 it GETs the
+others once per session (`relayFindOther`) and remembers the one that answers
+(`kickbros_relay_fn`). Verified 2026-12-01 against the live `lens-proxy-ts` from a Mac on O2
+(google.serper.dev genuinely blocked): GET gives `{ relay: "serper", version: 2 }`, a search with a
+made-up key comes back as Serper's own 403, and a headless check found the function by itself and
+sent every search after that through it.
 
 
 Reported: on a Paris trip the app "randomly struggled to pull any prices". Audited 2026-11-28:
