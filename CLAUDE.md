@@ -645,7 +645,8 @@ from "New product" without paying for another search.
 from the phone failed with "Load failed" (reported by the user). Serper's CORS preflight and error
 responses do carry `Access-Control-Allow-Origin: *` (checked with curl), so the exact cause
 couldn't be pinned down without a real key; the relay takes the browser out of it either way. It's
-a Supabase Edge Function: OPTIONS answers with CORS headers (allowing `x-serper-key`); POST takes
+a Supabase Edge Function (v2 also relays every other Serper search, see "O2 mobile data blocks
+google.serper.dev" below): OPTIONS answers with CORS headers (allowing `x-serper-key`); POST takes
 `{ url, gl, hl, location }` plus the Serper key in an `x-serper-key` header, forwards only those
 fields to `https://google.serper.dev/lens` (45s limit), and returns Serper's status and body as
 they are, with CORS. The key is never stored, logged or echoed; the function logs nothing.
@@ -1092,6 +1093,32 @@ don't match the trip-sheet column layout or would double-import real data. Run
 failed, without writing anything.
 
 ### Works the same in any country (and on a slow phone connection)
+
+**O2 mobile data blocks `google.serper.dev` (found 2026-12-01, in Paris on O2 roaming).** O2
+(Telefonica UK, which EU roaming data is routed through) rewrites the DNS answer for any name
+starting with `google.` to Google's SafeSearch address `216.239.38.120`, which serves a
+google.com certificate, so every Serper call from the phone failed ("Couldn't reach Google for the
+FR and UK price"). Confirmed from a Mac on O2: plain DNS (even when asking 1.1.1.1/8.8.8.8 on port
+53) gave 216.239.38.120, DNS over HTTPS gave Serper's real `34.111.29.75`. This was very likely
+also the Lens "Load failed" below, and the "randomly struggled to pull any prices" in Paris. So
+every Serper call goes through `serperSend` (Lens too, via `lensPost`), which tries routes one
+after the other: `direct` (google.serper.dev), `relay` (the `lens-proxy` Supabase function, v2,
+which forwards `lens`/`search`/`shopping`/`images`), then `alt` (`scrape.serper.dev`: same IP and
+`*.serper.dev` certificate, not rewritten; Serper doesn't document these endpoints there, so its
+answer only counts if it has `searchParameters`, or for an error a JSON `message`, and the route
+is dropped for the session otherwise; never checked with a real key). The route that got through
+goes first for 6 hours (`localStorage` `kickbros_serper_route`). A v1 relay is recognised by its
+400 "url must be an https image link" to a search (no Serper call, no credit) and still used for
+Lens. When nothing gets through, `serperRouteProblem` says whether the network blocks Serper and
+what's missing (update/add lens-proxy, JWT, no Supabase), shown in `#lookupRetry` and the Lens
+error. **Settings → "Searching on mobile data"**: "Test this connection" (no credits: a made-up
+key to both Serper hosts, a GET to the relay, which v2 answers with `{ relay, version: 2 }`),
+"copy its code" (the relay file fetched from the site or raw GitHub when Settings opens, so Safari
+allows the clipboard write from the tap), and a link to the project's Edge Functions page. The
+deployed relay must be **v2**, or prices only work on the blocked network through the
+undocumented `alt` route. Tested headless with google.serper.dev made to fail and the relay
+stubbed; the v2 relay was run under Node with Serper's fetch stubbed (this Mac is on O2 too).
+
 
 Reported: on a Paris trip the app "randomly struggled to pull any prices". Audited 2026-11-28:
 

@@ -162,6 +162,8 @@
   }
   .field input:focus{outline:2px solid var(--ink);outline-offset:-2px;}
   .settings-note{font-size:11px;color:var(--muted-2);line-height:1.55;margin-top:8px;}
+  .route-out{white-space:pre-line;}
+  .route-out:empty{display:none;}
   .settings-note button{
     font:inherit;font-size:11px;font-weight:600;background:none;border:none;padding:0;
     color:var(--ink);text-decoration:underline;cursor:pointer;
@@ -2396,6 +2398,14 @@
         <input type="password" id="setGithubToken" placeholder="github_pat_…" autocomplete="off">
       </div>
 
+      <h3>Searching on mobile data</h3>
+      <div class="field">
+        <div class="settings-note" style="margin-top:0">Some mobile networks block google.serper.dev, the address price searches use. O2 does, and its roaming data in France too. The app then goes round it through the lens-proxy function in your Supabase project, which has to be the latest version.</div>
+        <button type="button" class="btn-secondary setup-btn" id="routeTestBtn" style="margin-top:10px">Test this connection</button>
+        <div class="settings-note route-out" id="routeTestOut"></div>
+        <div class="settings-note">To update lens-proxy: <button type="button" id="copyRelayCode">copy its code</button>, then <a id="openSupaFns" href="https://supabase.com/dashboard" target="_blank" rel="noopener">open Supabase</a> → Edge Functions → lens-proxy → Code, select all, paste over it, Deploy. <span id="copyRelayNote"></span></div>
+      </div>
+
       <h3>Pricing</h3>
       <div class="field">
         <label>Détaxe refund <span class="hint">% of FR price</span></label>
@@ -2807,6 +2817,98 @@
     const text = JSON.stringify(log, null, 1);
     try { await navigator.clipboard.writeText(text); note.textContent = 'copied (' + log.length + ' searches), paste it to Claude'; }
     catch (e) { console.log(text); note.textContent = 'couldn’t copy here, it’s in the browser console'; }
+  });
+
+  // ---- Settings → Searching on mobile data ----
+  // The test spends no Serper credits: google.serper.dev and scrape.serper.dev get a search with
+  // a made-up key (a readable 403 means the address can be reached), and the relay gets a GET
+  // (v2 answers { relay, version }, v1 answers 405).
+  const RELAY_CODE_URLS = ['supabase/functions/lens-proxy/index.ts',
+    'https://raw.githubusercontent.com/td169/kickbros-product-search/main/supabase/functions/lens-proxy/index.ts'];
+  let relayCode = null, relayCodeLoading = null;
+  function loadRelayCode() {
+    if (relayCode) return Promise.resolve(relayCode);
+    if (!relayCodeLoading) {
+      relayCodeLoading = (async () => {
+        for (const u of RELAY_CODE_URLS) {
+          try {
+            const res = await netFetch(u, { cache: 'no-store' }, { timeoutMs: 15000, retries: 0 });
+            const text = res.ok ? await res.text() : '';
+            if (/export async function handle/.test(text)) { relayCode = text; return text; }
+          } catch (e) { /* try the next copy */ }
+        }
+        relayCodeLoading = null;
+        throw new Error('couldn’t load the code');
+      })();
+    }
+    return relayCodeLoading;
+  }
+  function refreshSupaFnsLink() {
+    const m = (localStorage.getItem(SUPA_URL_KEY) || '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/i);
+    el('openSupaFns').href = m ? 'https://supabase.com/dashboard/project/' + m[1] + '/functions' : 'https://supabase.com/dashboard';
+  }
+  el('copyRelayCode').addEventListener('click', async () => {
+    const note = el('copyRelayNote');
+    try {
+      // Safari only allows a clipboard write straight from the tap; with the code already loaded
+      // (it's fetched when Settings opens) that's what happens, otherwise a ClipboardItem that
+      // waits for it.
+      if (relayCode) await navigator.clipboard.writeText(relayCode);
+      else if (window.ClipboardItem && navigator.clipboard.write) {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': loadRelayCode().then(t => new Blob([t], { type: 'text/plain' })) })]);
+      } else await navigator.clipboard.writeText(await loadRelayCode());
+      note.textContent = 'Copied.';
+    } catch (e) {
+      note.textContent = 'Couldn’t copy here (' + ((e && e.message) || 'blocked') + '). The code is supabase/functions/lens-proxy/index.ts in the GitHub repo.';
+    }
+  });
+  async function routeReachable(host) {
+    try {
+      const res = await netFetch(host + 'search', { method: 'POST', headers: { 'X-API-KEY': 'connection-test', 'Content-Type': 'application/json' }, body: '{"q":"test"}' }, { timeoutMs: 15000, retries: 0 });
+      // Serper answers a made-up key with 403 and a JSON message; anything else isn't Serper.
+      const said = await res.json().catch(() => null);
+      return [401, 403].includes(res.status) && said && 'message' in said ? 'reachable' : 'answers, but not like Serper (' + res.status + ')';
+    } catch (e) { return e.kind === 'timeout' ? 'no answer in time' : 'blocked'; }
+  }
+  async function relayVersion() {
+    const t = relayTarget();
+    if (!t) return { state: 'none' };
+    try {
+      const res = await netFetch(t.fnUrl, { method: 'GET', headers: { apikey: t.anon, Authorization: 'Bearer ' + t.anon } }, { timeoutMs: 15000, retries: 0 });
+      if (res.status === 200) { const d = await res.json().catch(() => ({})); return { state: d.version >= 2 ? 'ok' : 'v1' }; }
+      if (res.status === 405) return { state: 'v1' };
+      if (res.status === 404) return { state: 'missing' };
+      if (res.status === 401) return { state: 'jwt' };
+      return { state: 'other', status: res.status };
+    } catch (e) {
+      const st = await lensRelayProbe(t.fnUrl);
+      return st === 404 ? { state: 'missing' } : st === 401 ? { state: 'jwt' } : { state: 'unreachable', said: netErrorText(e) };
+    }
+  }
+  el('routeTestBtn').addEventListener('click', async () => {
+    const out = el('routeTestOut'), btn = el('routeTestBtn');
+    btn.disabled = true;
+    out.textContent = 'Testing…';
+    const direct = await routeReachable(SERPER_HOSTS.direct);
+    const relay = await relayVersion();
+    const alt = await routeReachable(SERPER_HOSTS.alt);
+    if (relay.state === 'ok' || relay.state === 'v1' || relay.state === 'missing' || relay.state === 'jwt') serperRoutes.relay = relay.state;
+    const relayText = {
+      ok: 'up to date', v1: 'old version (photo search only), update it below', missing: 'not set up in Supabase, add it below (name it lens-proxy)',
+      jwt: 'Supabase refused it (401): turn off “Verify JWT” for lens-proxy', none: 'needs your Supabase details above',
+      unreachable: 'couldn’t be reached (' + (relay.said || '') + ')', other: 'answered ' + relay.status
+    }[relay.state];
+    const via = serperPreferred();
+    const lines = [
+      'google.serper.dev: ' + (direct === 'reachable' ? 'reachable' : direct + (direct === 'blocked' ? ' on this network' : '')),
+      'lens-proxy relay: ' + relayText,
+      'scrape.serper.dev (backup): ' + alt,
+      'Searches go ' + (via === 'direct' ? 'straight to google.serper.dev' : via === 'relay' ? 'through the relay' : 'through scrape.serper.dev') + ' first' + (via === 'direct' ? '' : ' (it worked last time)') + '.'
+    ];
+    const ok = direct === 'reachable' || relay.state === 'ok';
+    lines.push(ok ? 'Price searches should work here.' : (alt === 'reachable' && serperRoutes.alt !== 'bad' ? 'Price searches will try scrape.serper.dev, which Serper doesn’t document for this, so update lens-proxy to be safe.' : 'Price searches won’t get through here until lens-proxy is updated, or on Wi-Fi.'));
+    out.textContent = lines.join('\n');
+    btn.disabled = false;
   });
 
   el('forgetToken').addEventListener('click', () => {
@@ -6169,6 +6271,10 @@
     if (name === 'clients') renderClients();
     if (name === 'trips') renderTripsCalendar();
     if (name === 'home') renderTripWidget();
+    // Settings → Searching on mobile data: the Supabase link for this project, and the relay's
+    // code fetched now so "copy its code" can write it straight from the tap (Safari's rule).
+    // Deferred: Settings can be opened during start-up, before those lines have run.
+    if (name === 'settings') setTimeout(() => { try { refreshSupaFnsLink(); loadRelayCode().catch(() => {}); } catch (e) { /* not ready yet */ } }, 0);
   }
   tabButtons.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   document.querySelectorAll('.home-tile').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.go)));
@@ -6969,7 +7075,9 @@
     if (current.catalogId !== id) return;
     const missing = [!el('frPrice').value && 'FR', !el('ukPrice').value && 'UK'].filter(Boolean);
     if (!missing.length) { hideLookupRetry(); return; }
-    el('lookupRetry').textContent = 'Couldn’t reach Google for the ' + missing.join(' and ') + ' price. Tap to retry.';
+    // serperLastProblem says why (e.g. this network blocks Google search and what fixes it).
+    el('lookupRetry').textContent = 'Couldn’t reach Google for the ' + missing.join(' and ') + ' price. '
+      + (serperLastProblem && !/^Couldn’t reach Google/.test(serperLastProblem) ? serperLastProblem + ' ' : '') + 'Tap to retry.';
     el('lookupRetry').hidden = false;
     lookupRetryFn = fn;
   }
@@ -7152,18 +7260,154 @@
   // tell "Google couldn't be reached" (worth a retry) apart from "Google had no price".
   // Still strictly one request at a time: the retry waits for the first attempt to end.
   let serperNetFailures = 0;
+  let serperLastProblem = null;   // what to tell the user after the last request that got nowhere
   async function serperPost(endpoint, body, token, kind) {
     try {
-      return await netFetch('https://google.serper.dev/' + endpoint, {
-        method: 'POST',
-        headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
-        body
-      }, { timeoutMs: 20000, retries: 1 });
+      return (await serperSend(endpoint, JSON.parse(body), token)).res;
     } catch (e) {
       serperNetFailures++;
-      try { const req = JSON.parse(body); serperLog.push({ kind: kind || endpoint, q: req.q, gl: req.gl, hl: req.hl, results: 'couldn’t reach Serper: ' + netErrorText(e) }); } catch (err) { /* log only */ }
+      serperLastProblem = e.userMessage || null;
+      try { const req = JSON.parse(body); serperLog.push({ kind: kind || endpoint, q: req.q, gl: req.gl, hl: req.hl, results: 'couldn’t reach Serper: ' + netErrorText(e), tried: e.tried }); } catch (err) { /* log only */ }
       throw e;
     }
+  }
+
+  // ---- How Serper is reached ----
+  // Live 2026-12-01, in Paris on O2 roaming data: every price search failed ("Couldn't reach
+  // Google for the FR and UK price"). O2 (Telefonica UK; EU roaming data goes through it)
+  // rewrites the DNS answer for names starting with "google." to Google's SafeSearch address
+  // 216.239.38.120, and google.serper.dev starts with "google.", so the phone gets a google.com
+  // certificate and fetch fails. Seen from a Mac on O2: plain DNS (even when asking 1.1.1.1 or
+  // 8.8.8.8) gave 216.239.38.120, DNS over HTTPS gave Serper's real 34.111.29.75. Very likely what
+  // Lens's earlier "Load failed" from the phone was too. So a request that can't reach
+  // google.serper.dev goes on to:
+  //   relay: the Supabase function lens-proxy, v2 of which forwards every endpoint (its own
+  //          connection isn't O2's). v1 only did Lens and answers a search with a 400 saying the
+  //          url is missing, which is how it's recognised (no Serper call, no credit).
+  //   alt:   scrape.serper.dev, the same server (same IP, *.serper.dev certificate), which the
+  //          filter leaves alone. Serper doesn't document these endpoints there, so its answer is
+  //          only used when it reads like Serper's (searchParameters), and the route is dropped
+  //          for the session otherwise.
+  // Whichever route got through goes first for the next 6 hours, so each request doesn't start
+  // with a failed attempt. Strictly one attempt at a time, like every Serper call.
+  const SERPER_HOSTS = { direct: 'https://google.serper.dev/', alt: 'https://scrape.serper.dev/' };
+  const SERPER_ROUTES = ['direct', 'relay', 'alt'];
+  const SERPER_ROUTE_KEY = 'kickbros_serper_route';
+  const SERPER_ROUTE_MS = 6 * 3600 * 1000;
+  const RELAY_V1_SAID = 'url must be an https image link';
+  const RELAY_FN = 'lens-proxy';
+  // relay: 'unknown' | 'ok' | 'v1' (Lens only) | 'missing' (404) | 'jwt' (401); alt: 'unknown' | 'ok' | 'bad'
+  const serperRoutes = { relay: 'unknown', alt: 'unknown' };
+  function serperPreferred() {
+    try {
+      const r = JSON.parse(localStorage.getItem(SERPER_ROUTE_KEY) || 'null');
+      if (r && SERPER_ROUTES.includes(r.via) && Date.now() - r.at < SERPER_ROUTE_MS) return r.via;
+    } catch (e) { /* fall through */ }
+    return 'direct';
+  }
+  function serperRemember(via) {
+    if (via === 'direct') localStorage.removeItem(SERPER_ROUTE_KEY);
+    else localStorage.setItem(SERPER_ROUTE_KEY, JSON.stringify({ via, at: Date.now() }));
+  }
+  function relayTarget() {
+    const supaUrl = (localStorage.getItem(SUPA_URL_KEY) || '').trim().replace(/\/+$/, '');
+    const anon = (localStorage.getItem(SUPA_ANON_KEY) || '').trim();
+    return supaUrl && anon ? { fnUrl: supaUrl + '/functions/v1/' + RELAY_FN, anon } : null;
+  }
+  function routeErr(message) { const e = new Error(message); e.kind = 'route'; return e; }
+  function serperRouteUsable(via, endpoint) {
+    if (via === 'relay') return !!relayTarget() && !['missing', 'jwt'].includes(serperRoutes.relay) && !(serperRoutes.relay === 'v1' && endpoint !== 'lens');
+    if (via === 'alt') return serperRoutes.alt !== 'bad';
+    return true;
+  }
+  async function serperVia(via, endpoint, bodyObj, token) {
+    const timeoutMs = endpoint === 'lens' ? 60000 : (via === 'relay' ? 30000 : 20000);
+    if (via === 'relay') {
+      const t = relayTarget();
+      let res;
+      try {
+        res = await netFetch(t.fnUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: t.anon, Authorization: 'Bearer ' + t.anon, 'x-serper-key': token },
+          body: JSON.stringify(Object.assign({ endpoint }, bodyObj))
+        }, { timeoutMs, retries: 0 });
+      } catch (e) {
+        // A missing function (or JWT checking) makes Supabase's CORS preflight refuse our headers,
+        // so all the browser sees is a failed fetch; a plain GET says which (see lensRelayProbe).
+        if (e.kind !== 'timeout') {
+          const st = await lensRelayProbe(t.fnUrl);
+          if (st === 404) serperRoutes.relay = 'missing';
+          else if (st === 401) serperRoutes.relay = 'jwt';
+        }
+        throw e;
+      }
+      if (res.status === 404) { serperRoutes.relay = 'missing'; throw routeErr('the ' + RELAY_FN + ' function isn’t in Supabase (404)'); }
+      if (res.status === 401) { serperRoutes.relay = 'jwt'; throw routeErr('Supabase refused the relay (401)'); }
+      if (res.status === 400 && endpoint !== 'lens') {
+        const said = await res.clone().text().catch(() => '');
+        if (said.includes(RELAY_V1_SAID)) { serperRoutes.relay = 'v1'; throw routeErr('the ' + RELAY_FN + ' function in Supabase is v1, which only does photo searches'); }
+      }
+      if (res.ok) serperRoutes.relay = 'ok';
+      return res;
+    }
+    const res = await netFetch(SERPER_HOSTS[via] + endpoint, {
+      method: 'POST',
+      headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyObj)
+    }, { timeoutMs, retries: 0 });
+    if (via !== 'alt') return res;
+    const text = await res.text().catch(() => '');
+    let data = null;
+    try { data = JSON.parse(text); } catch (e) { /* not JSON: not Serper */ }
+    const serperLike = data && typeof data === 'object' && (res.ok ? !!data.searchParameters : [400, 401, 403].includes(res.status) && 'message' in data);
+    if (!serperLike) { serperRoutes.alt = 'bad'; throw routeErr('scrape.serper.dev didn’t answer like Serper (' + res.status + ')'); }
+    if (res.ok) serperRoutes.alt = 'ok';
+    return new Response(text, { status: res.status, headers: { 'Content-Type': 'application/json' } });
+  }
+  // Returns { res, via }. Throws (with .tried and .userMessage) only when no route got an answer.
+  async function serperSend(endpoint, bodyObj, token) {
+    const first = serperPreferred();
+    const order = [first].concat(SERPER_ROUTES.filter(v => v !== first));
+    const tried = [];
+    let lastErr = null;
+    for (let pass = 0; pass < 2; pass++) {
+      // The second pass only re-runs routes whose connection dropped (a flaky signal), never
+      // after a timeout, so a dead connection doesn't double an already long wait.
+      const routes = pass === 0 ? order : order.filter(v => tried.some(t => t.via === v && t.kind === 'network'));
+      if (pass && !routes.length) break;
+      if (pass) await new Promise(r => setTimeout(r, 1500));
+      for (const via of routes) {
+        if (!serperRouteUsable(via, endpoint)) continue;
+        try {
+          const res = await serperVia(via, endpoint, bodyObj, token);
+          if (via !== first || tried.length) {
+            serperRemember(via);
+            (endpoint === 'lens' ? lensLog : serperLog).push({ kind: 'route', endpoint, used: via, after: tried.slice() });
+          }
+          return { res, via };
+        } catch (e) {
+          lastErr = e;
+          tried.push({ via, kind: e.kind || 'network', said: netErrorText(e) });
+        }
+      }
+    }
+    const err = lastErr || routeErr('no way to reach Serper');
+    err.tried = tried;
+    err.userMessage = serperRouteProblem(tried);
+    throw err;
+  }
+  // What to tell the user when nothing got through: mainly whether this network blocks
+  // google.serper.dev, and what's missing for the way round it.
+  function serperRouteProblem(tried) {
+    const blocked = tried.some(t => t.via === 'direct' && t.kind === 'network');
+    if (!blocked) return 'Couldn’t reach Google' + (tried.length ? ' (' + tried[tried.length - 1].said + ')' : '') + '. Check your connection.';
+    const head = 'This network blocks Google search (O2 mobile data does, abroad too). ';
+    const relay = !relayTarget() ? 'none' : serperRoutes.relay;
+    if (relay === 'v1') return head + 'To get round it, update the lens-proxy function in Supabase: Settings → Searching on mobile data.';
+    if (relay === 'missing') return head + 'To get round it, add the lens-proxy function in Supabase: Settings → Searching on mobile data.';
+    if (relay === 'jwt') return head + 'Supabase refused the way round it (401): turn off “Verify JWT” for lens-proxy.';
+    if (relay === 'none') return head + 'Add your Supabase details in Settings so searches can go round it.';
+    return head + 'The way round it failed too. Try Wi-Fi, or retry.';
   }
 
   // Words that say nothing about which product a listing is, left out when comparing titles.
@@ -8265,10 +8509,9 @@
   // One Google Lens search. Returns { list, credits }; throws with what Serper said on failure.
   // The response's field names were never seen live (Serper's Lens docs sit behind a login), so
   // this takes the matches from whichever list is there, and logs the response's keys.
-  // Lens goes through the app's own Supabase Edge Function (supabase/functions/lens-proxy), which
-  // forwards to Serper: calling Serper's /lens straight from the phone failed with "Load failed".
-  // The Serper key travels in a header and is never stored by the relay. Until the relay is
-  // deployed (404) the direct call is tried instead, so nothing gets worse in the meantime.
+  // It goes the same way as every other Serper call (serperSend): google.serper.dev, then the
+  // lens-proxy relay in Supabase, then scrape.serper.dev. Lens straight from the phone failed with
+  // "Load failed" on mobile data, which was very likely O2's block on google.* names.
   // The UK is always asked for explicitly, never left to wherever the phone happens to be.
   // Serper's Lens fields weren't confirmed live: if it turns down the full UK request (400), the
   // plainer forms are tried, and the one it accepted is recorded in lensLog.
@@ -8277,53 +8520,20 @@
     { gl: 'gb', hl: 'en' },
     {}
   ];
-  let lensRelayMissing = false;
   function lensError(message, status) { const e = new Error(message); e.userMessage = message; e.status = status; return e; }
   // When the function doesn't exist (or JWT checking turns the call away), Supabase's answer to
   // the browser's CORS preflight doesn't allow our x-serper-key/content-type headers, so the real
   // call never goes out and Safari only reports "Load failed" (seen live: the 404 never reached
   // the page). A plain GET needs no preflight and Supabase's error answers carry
   // Access-Control-Allow-Origin, so its status can be read: 404 = no such function, 401 = JWT
-  // check on. A deployed relay answers a GET with 405. Returns 0 when even that can't be read.
+  // check on. A deployed relay answers a GET with 405 (v1) or 200 (v2). Returns 0 when even that can't be read.
   async function lensRelayProbe(fnUrl) {
     try { return (await netFetch(fnUrl, { method: 'GET' }, { timeoutMs: 15000, retries: 0 })).status; }
     catch (e) { return 0; }
   }
-  const LENS_401 = 'Supabase refused the Lens relay (401). Check the Supabase anon key in Settings, or turn off “Verify JWT” for lens-proxy (steps in CLAUDE.md).';
   async function lensPost(body, token) {
-    const supaUrl = (localStorage.getItem(SUPA_URL_KEY) || '').replace(/\/+$/, '');
-    const anon = localStorage.getItem(SUPA_ANON_KEY) || '';
-    if (!lensRelayMissing && supaUrl && anon) {
-      const fnUrl = supaUrl + '/functions/v1/lens-proxy';
-      let res = null, status;
-      try {
-        res = await netFetch(fnUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: anon, Authorization: 'Bearer ' + anon, 'x-serper-key': token },
-          body: JSON.stringify(body)
-        }, { timeoutMs: 60000, retries: 1 });
-        status = res.status;
-      } catch (e) {
-        status = e.kind === 'timeout' ? 0 : await lensRelayProbe(fnUrl);
-        lensLog.push({ kind: 'lens relay', failed: netErrorText(e), probe: status || 'unreadable' });
-        if (status !== 404 && status !== 401) throw lensError('Couldn’t reach the Lens relay on Supabase (' + netErrorText(e) + '). Check your connection and try again.');
-      }
-      if (status === 404) { lensRelayMissing = true; lensLog.push({ kind: 'lens relay', said: 'not deployed (404), trying Serper directly' }); }
-      else if (status === 401) throw lensError(LENS_401, 401);
-      else return { res, via: 'relay' };
-    }
-    try {
-      const res = await netFetch('https://google.serper.dev/lens', {
-        method: 'POST',
-        headers: { 'X-API-KEY': token, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      }, { timeoutMs: 60000, retries: 1 });
-      return { res, via: 'direct' };
-    } catch (e) {
-      throw lensError(lensRelayMissing
-        ? 'Your Supabase project has no Edge Function called “lens-proxy”, so the Lens relay isn’t set up (steps in CLAUDE.md). The direct Google Lens call failed too (' + netErrorText(e) + ').'
-        : 'The direct Google Lens call failed (' + netErrorText(e) + '). Try again.');
-    }
+    try { return await serperSend('lens', body, token); }
+    catch (e) { throw lensError(e.userMessage || ('The Google Lens search couldn’t get through (' + netErrorText(e) + '). Try again.')); }
   }
   async function serperLens(imageUrl, token) {
     let res, via, sent;

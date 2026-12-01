@@ -1,24 +1,35 @@
-// lens-proxy: relays one Google Lens search from the KICKBROS app to Serper.
+// lens-proxy (v2): relays the KICKBROS app's Serper searches, so they still work on networks
+// that block google.serper.dev.
 //
-// The browser POSTs { url, gl, hl, location } here with the user's own Serper key in the
-// `x-serper-key` header; this forwards it to https://google.serper.dev/lens and hands back
-// Serper's status and body unchanged, with CORS headers so the page can read it.
+// Why: O2 (and EU roaming, which O2 routes through the UK) rewrites the address of every name
+// starting with "google." to Google's SafeSearch server, so the phone can't reach
+// google.serper.dev at all on mobile data. This function's own connection isn't O2's.
+//
+// The browser POSTs { endpoint, ...fields } here with the user's own Serper key in the
+// `x-serper-key` header. endpoint is "lens" (the default, so the v1 app still works),
+// "search", "shopping" or "images". Only the fields those endpoints take are passed on to
+// https://google.serper.dev/<endpoint>, and Serper's status and body come back unchanged,
+// with CORS headers so the page can read them. A GET answers { relay, version }, so the app
+// can tell this version from v1 (which answered a GET with 405).
 //
 // The Serper key is never stored, logged or echoed back. Nothing else is logged either.
-// Deploy steps are in CLAUDE.md under "Search by image" → "Lens relay".
+// Deploy steps are in CLAUDE.md under "Search by image" → "Lens relay", and in the app's
+// Settings → "Searching on mobile data".
 
-const SERPER_LENS = "https://google.serper.dev/lens";
+const SERPER = "https://google.serper.dev/";
+const VERSION = 2;
+const ENDPOINTS = ["lens", "search", "shopping", "images"];
 const TIMEOUT_MS = 45_000;
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-serper-key",
   "Access-Control-Max-Age": "3600",
 };
 
-function reply(status: number, message: string): Response {
-  return new Response(JSON.stringify({ message }), {
+function reply(status: number, body: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(body), {
     status,
     headers: { ...CORS, "Content-Type": "application/json" },
   });
@@ -26,22 +37,34 @@ function reply(status: number, message: string): Response {
 
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return reply(405, "Use POST.");
+  if (req.method === "GET") return reply(200, { relay: "serper", version: VERSION, endpoints: ENDPOINTS });
+  if (req.method !== "POST") return reply(405, { message: "Use POST." });
 
   const key = req.headers.get("x-serper-key") || "";
-  if (!key.trim()) return reply(400, "Missing x-serper-key header.");
+  if (!key.trim()) return reply(400, { message: "Missing x-serper-key header." });
 
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
-    return reply(400, "Body must be JSON: { url, gl, hl, location }.");
+    return reply(400, { message: "Body must be JSON." });
   }
-  const url = typeof body.url === "string" ? body.url : "";
-  if (!/^https:\/\/\S+$/i.test(url)) return reply(400, "url must be an https image link.");
+  const endpoint = body.endpoint == null ? "lens" : String(body.endpoint);
+  if (!ENDPOINTS.includes(endpoint)) return reply(400, { message: "endpoint must be one of " + ENDPOINTS.join(", ") + "." });
 
-  // Only the fields Serper's Lens takes are passed on.
-  const payload: Record<string, string> = { url };
+  // Only the fields Serper takes for that endpoint are passed on.
+  const payload: Record<string, string | number> = {};
+  if (endpoint === "lens") {
+    const url = typeof body.url === "string" ? body.url : "";
+    if (!/^https:\/\/\S+$/i.test(url)) return reply(400, { message: "url must be an https image link." });
+    payload.url = url;
+  } else {
+    const q = typeof body.q === "string" ? body.q.trim() : "";
+    if (!q || q.length > 2048) return reply(400, { message: "q must be a search of 1 to 2048 characters." });
+    payload.q = q;
+    const num = Number(body.num);
+    if (Number.isInteger(num) && num >= 1 && num <= 100) payload.num = num;
+  }
   for (const k of ["gl", "hl", "location"]) {
     const v = body[k];
     if (typeof v === "string" && v.trim() && v.length <= 64) payload[k] = v.trim();
@@ -50,7 +73,7 @@ export async function handle(req: Request): Promise<Response> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(SERPER_LENS, {
+    const res = await fetch(SERPER + endpoint, {
       method: "POST",
       headers: { "X-API-KEY": key, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -63,7 +86,7 @@ export async function handle(req: Request): Promise<Response> {
     });
   } catch (e) {
     const aborted = e instanceof Error && e.name === "AbortError";
-    return reply(502, aborted ? "Serper took too long to answer." : "Couldn't reach Serper.");
+    return reply(502, { message: aborted ? "Serper took too long to answer." : "Couldn't reach Serper." });
   } finally {
     clearTimeout(timer);
   }
