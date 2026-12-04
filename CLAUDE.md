@@ -664,6 +664,20 @@ recorded price, not a fresh suggestion). `refreshAfterProductChange()` re-render
 Catalog/Trip Detail/Client Detail is actually on screen after an edit or delete, since the modal
 itself doesn't track which one opened it.
 
+**It must look like the Prices card** (user instruction, 2026-12-04: a product looked different
+from the catalog than on Prices). Same classes (`.card-top`, `.ledger`, `.card-footnote`,
+`.status-row`), same rows, labels and order as `#card`, with `pm`-prefixed ids: FR/UK price,
+Exchange rate (`#pmRateVal`), the "12% détaxe" stamp on Cost after refund, "Your sale price"
+(`#pmSale`), vs UK RRP with the tier-cap badge (`#pmDiscountVal`/`#pmCapBadge`), Reseller,
+Quantity, Profit at sale price / at reseller price, Total profit / spend, then the footnote with
+"refresh rate" (`#pmRefreshRate`, `loadProductModalRate`; a failed rate says so in
+`#pmFootnote`) and Status. A missing link says "FR link not found" like the card. An empty sale
+price shows the suggestion as the field's placeholder (never filled in). After that come the
+modal's own parts: trip, client, then **Market price (with Suggest/eBay) further down, reached by
+scrolling** (the sheet opens scrolled to the top), then delete. A row added to `#card` belongs
+here too, and any new figure id goes in the `body.hide-sensitive` list; the modal has its own eye
+button (`#pmEyeBtn`). The settings handler updates every `.stamp`, not just the card's.
+
 This is also the only place the optional client link (`products.client_id`) lives — see Clients
 below. The main Prices tab never shows client-linking UI, on purpose.
 

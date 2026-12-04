@@ -6,6 +6,18 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-04 (later) — A product looks the same in the Catalog as on Prices
+
+- Opening a product from the Catalog, a trip or a client now shows the same card as Prices:
+  exchange rate, the détaxe stamp, "Your sale price", how far below the UK RRP it is (and the
+  tier-cap badge), profit at sale price and at reseller price, total profit / spend, and
+  "refresh rate".
+- Market price (Suggest, eBay) moved to the bottom: scroll down past Status and the client to
+  reach it.
+- The eye button is in the product window too, and blurs the same figures.
+
+---
+
 ## 2026-12-04 — eBay prices in Suggest, and any designer brand works
 
 **eBay median in "Suggest"** (market price, in a product's details):

@@ -527,7 +527,11 @@
   body.hide-sensitive #totalSpendVal,
   body.hide-sensitive #pmSale,
   body.hide-sensitive #pmResellerVal,
-  body.hide-sensitive #pmProfitVal,
+  body.hide-sensitive #pmProfitSaleVal,
+  body.hide-sensitive #pmProfitResellerVal,
+  body.hide-sensitive #pmDiscountVal,
+  body.hide-sensitive #pmTotalProfitVal,
+  body.hide-sensitive #pmTotalSpendVal,
   body.hide-sensitive .catalog-sale,
   body.hide-sensitive .catalog-profit,
   body.hide-sensitive .trip-figure{
@@ -542,7 +546,7 @@
      without this, its bottom few rows render underneath the dock. Hiding the footnote
      (least important line — just a "double-check this" note) is usually enough on its
      own; the fallback padding covers taller cards (e.g. long product names wrapping). */
-  body.dock-open.result-active .card-footnote{display:none;}
+  body.dock-open.result-active #card .card-footnote{display:none;}
 
   .manual-banner{
     display:none;align-items:flex-start;gap:8px;
@@ -1367,9 +1371,9 @@
     color:var(--danger);font-size:16px;cursor:pointer;
   }
 
-  /* product-detail modal (Catalog/Trips only) — reuses .ledger/.status-row/.stub etc from the
-     Prices-tab card for visual consistency without duplicating those rules. */
-  .pm-top{display:flex;gap:10px;margin-bottom:8px;}
+  /* product-detail modal (Catalog/Trips/a client's purchases) — reuses the Prices card's own
+     classes (.card-top/.ledger/.card-footnote/.status-row/.stub...), so the two look the same. */
+  .pm-head-btns{display:flex;align-items:center;gap:6px;}
   .pm-client-row{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:10px 0;border-top:1px solid var(--line);margin-top:6px;
@@ -1991,25 +1995,30 @@
   </div>
 
   <div class="modal-overlay" id="productDetailOverlay">
-    <div class="modal">
+    <!-- Laid out exactly like the Prices card (#card): same rows, labels and order, so a product
+         looks the same whether it's a live check or opened from the catalog. Only the modal's own
+         parts follow it: status, trip, client, then Market price lower down, then delete. -->
+    <div class="modal pm-modal">
       <div class="modal-header">
         <h3>Product</h3>
-        <button type="button" class="modal-close" id="productDetailClose" aria-label="Close">×</button>
+        <div class="pm-head-btns">
+          <button type="button" class="eye-btn" id="pmEyeBtn" aria-label="Hide sale price, reseller price and profit" aria-pressed="false"></button>
+          <button type="button" class="modal-close" id="productDetailClose" aria-label="Close">×</button>
+        </div>
       </div>
-      <div class="pm-top">
+      <div class="card-top">
         <button type="button" class="card-img-wrap img-edit" id="pmImgBtn" aria-label="Change photo" title="Change photo">
           <img id="pmImg" src="" alt="">
         </button>
         <div class="card-title-wrap">
           <div class="brand-name" id="pmBrand">—</div>
-          <input type="text" class="product-name" id="pmName" placeholder="Product name" autocomplete="off">
+          <input type="text" class="product-name" id="pmName" placeholder="Type the product name" autocomplete="off">
           <div class="links-row">
             <a class="stub" id="pmFrLink" href="#" target="_blank" rel="noopener">FR listing ↗</a>
             <a class="stub" id="pmUkLink" href="#" target="_blank" rel="noopener">UK listing ↗</a>
           </div>
         </div>
       </div>
-      <div class="pm-trip-row" id="pmTripRow">Part of trip: <b id="pmTripLabel"></b></div>
 
       <div class="ledger">
         <div class="ledger-row">
@@ -2020,14 +2029,25 @@
           <div class="label">UK price</div>
           <div class="val"><input type="number" id="pmUkPrice" step="0.01">&nbsp;£</div>
         </div>
+        <div class="ledger-row sub">
+          <div class="label">Exchange rate (EUR→GBP)</div>
+          <div class="val" id="pmRateVal">—</div>
+        </div>
+
         <div class="ledger-row hero">
-          <div class="label">Cost after refund</div>
+          <div class="label"><span class="stamp">12% détaxe</span>&nbsp;Cost after refund</div>
           <div class="val" id="pmCostVal">—</div>
         </div>
+
         <div class="ledger-row hero">
-          <div class="label">Sale price</div>
+          <div class="label">Your sale price</div>
           <div class="val"><input type="number" id="pmSale" step="0.01">&nbsp;£</div>
         </div>
+        <div class="ledger-row sub">
+          <div class="label">vs UK RRP</div>
+          <div class="val"><span class="discount-tag good" id="pmDiscountVal">—</span><span class="cap-badge" id="pmCapBadge">tier cap</span></div>
+        </div>
+
         <div class="ledger-row">
           <div class="label">Reseller / B2B price</div>
           <div class="val" id="pmResellerVal">—</div>
@@ -2036,11 +2056,32 @@
           <div class="label">Quantity</div>
           <div class="val"><input type="number" id="pmQuantity" min="1" step="1" value="1"></div>
         </div>
+
         <div class="ledger-row profit">
-          <div class="label">Profit</div>
-          <div class="val" id="pmProfitVal">—</div>
+          <div class="label">Profit at sale price</div>
+          <div class="val" id="pmProfitSaleVal">—</div>
+        </div>
+        <div class="ledger-row profit">
+          <div class="label">Profit at reseller price</div>
+          <div class="val" id="pmProfitResellerVal">—</div>
+        </div>
+        <div class="ledger-row sub">
+          <div class="label">Total profit / spend</div>
+          <div class="val"><span id="pmTotalProfitVal">—</span> / <span id="pmTotalSpendVal">—</span></div>
         </div>
       </div>
+
+      <div class="card-footnote">
+        <span id="pmFootnote"></span>
+        <button type="button" id="pmRefreshRate">refresh rate</button>
+      </div>
+      <div class="status-row">
+        <span class="status-row-label">Status</span>
+        <button type="button" class="status-pill" id="pmStatusBtn" data-status="stock">Stock</button>
+      </div>
+      <div class="pm-trip-row" id="pmTripRow">Part of trip: <b id="pmTripLabel"></b></div>
+
+      <div class="pm-client-row" id="pmClientRow"></div>
 
       <section class="pm-market" aria-labelledby="pmMarketHead">
         <div class="pm-market-head">
@@ -2070,13 +2111,6 @@
         <p class="pm-market-msg" id="pmMarketMsg"></p>
         <div class="pm-market-list" id="pmMarketList"></div>
       </section>
-
-      <div class="status-row">
-        <span class="status-row-label">Status</span>
-        <button type="button" class="status-pill" id="pmStatusBtn" data-status="stock">Stock</button>
-      </div>
-
-      <div class="pm-client-row" id="pmClientRow"></div>
 
       <div class="modal-delete-row">
         <button type="button" class="btn-delete-catalog" id="pmDeleteBtn">Delete product</button>
@@ -3012,7 +3046,7 @@
       settings.refund = parseFloat(el('setRefund').value) || 0;
       settings.margin = parseFloat(el('setMargin').value) || 0;
       settings.reseller = parseFloat(el('setReseller').value) || 0;
-      document.querySelector('.stamp').textContent = settings.refund + '% détaxe';
+      document.querySelectorAll('.stamp').forEach(s => { s.textContent = settings.refund + '% détaxe'; });
       recalc();
     });
   });
@@ -3558,7 +3592,7 @@
   let hideSensitive = localStorage.getItem(HIDE_SENSITIVE_KEY) === '1';
   function applyHideSensitive() {
     document.body.classList.toggle('hide-sensitive', hideSensitive);
-    [el('pricesEyeBtn'), el('catalogEyeBtn'), el('tripEyeBtn')].forEach(btn => {
+    [el('pricesEyeBtn'), el('catalogEyeBtn'), el('tripEyeBtn'), el('pmEyeBtn')].forEach(btn => {
       if (!btn) return;
       btn.innerHTML = hideSensitive ? EYE_OFF_SVG : EYE_SVG;
       btn.setAttribute('aria-pressed', String(hideSensitive));
@@ -3572,6 +3606,7 @@
   el('pricesEyeBtn').addEventListener('click', toggleHideSensitive);
   el('catalogEyeBtn').addEventListener('click', toggleHideSensitive);
   el('tripEyeBtn').addEventListener('click', toggleHideSensitive);
+  el('pmEyeBtn').addEventListener('click', toggleHideSensitive);
   applyHideSensitive();
 
   el('clearFilterBtn').addEventListener('click', () => {
@@ -5382,19 +5417,26 @@
     }, 500);
   }
 
-  // Mirrors recalc() on the Prices-tab card (same détaxe/margin/cap/reseller rules), but scoped
-  // to the modal's own fields and without the "auto-fill the sale price until the user overrides
-  // it" behaviour — this is always an already-priced existing item, not a fresh suggestion.
+  // Mirrors recalc() on the Prices-tab card (same détaxe/margin/cap/reseller rules, same rows),
+  // but scoped to the modal's own fields and without the "auto-fill the sale price until the user
+  // overrides it" behaviour: this is always an already-priced existing item, not a fresh
+  // suggestion. An empty sale price shows the suggestion as the field's placeholder instead.
+  function clearProductModalFigures() {
+    el('pmRateVal').textContent = productModalRate ? ('1 € = £' + productModalRate.toFixed(4)) : '—';
+    ['pmCostVal','pmResellerVal','pmProfitSaleVal','pmProfitResellerVal','pmTotalProfitVal','pmTotalSpendVal'].forEach(id => el(id).textContent = '—');
+    el('pmDiscountVal').textContent = '—';
+    el('pmCapBadge').classList.remove('show');
+    el('pmSale').placeholder = '';
+  }
   function recalcProductModal() {
     const frPrice = parseFloat(el('pmFrPrice').value);
     const ukPrice = parseFloat(el('pmUkPrice').value);
     const qty = parseInt(el('pmQuantity').value, 10) || 1;
     const rate = productModalRate;
+    el('pmRateVal').textContent = rate ? ('1 € = £' + rate.toFixed(4)) : '—';
 
     if (isNaN(frPrice) || !rate) {
-      el('pmCostVal').textContent = '—';
-      el('pmResellerVal').textContent = '—';
-      el('pmProfitVal').textContent = '—';
+      clearProductModalFigures();
       productModalComputed = null;
       scheduleProductModalSync();
       return;
@@ -5403,26 +5445,50 @@
     const costEUR = frPrice * (1 - settings.refund/100);
     const costGBP = costEUR * rate;
     let suggestedSalePrice = costGBP * (1 + settings.margin/100);
+    let capApplied = false;
     if (!isNaN(ukPrice) && ukPrice > 0) {
       const cap = maxSaveFor(ukPrice);
       if (cap != null) {
         const minSalePrice = ukPrice - cap;
-        if (suggestedSalePrice < minSalePrice) suggestedSalePrice = minSalePrice;
+        if (suggestedSalePrice < minSalePrice) {
+          suggestedSalePrice = minSalePrice;
+          capApplied = true;
+        }
       }
     }
+    el('pmSale').placeholder = suggestedSalePrice.toFixed(2);
     const resellerPrice = suggestedSalePrice * (1 - settings.reseller/100);
     const typedSale = parseFloat(el('pmSale').value);
     const salePrice = isNaN(typedSale) ? suggestedSalePrice : typedSale;
     const profitSale = salePrice - costGBP;
+    const profitReseller = resellerPrice - costGBP;
+    const discount = (!isNaN(ukPrice) && ukPrice > 0) ? (1 - salePrice/ukPrice) : null;
+    const saveAmount = (!isNaN(ukPrice) && ukPrice > 0) ? (ukPrice - salePrice) : null;
     const totalProfit = profitSale * qty;
+    const totalSpend = costGBP * qty;
 
     el('pmCostVal').textContent = fmtGBP(costGBP);
     el('pmResellerVal').textContent = fmtGBP(resellerPrice);
-    el('pmProfitVal').textContent = fmtGBP(totalProfit);
+    el('pmProfitSaleVal').textContent = fmtGBP(profitSale);
+    el('pmProfitResellerVal').textContent = fmtGBP(profitReseller);
+    el('pmTotalProfitVal').textContent = fmtGBP(totalProfit);
+    el('pmTotalSpendVal').textContent = fmtGBP(totalSpend);
+    el('pmDiscountVal').textContent = discount == null ? '—' : (discount*100).toFixed(1) + '% below RRP · ' + fmtGBP(saveAmount) + ' saved';
+    el('pmCapBadge').classList.toggle('show', capApplied);
 
-    productModalComputed = { costEUR, costGBP, salePrice, resellerPrice, profitSale, quantity: qty, totalProfit, totalSpend: costGBP * qty };
+    productModalComputed = { costEUR, costGBP, salePrice, resellerPrice, profitSale, quantity: qty, totalProfit, totalSpend };
     scheduleProductModalSync();
   }
+  async function loadProductModalRate() {
+    const entry = productModalEntry;
+    el('pmFootnote').textContent = '';
+    const rate = await fetchRate().catch(() => null);
+    if (productModalEntry !== entry) return;   // closed, or another product opened meanwhile
+    if (rate) productModalRate = rate;
+    else el('pmFootnote').textContent = 'Couldn’t load today’s exchange rate. Tap refresh rate to try again.';
+    recalcProductModal();
+  }
+  el('pmRefreshRate').addEventListener('click', () => { if (productModalEntry) loadProductModalRate(); });
 
   // `from` says which list opened it, since that decides the one destructive action shown:
   // deleting a product outright only happens from the Catalog, while from a trip the same spot
@@ -5439,6 +5505,11 @@
     el('pmName').value = entry.product_name || '';
     el('pmFrLink').href = entry.url_fr || '#';
     el('pmUkLink').href = entry.url_uk || '#';
+    // Same as the Prices card: a side with no link says so instead of a dead "listing ↗".
+    el('pmFrLink').textContent = entry.url_fr ? 'FR listing ↗' : 'FR link not found';
+    el('pmFrLink').classList.toggle('stub-missing', !entry.url_fr);
+    el('pmUkLink').textContent = entry.url_uk ? 'UK listing ↗' : 'UK link not found';
+    el('pmUkLink').classList.toggle('stub-missing', !entry.url_uk);
     el('pmFrPrice').value = entry.eu_retail != null ? entry.eu_retail : '';
     el('pmUkPrice').value = entry.uk_retail != null ? entry.uk_retail : '';
     el('pmQuantity').value = entry.quantity != null ? entry.quantity : 1;
@@ -5457,10 +5528,12 @@
     el('pmTripRow').style.display = entry.trip_label ? 'block' : 'none';
     el('pmTripLabel').textContent = entry.trip_label || '';
     el('productDetailOverlay').classList.add('open');
+    el('productDetailOverlay').querySelector('.modal').scrollTop = 0;   // Market price sits further down
     await ensureClientsCache();
     renderPmClientRow();
-    productModalRate = await fetchRate().catch(() => null);
-    recalcProductModal();
+    productModalRate = null;
+    clearProductModalFigures();   // the last product's figures, until today's rate is in
+    await loadProductModalRate();
   }
   // ---- market price (rare stock) ----
   // What a client would really pay a reseller for an item they can't buy at RRP (classic flaps,
