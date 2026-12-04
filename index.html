@@ -487,6 +487,12 @@
      2026-11-29, Google still showed £2,050 for a Prada bag whose page said £2,900. */
   .price-src{margin-left:6px;font-size:11px;color:var(--muted);white-space:nowrap;}
   .price-src[hidden]{display:none;}
+  /* "FR price (Printemps)": a brand with no shop of its own in that country, priced from a
+     department store's listing (generic brands only). */
+  .price-store{margin-left:4px;font-weight:500;color:var(--muted);}
+  .price-store[hidden]{display:none;}
+  .found-from{margin:2px 0 4px;font-size:12px;color:var(--muted);}
+  .found-from[hidden]{display:none;}
   .price-dots{
     margin-left:6px;font-weight:700;letter-spacing:1px;color:var(--muted);
     animation:pulse 1.1s ease-in-out infinite;
@@ -863,6 +869,24 @@
   .pm-mk-price{font-size:14px;font-weight:700;}
   .pm-mk-meta{font-size:11.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .pm-mk-open{flex:none;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;padding:6px 4px;}
+  /* eBay asking prices, inside the market price section (Suggest). */
+  .pm-ebay{margin:8px 0 10px;padding-top:10px;border-top:1px solid var(--line);}
+  .pm-ebay[hidden],.pm-ebay-sum[hidden]{display:none;}
+  .pm-ebay-head{font-size:12.5px;font-weight:700;}
+  .pm-ebay-sub{display:block;margin-top:1px;font-size:11.5px;font-weight:500;color:var(--muted);}
+  .pm-ebay-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 2px;}
+  .pm-ebay-median{font-size:22px;font-weight:800;letter-spacing:-.01em;}
+  .pm-ebay-list{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px;}
+  .pm-ebay-list:empty{display:none;}
+  .pm-eb-row{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface);}
+  .pm-eb-row.off .pm-eb-pick{opacity:.45;}
+  .pm-eb-pick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .pm-eb-pick input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ink);}
+  .pm-eb-img{flex:none;width:48px;height:48px;border-radius:6px;object-fit:cover;background:#fff;}
+  .pm-eb-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+  .pm-eb-title{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .pm-eb-meta{font-size:11.5px;color:var(--muted);}
+  .pm-eb-meta b{color:var(--ink);font-size:13px;}
 
   .status-pill{
     flex:none;
@@ -1646,6 +1670,7 @@
         </button>
         <div class="card-title-wrap">
           <div class="brand-name" id="brandName">—</div>
+          <div class="found-from" id="foundFrom" hidden></div>
           <input type="text" class="product-name" id="prodName" placeholder="Type the product name" autocomplete="off">
           <div class="links-row">
             <a class="stub" id="frLink" href="#" target="_blank" rel="noopener">FR listing ↗</a>
@@ -1656,11 +1681,11 @@
 
       <div class="ledger">
         <div class="ledger-row">
-          <div class="label">FR price<span class="manual-badge">type it in</span></div>
+          <div class="label">FR price<span class="price-store" id="frPriceStore" hidden></span><span class="manual-badge">type it in</span></div>
           <div class="val"><input type="number" id="frPrice" step="0.01">&nbsp;€<span class="price-dots" id="frPriceLoading" hidden>···</span><span class="price-src" id="frPriceSrc" hidden title="This price came from Google’s copy of the page, which can be out of date. Open the listing to check it.">via Google, check</span></div>
         </div>
         <div class="ledger-row">
-          <div class="label">UK price<span class="manual-badge">type it in</span></div>
+          <div class="label">UK price<span class="price-store" id="ukPriceStore" hidden></span><span class="manual-badge">type it in</span></div>
           <div class="val"><input type="number" id="ukPrice" step="0.01">&nbsp;£<span class="price-dots" id="ukPriceLoading" hidden>···</span><span class="price-src" id="ukPriceSrc" hidden title="This price came from Google’s copy of the page, which can be out of date. Open the listing to check it.">via Google, check</span></div>
         </div>
         <button type="button" class="lookup-retry" id="lookupRetry" hidden></button>
@@ -2032,6 +2057,15 @@
             <div class="label">Source</div>
             <div class="val"><input type="text" id="pmMarketSource" class="pm-market-src" placeholder="e.g. Vestiaire" autocomplete="off"></div>
           </div>
+        </div>
+        <div class="pm-ebay" id="pmEbay" hidden>
+          <div class="pm-ebay-head">eBay asking prices<span class="pm-ebay-sub">eBay UK, Buy It Now, sellers in the UK. What sellers ask, not what sold.</span></div>
+          <div class="pm-ebay-sum" id="pmEbaySum" hidden>
+            <span class="pm-ebay-median" id="pmEbayMedian"></span>
+            <button type="button" class="pm-market-suggest" id="pmEbayUse">Use median</button>
+          </div>
+          <p class="pm-market-msg" id="pmEbayMsg"></p>
+          <div class="pm-ebay-list" id="pmEbayList"></div>
         </div>
         <p class="pm-market-msg" id="pmMarketMsg"></p>
         <div class="pm-market-list" id="pmMarketList"></div>
@@ -2812,7 +2846,7 @@
   el('copySearchLog').addEventListener('click', async () => {
     const note = el('copySearchLogNote');
     // The last photo search (lensLog) goes first, then the searches for the last product checked.
-    const log = lensLog.concat(serperLog);
+    const log = lensLog.concat(serperLog, ebayLog);
     if (!log.length) { note.textContent = 'nothing searched yet, check a product first'; return; }
     const text = JSON.stringify(log, null, 1);
     try { await navigator.clipboard.writeText(text); note.textContent = 'copied (' + log.length + ' searches), paste it to Claude'; }
@@ -3079,8 +3113,15 @@
                 const offers = item && item.offers;
                 if (!offers) continue;
                 const offer = Array.isArray(offers) ? offers[0] : offers;
-                if (offer && offer.price != null) {
-                  structured = { price: String(offer.price), currency: offer.priceCurrency || null };
+                // An AggregateOffer has lowPrice instead of price; some sites nest it in
+                // priceSpecification.
+                const spec = offer && offer.priceSpecification;
+                const price = offer ? (offer.price != null ? offer.price : (offer.lowPrice != null ? offer.lowPrice : (spec && spec.price))) : null;
+                if (price != null) {
+                  const brand = item.brand && typeof item.brand === 'object' ? item.brand.name : item.brand;
+                  structured = { price: String(price), currency: offer.priceCurrency || (spec && spec.priceCurrency) || null,
+                    name: item.name ? String(item.name) : null, brand: brand ? String(brand) : null,
+                    sku: item.sku || item.mpn || item.productID || null };
                   break outer;
                 }
               }
@@ -3089,8 +3130,33 @@
         }
       } catch (e) {}
 
+      // Other places sites put the price for search engines: Open Graph product meta tags and
+      // schema.org microdata (itemprop="price"). Only used when there's no JSON-LD price.
+      let metaPrice = null, metaCurrency = null, itemPrice = null, itemCurrency = null, siteName = null;
+      try {
+        const m = document.querySelector('meta[property="product:price:amount"], meta[property="og:price:amount"]');
+        if (m && m.content) metaPrice = m.content;
+        const mc = document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"]');
+        if (mc && mc.content) metaCurrency = mc.content;
+        const ip = document.querySelector('[itemprop="price"]');
+        if (ip) itemPrice = ip.getAttribute('content') || ip.textContent || null;
+        const ic = document.querySelector('[itemprop="priceCurrency"]');
+        if (ic) itemCurrency = ic.getAttribute('content') || ic.textContent || null;
+        const sn = document.querySelector('meta[property="og:site_name"]');
+        if (sn && sn.content) siteName = sn.content;
+      } catch (e) {}
+      let canonical = null, ogType = null;
+      try {
+        const c = document.querySelector('link[rel="canonical"]');
+        if (c && c.href) canonical = c.href;
+        const t = document.querySelector('meta[property="og:type"]');
+        if (t && t.content) ogType = t.content;
+      } catch (e) {}
+
       const bodyText = document.body.innerText || '';
-      const blocked = bodyText.length < 500 && /access denied|are you a human|verify you|captcha|request blocked|robot check/i.test(bodyText);
+      // Bot walls (Cloudflare's "Just a moment...", Akamai's "Access Denied", PerimeterX's
+      // "Pardon Our Interruption") are short pages with one of these phrases.
+      const blocked = bodyText.length < 800 && /access denied|are you a human|verify you|captcha|request blocked|robot check|just a moment|attention required|pardon our interruption|enable javascript and cookies|checking your browser/i.test(bodyText + ' ' + (document.title || ''));
       // French formatting uses a space as the thousands separator (e.g. "1 090,00 €"),
       // so the digit run has to allow embedded spaces, not just commas/dots.
       const gbpMatch = bodyText.match(/£\s?\d(?:[\d,.\s]*\d)?/);
@@ -3098,11 +3164,22 @@
 
       return {
         url: request.url,
+        finalUrl: location.href,
+        canonical,
+        ogType,
         title,
         ogImage,
         blocked,
+        siteName,
         structuredPrice: structured ? structured.price : null,
         structuredCurrency: structured ? structured.currency : null,
+        ldName: structured ? structured.name : null,
+        ldBrand: structured ? structured.brand : null,
+        ldSku: structured && structured.sku ? String(structured.sku) : null,
+        metaPrice: metaPrice ? String(metaPrice).trim() : null,
+        metaCurrency: metaCurrency ? String(metaCurrency).trim() : null,
+        itemPrice: itemPrice ? String(itemPrice).trim() : null,
+        itemCurrency: itemCurrency ? String(itemCurrency).trim() : null,
         gbpPrice: gbpMatch ? gbpMatch[0] : null,
         eurPrice: eurMatch ? eurMatch[0] : null
       };
@@ -3136,7 +3213,8 @@
   // unavailable on the account), it's tried once more without one, as it always ran before.
   // The run itself can take up to the 60s actor limit, so the request gets 100s; it's retried
   // only when the connection drops, since a retry after a timeout would just double the wait.
-  async function runApifyScrape(url, token, country) {
+  // opts.oneTryIfBlocked (generic brands): a bot-check page isn't run a second time.
+  async function runApifyScrape(url, token, country, opts) {
     const endpoint = `https://api.apify.com/v2/acts/apify~web-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(token)}&timeout=90`;
     // 90s run cap, not 60 (live 2026-11-29): Moncler's and Goyard's pages plus the actor's own
     // start-up went past 60s and the run ended TIMED-OUT with nothing, while the same Moncler
@@ -3178,11 +3256,11 @@
     // and a second run usually gets it). A run that failed on Apify's side (an error answer)
     // counts too. Not re-run: our own timeout, a dropped connection, or a run Apify ended as
     // TIMED-OUT, since each of those would most likely just double the wait.
-    const hasPrice = r => !!r && !r['#error'] && (r.structuredPrice != null || r.gbpPrice || r.eurPrice);
+    const hasPrice = r => !!r && !r['#error'] && (r.structuredPrice != null || r.metaPrice || r.itemPrice || r.gbpPrice || r.eurPrice);
     const noRetry = e => !!e && (e.kind === 'timeout' || e.kind === 'network' || /TIMED-OUT/.test(e.message || ''));
     // A page that answered 403 ("Request blocked") will block the next run too (live: Gucci,
     // 4 of 4 runs on 2026-11-29), so that isn't re-run either.
-    const blocked = r => !!r && !!r['#error'] && /403|request blocked/i.test(JSON.stringify(r['#debug'] || ''));
+    const blocked = r => !!r && ((!!r['#error'] && /403|request blocked/i.test(JSON.stringify(r['#debug'] || ''))) || (!!(opts && opts.oneTryIfBlocked) && !!r.blocked));
     let first = null, firstErr = null;
     try { first = await once(null); } catch (e) { if (noRetry(e)) throw e; firstErr = e; }
     if (hasPrice(first) || blocked(first)) return first;
@@ -3195,13 +3273,25 @@
 
   // Prefer the page's own schema.org price (JSON-LD) over regex-matched visible text —
   // it's tied to the actual product, not whatever price string appears first on the page.
+  // Then the product meta tag and microdata price (same currency rule), then the page's text.
   function extractPrice(result, currencyCode, symbolField) {
     if (!result) return null;
-    if (result.structuredPrice != null && (!result.structuredCurrency || result.structuredCurrency === currencyCode)) {
-      const n = parseMoney(result.structuredPrice);
-      if (n != null) return n;
+    const tagged = [[result.structuredPrice, result.structuredCurrency], [result.metaPrice, result.metaCurrency], [result.itemPrice, result.itemCurrency]];
+    for (const [price, cur] of tagged) {
+      if (price == null || (cur && String(cur).toUpperCase() !== currencyCode)) continue;
+      const n = parseTaggedPrice(price);
+      if (n != null && n > 0) return n;
     }
     return parseMoney(result[symbolField]);
+  }
+  // A price a page tags for machines (JSON-LD, meta, microdata) is a plain number with a dot for
+  // decimals: "14700.0" is 14,700. parseMoney reads a dot followed by anything but exactly two
+  // digits as a thousands separator, so it made that 147,000 (seen on Van Cleef & Arpels' page,
+  // 2026-12-04). Three decimals ("1.250") still goes to parseMoney, as some sites write 1,250 so.
+  function parseTaggedPrice(v) {
+    const t = String(v).trim();
+    if (/^\d+(\.\d{1,2})?$/.test(t) || /^\d+\.\d{4,}$/.test(t)) return parseFloat(t);
+    return parseMoney(t);
   }
 
   async function extractInfo(ukUrl, frUrl, token) {
@@ -5359,6 +5449,10 @@
     setPmMarketMsg('');
     el('pmMarketList').innerHTML = '';
     el('pmMarketSuggest').disabled = false;
+    el('pmEbay').hidden = true;
+    el('pmEbayList').innerHTML = '';
+    setEbayMsg('');
+    pmEbayState = null;
     renderStatusPill(el('pmStatusBtn'), entry.status || 'stock');
     el('pmTripRow').style.display = entry.trip_label ? 'block' : 'none';
     el('pmTripLabel').textContent = entry.trip_label || '';
@@ -5429,32 +5523,41 @@
   function todayShort() {
     return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
   }
+  // Suggest runs the Google Shopping list and the eBay search side by side (different services;
+  // the one-at-a-time rule is about Serper calls, and only one of these is Serper).
   el('pmMarketSuggest').addEventListener('click', async () => {
     const entry = productModalEntry;
     if (!entry) return;
-    const token = serperTokenInput.value.trim();
-    if (!token) { setPmMarketMsg('Suggest needs your Serper key. Add it in Settings.', true); return; }
     const name = el('pmName').value.trim() || entry.product_name;
     if (!name) { setPmMarketMsg('Give the product a name first, it’s what gets searched.', true); return; }
     const run = ++pmMarketRun;
     const brand = entry.brand && entry.brand !== 'Manual entry' ? entry.brand : '';
-    const q = (brand && !normalizeBrandName(name).includes(normalizeBrandName(brand)) ? brand + ' ' : '') + name;
     el('pmMarketSuggest').disabled = true;
     el('pmMarketList').innerHTML = '';
+    ebayLog.length = 0;
+    const token = serperTokenInput.value.trim();
+    await Promise.all([
+      token ? pmShoppingSuggest(entry, brand, name, token, run)
+        : Promise.resolve(setPmMarketMsg('Google Shopping resale listings need your Serper key (Settings).')),
+      pmEbaySuggest(entry, brand, name, run)
+    ]);
+    if (run === pmMarketRun && productModalEntry === entry) el('pmMarketSuggest').disabled = false;
+  });
+  async function pmShoppingSuggest(entry, brand, name, token, run) {
+    const q = (brand && !normalizeBrandName(name).includes(normalizeBrandName(brand)) ? brand + ' ' : '') + name;
     setPmMarketMsg('Searching Google Shopping…');
     let items = null;
     try { items = await serperShoppingList(q, token); }
     catch (e) { console.error('market suggest', e); }
     if (run !== pmMarketRun || productModalEntry !== entry) return;
-    el('pmMarketSuggest').disabled = false;
     if (items == null) { setPmMarketMsg('Couldn’t reach Google. Tap Suggest to try again.', true); return; }
     const wanted = normalizeBrandName(brand);
     const resale = items.filter(it => {
       const src = normalizeBrandName(it.source);
       return !(wanted && src && (src === wanted || src.includes(wanted) || wanted.includes(src)));
     });
-    if (!resale.length) { setPmMarketMsg('No resale listings found for “' + q + '”. Enter a price by hand if you have one.'); return; }
-    setPmMarketMsg('Tap a £ listing to use its price. Check its condition first, resale prices vary.');
+    if (!resale.length) { setPmMarketMsg('No resale listings on Google Shopping for “' + q + '”. Enter a price by hand if you have one.'); return; }
+    setPmMarketMsg('Google Shopping: tap a £ listing to use its price. Check its condition first, resale prices vary.');
     const list = el('pmMarketList');
     resale.slice(0, 8).forEach(it => {
       const gbp = shoppingGbp(it.price);
@@ -5493,6 +5596,247 @@
       }
       list.appendChild(row);
     });
+  }
+
+  // ---- eBay asking prices (in Suggest) ----
+  // One eBay UK search per tap through the `ebay-search` Supabase function (it holds the eBay
+  // keys; they never reach the page). Listings are cleaned here: Buy It Now in GBP only, no
+  // seller with 0 or no feedback, no junk titles (dust bag, box only, replica...), and only
+  // titles that share at least half the product name's words (or have its code). The 6 closest
+  // are shown, each can be unticked, and the median of the ticked ones' item prices (postage left
+  // out) is the suggestion. Nothing is filled in until "Use median" is tapped. Asking prices, not
+  // sold ones: eBay's sold data (Marketplace Insights) is a restricted API and isn't used.
+  const EBAY_FN = 'ebay-search';
+  const EBAY_CACHE_KEY = 'kickbros_ebay_cache';
+  const EBAY_CACHE_MS = 24 * 3600 * 1000;
+  const EBAY_SHOW = 6, EBAY_MIN = 3;
+  // What the last Suggest sent to eBay and got back, for "Copy what Google returned".
+  const ebayLog = [];
+  const EBAY_JUNK = ['dust bag', 'box only', 'receipt', 'strap only', 'charm', 'inspired', 'style', 'replica', 'dupe', 'for parts', 'empty', 'packaging'];
+  // Words that say what kind of thing it is rather than which one. Left out of the eBay search
+  // (eBay needs every word in a title, and "Hermes Birkin 30 Togo" has no "bag") and out of the
+  // title comparison.
+  const EBAY_TYPE_WORDS = new Set('bag bags handbag handbags purse shoe shoes sneaker sneakers trainer trainers'.split(' '));
+  // The catalog name can come from a French page.
+  const EBAY_FR_EN = { sac: 'bag', sacs: 'bags', chaussures: 'shoes', baskets: 'trainers', ceinture: 'belt', portefeuille: 'wallet',
+    foulard: 'scarf', escarpins: 'pumps', bottes: 'boots', bottines: 'boots', montre: 'watch', bague: 'ring', collier: 'necklace',
+    pochette: 'pouch', cabas: 'tote', lunettes: 'sunglasses', ballerines: 'ballet', mocassins: 'loafers', saint: 'st',
+    petit: 'small', petite: 'small', moyen: 'medium', moyenne: 'medium', grand: 'large', grande: 'large', cuir: 'leather',
+    noir: 'black', noire: 'black', blanc: 'white', blanche: 'white', veau: 'calfskin', toile: 'canvas', daim: 'suede' };
+  const EBAY_JEWELLERY_RE = /cartier|van cleef|rolex|bulgari|bvlgari|tiffany|chopard|boucheron|chaumet|messika|piaget|omega|patek|audemars|jaeger|iwc|breitling|hublot|tag heuer|pomellato|graff|de beers|dinh van|repossi|qeelin/i;
+  let pmEbayState = null;   // { entry, median } for "Use median"
+  function setEbayMsg(text, isErr) {
+    el('pmEbayMsg').textContent = text || '';
+    el('pmEbayMsg').classList.toggle('err', !!isErr);
+  }
+  function ebayWords(s) {
+    return normalizeBrandName(s).replace(/[’']/g, ' ').split(/[^a-z0-9]+/).filter(Boolean).map(w => EBAY_FR_EN[w] || w);
+  }
+  function ebayTokens(s, brand) {
+    const b = new Set(ebayWords(brand));
+    return new Set(ebayWords(s).filter(w => !b.has(w) && !SHOP_FILLER.has(w) && !EBAY_TYPE_WORDS.has(w)));
+  }
+  function ebayQuery(brand, name) {
+    const brandFlat = ebayWords(brand).filter(w => w !== 'st').join(' ');
+    const n = brand ? (cleanTitle(name, brand) || name) : name;
+    // "saint"/"st" are left out: Goyard's bag is listed as both "St Louis" and "Saint Louis".
+    const words = [...ebayTokens(n, brand)].filter(w => w !== 'st' && w !== 'ste').slice(0, 6);
+    return (brandFlat + ' ' + words.join(' ')).trim();
+  }
+  function ebayJunk(title, nameNorm) {
+    // A junk word that's in the product's own name isn't junk for it (a "bag charm" is a charm).
+    return EBAY_JUNK.some(w => !nameNorm.includes(w) &&
+      new RegExp('\\b' + w.replace(' ', '\\s*') + 's?\\b', 'i').test(title));
+  }
+  function ebaySizes(tokens) { return [...tokens].filter(t => MATCH_SIZES.has(t)).sort().join(' '); }
+  function ebayMedian(prices) {
+    const s = prices.slice().sort((a, b) => a - b), m = s.length >> 1;
+    return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
+  }
+  function gbpWhole(n) { return '£' + Math.round(n).toLocaleString('en-GB'); }
+  // Filters, then keeps the closest titles: the product code in the title beats any word match;
+  // otherwise at least half the name's words, the same size words and the same model numbers.
+  function ebayPick(items, brand, name, code) {
+    const nameNorm = normalizeBrandName(name);
+    const want = ebayTokens(name, brand);
+    const flat = s => normalizeBrandName(s).replace(/[^a-z0-9]/g, '');
+    const codeFlat = code && flat(code).length >= 5 ? flat(code) : null;
+    const wantSizes = ebaySizes(want), wantNums = [...want].filter(t => /\d/.test(t));
+    const dropped = { notGbpOrNoPrice: 0, sellerNoFeedback: 0, junkTitle: 0, otherItem: 0 };
+    const kept = [];
+    (items || []).forEach((it, i) => {
+      if (!it || it.price == null || !(it.price > 0) || it.currency !== 'GBP' || (it.country && it.country !== 'GB')) { dropped.notGbpOrNoPrice++; return; }
+      if (!(it.feedback > 0)) { dropped.sellerNoFeedback++; return; }
+      if (ebayJunk(it.title || '', nameNorm)) { dropped.junkTitle++; return; }
+      let score = 0;
+      if (codeFlat && flat(it.title).includes(codeFlat)) score = 2;
+      else if (want.size) {
+        const got = ebayTokens(it.title || '', brand);
+        // A different size or model number is a different price: "St Louis GM" for a PM, "Birkin
+        // 35" for a 30. Size words must be the same, and every word with a digit in it must be there.
+        if (ebaySizes(got) !== wantSizes || wantNums.some(t => !got.has(t))) { dropped.otherItem++; return; }
+        let shared = 0;
+        want.forEach(t => { if (got.has(t)) shared++; });
+        score = shared / want.size;
+      }
+      if (score < 0.5) { dropped.otherItem++; return; }
+      kept.push({ it, score, i });
+    });
+    kept.sort((a, b) => b.score - a.score || a.i - b.i);
+    return { kept: kept.map(k => k.it), dropped };
+  }
+  function ebayCacheAll() {
+    try { return JSON.parse(localStorage.getItem(EBAY_CACHE_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function ebayCacheGet(id, q) {
+    const c = ebayCacheAll()[id];
+    return c && c.q === q && Date.now() - c.at < EBAY_CACHE_MS ? c : null;
+  }
+  function ebayCachePut(id, q, kept) {
+    const all = ebayCacheAll(), now = Date.now();
+    Object.keys(all).forEach(k => { if (!all[k] || now - all[k].at >= EBAY_CACHE_MS) delete all[k]; });
+    all[id] = { q, at: now, kept: kept.slice(0, 12) };
+    try { localStorage.setItem(EBAY_CACHE_KEY, JSON.stringify(all)); } catch (e) { /* storage full: just not cached */ }
+  }
+  function ebayErr(message) { const e = new Error(message); e.userMessage = message; return e; }
+  async function ebaySearch(q, category) {
+    const t = relayTarget();
+    if (!t) throw ebayErr('eBay prices need your Supabase details in Settings.');
+    const url = t.base + EBAY_FN;
+    let res;
+    try {
+      res = await netFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: t.anon, Authorization: 'Bearer ' + t.anon },
+        body: JSON.stringify({ q, category })
+      }, { timeoutMs: 30000, retries: 0 });
+    } catch (e) {
+      // A missing function makes Supabase's CORS preflight refuse the POST, so the browser only
+      // sees a failed fetch; a plain GET says which (same as the Serper relay, lensRelayProbe).
+      ebayLog.push({ kind: 'ebay', q, category, failed: netErrorText(e) });
+      if (e.kind !== 'timeout') {
+        const st = await lensRelayProbe(url);
+        if (st === 404) throw ebayErr('eBay search isn’t set up yet: add the ebay-search function in Supabase.');
+        if (st === 401) throw ebayErr('Supabase refused eBay search (401): turn off “Verify JWT” for ebay-search.');
+      }
+      throw ebayErr('eBay didn’t respond, try again.');
+    }
+    const data = await res.json().catch(() => null);
+    ebayLog.push({ kind: 'ebay', q, category, status: res.status, code: (data && data.code) || null, said: (data && data.message) || null,
+      total: data ? data.total : null, returned: data ? data.returned : null, items: data && data.items ? data.items : null });
+    if (res.status === 404) throw ebayErr('eBay search isn’t set up yet: add the ebay-search function in Supabase.');
+    if (res.status === 401) throw ebayErr('Supabase refused eBay search (401): turn off “Verify JWT” for ebay-search.');
+    if (data && data.code === 'no_keys') throw ebayErr('eBay keys not set up in Supabase.');
+    if (data && data.code === 'bad_keys') throw ebayErr('eBay refused the keys in Supabase: check EBAY_CLIENT_ID and EBAY_CLIENT_SECRET.');
+    if (!res.ok || !data || !Array.isArray(data.items)) throw ebayErr('eBay didn’t respond, try again.');
+    return data;
+  }
+  async function pmEbaySuggest(entry, brand, name, run) {
+    const box = el('pmEbay');
+    box.hidden = false;
+    el('pmEbaySum').hidden = true;
+    el('pmEbayList').innerHTML = '';
+    pmEbayState = null;
+    const q = ebayQuery(brand, name);
+    const code = productCode(entry.url_uk || entry.url_fr || '');
+    let cached = ebayCacheGet(entry.id, q), kept;
+    if (cached) {
+      kept = cached.kept;
+      ebayLog.push({ kind: 'ebay (reused, under 24h old)', q, at: new Date(cached.at).toISOString(), kept });
+    } else {
+      setEbayMsg('Searching eBay UK…');
+      const category = EBAY_JEWELLERY_RE.test(brand + ' ' + name) ? 'jewellery' : 'fashion';
+      let data;
+      try { data = await ebaySearch(q, category); }
+      catch (e) {
+        console.error('ebay suggest', e);
+        if (run !== pmMarketRun || productModalEntry !== entry) return;
+        setEbayMsg(e.userMessage || 'eBay didn’t respond, try again.', true);
+        return;
+      }
+      if (run !== pmMarketRun || productModalEntry !== entry) return;
+      const picked = ebayPick(data.items, brand, name, code);
+      ebayLog.push({ kind: 'ebay (after filters)', dropped: picked.dropped, kept: picked.kept.length });
+      kept = picked.kept;
+      ebayCachePut(entry.id, q, kept);
+    }
+    if (run !== pmMarketRun || productModalEntry !== entry) return;
+    const shown = kept.slice(0, EBAY_SHOW);
+    if (shown.length < EBAY_MIN) {
+      setEbayMsg('Not enough eBay listings to be useful (' + (shown.length ? 'only ' + shown.length : 'none') + ' for “' + q + '”).');
+      return;
+    }
+    const ticked = shown.map(() => true);
+    const update = () => {
+      const prices = shown.filter((_, i) => ticked[i]).map(it => it.price);
+      el('pmEbaySum').hidden = false;
+      if (prices.length < EBAY_MIN) {
+        pmEbayState = null;
+        el('pmEbayMedian').textContent = 'eBay median: —';
+        el('pmEbayUse').disabled = true;
+        setEbayMsg('Tick at least ' + EBAY_MIN + ' listings for a median.');
+        return;
+      }
+      const median = ebayMedian(prices);
+      pmEbayState = { entry, median };
+      el('pmEbayMedian').textContent = 'eBay median: ' + gbpWhole(median);
+      el('pmEbayUse').disabled = false;
+      setEbayMsg(cached ? 'From the eBay search ' + timeAgo(cached.at) + '. Untick any that aren’t the same item.' : 'Untick any that aren’t the same item.');
+    };
+    const list = el('pmEbayList');
+    shown.forEach((it, i) => {
+      const row = document.createElement('div');
+      row.className = 'pm-eb-row';
+      const pick = document.createElement('label');
+      pick.className = 'pm-eb-pick';
+      const box2 = document.createElement('input');
+      box2.type = 'checkbox';
+      box2.checked = true;
+      box2.setAttribute('aria-label', 'Count this listing');
+      box2.addEventListener('change', () => { ticked[i] = box2.checked; row.classList.toggle('off', !box2.checked); update(); });
+      pick.appendChild(box2);
+      const img = document.createElement('img');
+      img.className = 'pm-eb-img';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = it.image || PLACEHOLDER_IMG;
+      img.onerror = () => { img.src = PLACEHOLDER_IMG; };
+      pick.appendChild(img);
+      const text = document.createElement('span');
+      text.className = 'pm-eb-text';
+      const title = document.createElement('span');
+      title.className = 'pm-eb-title';
+      title.textContent = it.title || '';
+      const meta = document.createElement('span');
+      meta.className = 'pm-eb-meta';
+      const b = document.createElement('b');
+      b.textContent = gbpWhole(it.price);
+      meta.appendChild(b);
+      meta.appendChild(document.createTextNode(it.condition ? ' · ' + it.condition : ''));
+      text.appendChild(title);
+      text.appendChild(meta);
+      pick.appendChild(text);
+      row.appendChild(pick);
+      if (it.url) {
+        const open = document.createElement('a');
+        open.className = 'pm-mk-open';
+        open.href = it.url;
+        open.target = '_blank';
+        open.rel = 'noopener noreferrer';
+        open.textContent = 'eBay ↗';
+        row.appendChild(open);
+      }
+      list.appendChild(row);
+    });
+    update();
+  }
+  el('pmEbayUse').addEventListener('click', () => {
+    const st = pmEbayState;
+    if (!st || productModalEntry !== st.entry) return;
+    el('pmMarketPrice').value = st.median;
+    el('pmMarketSource').value = 'eBay median, ' + todayShort();
+    setEbayMsg('Filled in with the eBay median. Change it if you need to.');
+    scheduleMarketSave();
   });
 
   function closeProductDetail() {
@@ -7049,6 +7393,13 @@
     const note = el(fieldId + 'Src');
     if (note) note.hidden = !on;
   }
+  // "(Printemps)" after "FR price": a generic brand's price taken from a department store.
+  function setPriceStore(fieldId, store) {
+    const tag = el(fieldId + 'Store');
+    if (!tag) return;
+    tag.textContent = store ? '(' + store + ')' : '';
+    tag.hidden = !store;
+  }
 
   // A check on a device with no Supabase details still looks prices up: it gets a "local-" id,
   // which every catalog write skips, instead of stopping before any search (which left every
@@ -7094,6 +7445,10 @@
     setPriceLoading('ukPrice', false);
     setPriceFromGoogle('frPrice', false);
     setPriceFromGoogle('ukPrice', false);
+    setPriceStore('frPrice', null);
+    setPriceStore('ukPrice', null);
+    el('foundFrom').hidden = !current.foundFrom;
+    el('foundFrom').textContent = current.foundFrom ? 'Found from ' + current.foundFrom + ' link' : '';
     hideLookupRetry();
     el('keyWarn').hidden = true;
     el('brandName').textContent = brandLabel || 'Unrecognised brand';
@@ -8135,9 +8490,14 @@
   // Some brands' sites block automated scraping outright (bot protection) — for those,
   // skip the doomed scrape attempt entirely and go straight to a guided manual-entry view.
   // `scraped`: a brand that's normally scraped, here only because this device has no Apify key.
-  async function showManualMode(ukUrl, frUrl, brandLabel, brandKey, guessedName, scraped) {
+  // `opts` (generic brands only, see runGenericCheck): prefill { ukPrice, frPrice, image } from
+  // its own scrape, lookups: false (it runs its own), scrapedLook (a price was scraped, so no
+  // "type it in" look). Returns the row id.
+  async function showManualMode(ukUrl, frUrl, brandLabel, brandKey, guessedName, scraped, opts) {
+    opts = opts || {};
+    const prefill = opts.prefill || {};
     resetCardMode();
-    card.classList.add('manual-mode');
+    if (!opts.scrapedLook) card.classList.add('manual-mode');
     current.catalogId = null;
     current.brandKey = brandKey;
     // A brand can supply its own sku extractor (see Chanel) when the generic "last path
@@ -8151,9 +8511,11 @@
     const existing = await findExistingBySku(brandLabel, current.sku);
     const cached = getSkuEntry(brandKey, current.sku);
     const initialName = (existing && existing.product_name) || (cached && cached.productName) || guessedName || null;
-    const initialUkPrice = existing ? existing.uk_retail : (cached ? cached.ukPrice : null);
-    const initialFrPrice = existing ? existing.eu_retail : (cached ? cached.frPrice : null);
-    const initialImage = existing ? (existing.image_url || null) : null;
+    // A fresh scraped price (generic brands) beats the one on record, like runCheck.
+    const initialUkPrice = prefill.ukPrice != null ? prefill.ukPrice : (existing ? existing.uk_retail : (cached ? cached.ukPrice : null));
+    const initialFrPrice = prefill.frPrice != null ? prefill.frPrice : (existing ? existing.eu_retail : (cached ? cached.frPrice : null));
+    const keptPhoto = existing && isOwnPhoto(existing.image_url) ? existing.image_url : null;
+    const initialImage = keptPhoto || prefill.image || (existing ? (existing.image_url || null) : null);
     // ukUrl/frUrl can arrive blank when the caller couldn't resolve the other locale's link
     // this time round (see startCheckFromUrl) — if this exact item already has that side on
     // file from a previous check, use the one we already know rather than showing a "needs
@@ -8200,11 +8562,11 @@
       el('quantityInput').value = existing.quantity != null ? existing.quantity : 1;
       await updateCatalogEntry(id, { url_uk: ukUrl, url_fr: frUrl });
     } else {
-      const row = await addCatalogEntry({
+      const row = await addCatalogEntry(Object.assign({
         brand: brandLabel, product_name: initialName, sku: current.sku,
         url_uk: ukUrl, url_fr: frUrl,
         eu_retail: initialFrPrice, uk_retail: initialUkPrice
-      });
+      }, initialImage ? { image_url: initialImage } : {}));
       if (row) id = row.id;
       else {
         // Not saved, but the prices are still looked up and shown: a blank card helps nobody.
@@ -8224,9 +8586,10 @@
     // was: an item whose first check found the UK price but not the FR one then never had its
     // FR price searched for again, however many times it was re-checked. trySerperFill itself
     // skips whichever side already has a price.
-    if (initialUkPrice == null || initialFrPrice == null) {
+    if (opts.lookups !== false && (initialUkPrice == null || initialFrPrice == null)) {
       trySerperFill(id, ukUrl, frUrl, brandLabel);
     }
+    return id;
   }
 
   // The price and image look-ups after a scrape both search Google through Serper, and Serper
@@ -8317,16 +8680,20 @@
 
   // Shared by the main dock's checkBtn and the trip-detail "paste a link" dock — both just feed
   // a raw URL string in and let brand detection/scraping take it from there.
-  async function startCheckFromUrl(raw) {
+  // ctx (from a retailer link, runRetailerCheck): { foundFrom: 'Net-a-Porter', keepLog: true }.
+  async function startCheckFromUrl(raw, ctx) {
     if (!raw) return;
-    serperLog.length = 0;
+    if (!(ctx && ctx.keepLog)) serperLog.length = 0;
+    current.foundFrom = (ctx && ctx.foundFrom) || null;
     let url;
     try { url = new URL(raw); } catch(e) { setStatus('Not a valid URL.', true); return; }
     const brandKey = Object.keys(BRANDS).find(k => BRANDS[k].test(url.hostname));
     if (!brandKey) {
-      setStatus('Brand not recognised yet — paste the matching UK and FR links below.', true);
-      manualPanel.classList.add('open');
-      return;
+      // Any other brand works too (see "Generic brands" in CLAUDE.md): a retailer's page is
+      // traced back to the brand's own pages, anything else is checked as a brand site.
+      const retailer = !(ctx && ctx.foundFrom) && retailerFor(url.hostname);
+      if (retailer) return runRetailerCheck(raw, retailer);
+      return runGenericCheck(raw);
     }
     const brand = BRANDS[brandKey];
     const { uk, fr } = brand.build(raw);
@@ -8381,6 +8748,648 @@
     else runCheck(uk, fr, brand.name, brandKey);
   }
 
+  // ---- any other brand (not in BRANDS): see "Generic brands" in CLAUDE.md ----
+  // A link from a brand that isn't in BRANDS is checked like the known ones: the brand's name
+  // from its domain, which country the link is, the other country's page (a locale swap checked
+  // by a scrape, else a code search on Google), the prices (Apify, then the usual Google steps,
+  // then department stores), and the normal card and catalog row. Nothing here ever changes
+  // BRANDS: a domain only reaches this code when no BRANDS entry matches it.
+
+  // Registrable domain ("uk.burberry.com" → "burberry.com", "www.tiffany.co.uk" → "tiffany.co.uk")
+  // and its first label ("tiffany"), which is the same for tiffany.co.uk and tiffany.fr.
+  function regDomain(host) {
+    const parts = String(host || '').toLowerCase().replace(/^www\d?\./, '').split('.').filter(Boolean);
+    const n = parts.length > 2 && /^(co|com|org|net|ac|gov)$/.test(parts[parts.length - 2]) && parts[parts.length - 1].length === 2 ? 3 : 2;
+    return parts.slice(-n).join('.');
+  }
+  function regLabel(host) { return regDomain(host).split('.')[0]; }
+
+  // Brand names whose domain doesn't spell them (ysl.com is Saint Laurent) or spells them without
+  // spaces or accents. Also where a retailer link's brand is looked up to find the brand's site.
+  const GENERIC_BRANDS = [
+    ['ysl.com', 'Saint Laurent'], ['vancleefarpels.com', 'Van Cleef & Arpels'], ['celine.com', 'Celine'],
+    ['bottegaveneta.com', 'Bottega Veneta'], ['fendi.com', 'Fendi'], ['valentino.com', 'Valentino'],
+    ['miumiu.com', 'Miu Miu'], ['loewe.com', 'Loewe'], ['givenchy.com', 'Givenchy'], ['balmain.com', 'Balmain'],
+    ['maison-alaia.com', 'Alaïa'], ['cartier.com', 'Cartier'], ['rolex.com', 'Rolex'], ['versace.com', 'Versace'],
+    ['dolcegabbana.com', 'Dolce & Gabbana'], ['tiffany.co.uk', 'Tiffany & Co.'], ['bulgari.com', 'Bulgari'],
+    ['jimmychoo.com', 'Jimmy Choo'], ['alexandermcqueen.com', 'Alexander McQueen'], ['chloe.com', 'Chloé'],
+    ['ferragamo.com', 'Ferragamo'], ['tods.com', 'Tod’s'], ['rogervivier.com', 'Roger Vivier'],
+    ['manoloblahnik.com', 'Manolo Blahnik'], ['off---white.com', 'Off-White'], ['jacquemus.com', 'Jacquemus'],
+    ['acnestudios.com', 'Acne Studios'], ['therow.com', 'The Row'], ['brunellocucinelli.com', 'Brunello Cucinelli'],
+    ['zegna.com', 'Zegna'], ['maxmara.com', 'Max Mara'], ['isabelmarant.com', 'Isabel Marant'], ['kenzo.com', 'Kenzo'],
+    ['marni.com', 'Marni'], ['mulberry.com', 'Mulberry'], ['smythson.com', 'Smythson'], ['delvaux.com', 'Delvaux'],
+    ['valextra.com', 'Valextra'], ['thombrowne.com', 'Thom Browne'], ['stoneisland.com', 'Stone Island'],
+    ['tomford.com', 'Tom Ford'], ['boucheron.com', 'Boucheron'], ['chaumet.com', 'Chaumet'], ['messika.com', 'Messika'],
+    ['dinhvan.com', 'Dinh Van'], ['chopard.com', 'Chopard'], ['piaget.com', 'Piaget'], ['omegawatches.com', 'Omega'],
+    ['tagheuer.com', 'TAG Heuer'], ['breitling.com', 'Breitling'], ['hublot.com', 'Hublot'], ['iwc.com', 'IWC'],
+    ['jaeger-lecoultre.com', 'Jaeger-LeCoultre'], ['patek.com', 'Patek Philippe'], ['audemarspiguet.com', 'Audemars Piguet'],
+    ['pomellato.com', 'Pomellato'], ['repossi.com', 'Repossi'], ['graff.com', 'Graff'], ['aquazzura.com', 'Aquazzura'],
+    ['gianvitorossi.com', 'Gianvito Rossi'], ['renecaovilla.com', 'René Caovilla'], ['lanvin.com', 'Lanvin'],
+    ['maisonmargiela.com', 'Maison Margiela'], ['goldengoose.com', 'Golden Goose'], ['stellamccartney.com', 'Stella McCartney'],
+    ['longchamp.com', 'Longchamp'], ['moynat.com', 'Moynat'], ['berluti.com', 'Berluti'], ['rickowens.eu', 'Rick Owens'],
+    ['palmangels.com', 'Palm Angels'], ['amiri.com', 'Amiri'], ['dsquared2.com', 'Dsquared2'], ['ralphlauren.co.uk', 'Ralph Lauren'],
+    ['canadagoose.com', 'Canada Goose'], ['qeelin.com', 'Qeelin'], ['polene-paris.com', 'Polène'], ['amina-muaddi.com', 'Amina Muaddi'],
+    ['wandler.com', 'Wandler'], ['khaite.com', 'Khaite'], ['toteme-studio.com', 'Toteme'], ['savette.com', 'Savette']
+  ];
+  // { name, known }: known = from the list above (or a saved brand profile), not just the domain.
+  function genericBrandName(host) {
+    const label = regLabel(host);
+    const hit = GENERIC_BRANDS.find(([d]) => d.split('.')[0] === label);
+    if (hit) return { name: hit[1], known: true };
+    const words = label.split('-').filter(Boolean);
+    return { name: words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') || host, known: false };
+  }
+  // og:site_name / JSON-LD brand, when it's this domain's brand ("BOTTEGA VENETA" for
+  // bottegaveneta.com). Anything else (a store's name, a tagline) is ignored.
+  function confirmBrandName(raw, host) {
+    if (!raw) return null;
+    const flat = normalizeBrandName(raw).replace(/[^a-z0-9]/g, '');
+    const label = regLabel(host).replace(/[^a-z0-9]/g, '');
+    if (!flat || flat.length > 40 || !(flat === label || flat.startsWith(label) || label.startsWith(flat))) return null;
+    const t = String(raw).trim().replace(/\s*\|.*$/, '').replace(/®|™/g, '').trim();
+    return t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : t;
+  }
+
+  // Which country a brand-site link is for: path segments (/gb/, /en-gb/, /uk/, /fr/, /fr-fr/,
+  // en_GB, fr_FR, /gb/en/), a uk./gb./fr. subdomain, a .co.uk/.fr domain, or a ?country= /
+  // ?locale= style parameter. Returns { locale: 'uk'|'fr', kind, ... } or null.
+  const LOCALE_LANGS = new Set(['en', 'fr', 'it', 'de', 'es', 'nl', 'pt', 'ja', 'zh', 'ko', 'ru', 'ar', 'sv', 'da', 'pl', 'eng', 'fra', 'ita', 'deu', 'esp']);
+  function countryOfToken(tok) {
+    const t = String(tok || '').toLowerCase();
+    const parts = t.split(/[-_]/);
+    let c = null;
+    if (parts.length === 1 && /^[a-z]{2,3}$/.test(t)) c = t;
+    else if (parts.length === 2 && parts.every(x => /^[a-z]{2,3}$/.test(x))) {
+      const [a, b] = parts;
+      // "gb-en", "fr-en": country first. "en-gb", "fr-fr", "en-fr", "fra-fr": country last.
+      c = LOCALE_LANGS.has(b) && b !== 'fr' && b !== 'fra' ? a : b;
+    }
+    if (c === 'gb' || c === 'uk' || c === 'gbr') return 'uk';
+    if (c === 'fr' || c === 'fra') return 'fr';
+    return null;
+  }
+  function detectLocaleGeneric(link) {
+    let u;
+    try { u = new URL(link); } catch (e) { return null; }
+    const segs = u.pathname.split('/').filter(Boolean);
+    for (let i = 0; i < Math.min(2, segs.length); i++) {
+      const locale = countryOfToken(segs[i]);
+      if (locale) {
+        // "/gb/en/", "/fr/fr/": the language segment after a country goes with it.
+        const span = /^[a-z]{2}$/i.test(segs[i]) && segs[i + 1] && LOCALE_LANGS.has(segs[i + 1].toLowerCase()) ? 2 : 1;
+        return { locale, kind: 'path', index: i, span, token: segs.slice(i, i + span).join('/') };
+      }
+      // "/en/" alone, "/eur/": not a country, look at the next segment.
+    }
+    const host = u.hostname.toLowerCase();
+    const sub = host.split('.')[0];
+    if (host.split('.').length > 2 && /^(uk|gb|fr)$/.test(sub)) return { locale: sub === 'fr' ? 'fr' : 'uk', kind: 'subdomain', token: sub };
+    if (/\.co\.uk$/.test(host)) return { locale: 'uk', kind: 'tld', token: '.co.uk' };
+    if (/\.fr$/.test(host)) return { locale: 'fr', kind: 'tld', token: '.fr' };
+    for (const [k, v] of u.searchParams) {
+      if (!/^(country|countrycode|locale|loc|region|shipto|shippingcountry|site)$/i.test(k)) continue;
+      const locale = countryOfToken(v) || (/^en[-_]?gb$/i.test(v) ? 'uk' : null);
+      if (locale) return { locale, kind: 'query', param: k, token: v };
+    }
+    return null;
+  }
+  // Tracking tails (utm_, gclid...) off a link, everything else kept.
+  function cleanLink(link) {
+    try {
+      const u = new URL(link);
+      u.hash = '';
+      [...u.searchParams.keys()].forEach(k => { if (/^(utm_|gclid|gbraid|wbraid|fbclid|srsltid|msclkid|_gl$|mc_|cmp|cid$)/i.test(k)) u.searchParams.delete(k); });
+      return u.toString();
+    } catch (e) { return link; }
+  }
+  // The same page for the other country, by swapping the locale part and nothing else. Brands
+  // that translate their links won't have it; that's why it's only used once a scrape confirms it.
+  function swapToken(tok, target) {
+    const keepCase = (orig, val) => (orig === orig.toUpperCase() && /[a-z]/i.test(orig) ? val.toUpperCase() : val);
+    const parts = tok.split(/([-_])/);   // keeps the separator
+    if (parts.length === 1) {
+      const t = tok.toLowerCase();
+      if (LOCALE_LANGS.has(t) && countryOfToken(t) == null) return keepCase(tok, target === 'fr' ? (t.length === 3 ? 'fra' : 'fr') : (t.length === 3 ? 'eng' : 'en'));
+      if (target === 'fr') return keepCase(tok, t.length === 3 ? 'fra' : 'fr');
+      return keepCase(tok, t.length === 3 ? 'gbr' : (t === 'fr' ? 'gb' : t));
+    }
+    const a = parts[0], sep = parts[1], b = parts[2];
+    const countryFirst = LOCALE_LANGS.has(b.toLowerCase()) && !/^fra?$/i.test(b);
+    const country = target === 'fr' ? 'fr' : 'gb', lang = target === 'fr' ? 'fr' : 'en';
+    const c3 = s => (s.length === 3 ? (target === 'fr' ? 'fra' : 'eng') : null);
+    if (countryFirst) return keepCase(a, country) + sep + keepCase(b, c3(b) || lang);
+    return keepCase(a, c3(a) || lang) + sep + keepCase(b, country);
+  }
+  function swapLang(tok, target) {
+    const v = target === 'fr' ? (tok.length === 3 ? 'fra' : 'fr') : (tok.length === 3 ? 'eng' : 'en');
+    return tok === tok.toUpperCase() ? v.toUpperCase() : v;
+  }
+  function genericSwapCandidates(link, loc, target, profile) {
+    let u;
+    try { u = new URL(cleanLink(link)); } catch (e) { return []; }
+    const out = [];
+    const add = (url, token) => { if (url && url !== link && !out.some(c => c.url === url)) out.push({ url, token }); };
+    const saved = profile && profile.locale_kind === loc.kind ? profile[target + '_locale'] : null;
+    if (loc.kind === 'path') {
+      const segs = u.pathname.split('/');
+      const lead = segs[0] === '' ? 1 : 0;
+      const at = lead + loc.index;
+      const make = token => { const s2 = segs.slice(); s2.splice(at, loc.span, ...token.split('/')); const v = new URL(u.toString()); v.pathname = s2.join('/'); return v.toString(); };
+      if (saved) add(make(saved), saved);
+      // "/fr/fr/" → "/gb/en/": in a two-part token the second part is the language.
+      const guess = loc.token.split('/').map((t, i) => (i === 1 ? swapLang(t, target) : swapToken(t, target))).join('/');
+      add(make(guess), guess);
+      // "/fr/" pasted, UK wanted: some sites say "uk", not "gb".
+      if (target === 'uk' && /\bgb\b/i.test(guess)) { const alt = guess.replace(/gb/i, m => (m === 'GB' ? 'UK' : 'uk')); add(make(alt), alt); }
+    } else if (loc.kind === 'subdomain') {
+      const opts = saved ? [saved] : [];
+      (target === 'fr' ? ['fr'] : ['uk', 'gb']).forEach(t => { if (!opts.includes(t)) opts.push(t); });
+      opts.forEach(t => { const v = new URL(u.toString()); v.hostname = t + '.' + u.hostname.split('.').slice(1).join('.'); add(v.toString(), t); });
+    } else if (loc.kind === 'tld') {
+      const v = new URL(u.toString());
+      v.hostname = target === 'fr' ? u.hostname.replace(/\.co\.uk$/i, '.fr') : u.hostname.replace(/\.fr$/i, '.co.uk');
+      add(v.toString(), target === 'fr' ? '.fr' : '.co.uk');
+    } else if (loc.kind === 'query') {
+      const v = new URL(u.toString());
+      const t = saved || swapToken(loc.token, target);
+      v.searchParams.set(loc.param, t);
+      add(v.toString(), t);
+    }
+    return out;
+  }
+
+  // ---- brand profiles (Supabase `brand_profiles`, plus a copy in this browser) ----
+  // What the app has learnt about a generic brand: its name, the locale parts that worked for
+  // the UK and FR pages, and whether Apify gets blocked there. Never used for a BRANDS brand.
+  const BRAND_PROFILES_KEY = 'kickbros_brand_profiles';
+  const BRAND_BLOCK_RETRY_MS = 14 * 24 * 3600 * 1000;
+  function localBrandProfiles() {
+    try { return JSON.parse(localStorage.getItem(BRAND_PROFILES_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  async function loadBrandProfile(domain) {
+    const local = localBrandProfiles()[domain] || null;
+    if (!db) return local;
+    try {
+      const { data, error } = await db.from('brand_profiles').select('*').eq('domain', domain).maybeSingle();
+      if (error) { console.error('loadBrandProfile (is the brand_profiles table there? SQL in CLAUDE.md)', error); return local; }
+      return data || local;
+    } catch (e) { return local; }
+  }
+  async function saveBrandProfile(domain, patch) {
+    const all = localBrandProfiles();
+    const row = Object.assign({}, all[domain] || {}, patch, { domain, updated_at: new Date().toISOString() });
+    const clean = {};
+    ['domain', 'brand_name', 'locale_kind', 'uk_locale', 'fr_locale', 'blocked', 'blocked_reason', 'updated_at'].forEach(k => { if (row[k] !== undefined) clean[k] = row[k]; });
+    all[domain] = clean;
+    try { localStorage.setItem(BRAND_PROFILES_KEY, JSON.stringify(all)); } catch (e) { /* full */ }
+    serperLog.push({ kind: 'brand profile saved', profile: clean });
+    if (!db) return;
+    try {
+      const { error } = await db.from('brand_profiles').upsert(clean, { onConflict: 'domain' });
+      if (error) console.error('saveBrandProfile (is the brand_profiles table there? SQL in CLAUDE.md)', error);
+    } catch (e) { console.error('saveBrandProfile', e); }
+  }
+  function profileBlocked(profile) {
+    return !!(profile && profile.blocked && Date.now() - Date.parse(profile.updated_at || 0) < BRAND_BLOCK_RETRY_MS);
+  }
+
+  // A scrape result in the log, without the page's whole text.
+  function scrapeSummary(r) {
+    if (!r) return null;
+    const keep = ['#error', 'finalUrl', 'canonical', 'ogType', 'title', 'blocked', 'siteName', 'structuredPrice', 'structuredCurrency', 'ldBrand', 'ldSku', 'metaPrice', 'metaCurrency', 'itemPrice', 'itemCurrency', 'gbpPrice', 'eurPrice'];
+    const o = {};
+    keep.forEach(k => { if (r[k] != null) o[k] = typeof r[k] === 'string' ? r[k].slice(0, 200) : r[k]; });
+    return o;
+  }
+  function scrapeWasBlocked(r) {
+    return !!r && (r.blocked || (!!r['#error'] && /403|request blocked|captcha|challenge/i.test(String(r['#error']) + JSON.stringify(r['#debug'] || ''))));
+  }
+  // The price the page itself tags (JSON-LD, product meta, microdata) in this currency, or null.
+  function taggedPrice(r, cur) {
+    if (!r) return null;
+    for (const [price, c] of [[r.structuredPrice, r.structuredCurrency], [r.metaPrice, r.metaCurrency], [r.itemPrice, r.itemCurrency]]) {
+      if (price == null || (c && String(c).toUpperCase() !== cur)) continue;
+      const n = parseTaggedPrice(price);
+      if (n != null && n > 0) return n;
+    }
+    return null;
+  }
+  const flatCode = s => normalizeBrandName(s).replace(/[^a-z0-9]/g, '');
+  // A swapped link only counts once its scrape shows it's this product in that country: it ended
+  // up on that country's page (no redirect to a homepage or another country), with this product's
+  // code in its address or its own data, and the page itself tags a price in that currency.
+  // With no tagged price (Alaïa's pages have none), the page's text price counts only if the page
+  // says it's this product: its canonical link has the code, or it's og:type product, or the site
+  // redirected the swapped link to its own address for the code (live 2026-12-04, Alaïa sent
+  // /fr-fr/product/tops-shirts/cotton-natte-peplum-top-AA9H… to the French-worded page). A "not
+  // available here" page at the swapped address has none of these, and its "you may also like"
+  // prices must never count.
+  function swapVerified(r, side, code) {
+    if (!r || r['#error'] || r.blocked) return false;
+    const fin = r.finalUrl || r.url || '';
+    const l = detectLocaleGeneric(fin);
+    if (!l || l.locale !== side) return false;
+    const has = v => !!v && !!code && flatCode(v).includes(flatCode(code));
+    if (code && !has(fin) && !has(r.ldSku)) return false;
+    const cur = side === 'fr' ? 'EUR' : 'GBP';
+    if (taggedPrice(r, cur) != null) return true;
+    const isThisProduct = has(r.canonical) || /product/i.test(r.ogType || '') || (!!r.url && cleanLink(r.url) !== cleanLink(fin) && has(fin));
+    return isThisProduct && extractPrice(r, cur, side === 'fr' ? 'eurPrice' : 'gbpPrice') != null;
+  }
+  // Same brand family: same domain label (tiffany.co.uk / tiffany.fr), any locale subdomain.
+  function sameGenericBrand(link, g) {
+    try { return regLabel(new URL(link).hostname) === g.label; } catch (e) { return false; }
+  }
+  // Word overlap between a product name and a page/listing title (brand, filler and
+  // "bag"/"shoes" type words left out, common French words read as English).
+  function nameShare(title, name, brand) {
+    const want = ebayTokens(name || '', brand), got = ebayTokens(title || '', brand);
+    if (!want.size) return 0;
+    let n = 0;
+    want.forEach(t => { if (got.has(t)) n++; });
+    return n / want.size;
+  }
+
+  // Is a page/listing title this product, when there's no code to go on? Its model words (not
+  // sizes, colours, materials or bag types) must all be in the title, its size words must be the
+  // same ("small" is a different price from "medium", "baby" from none), and at most one model
+  // word in the title isn't in the name. Strict on purpose:
+  // a vague name like "leather shoulder bag" matches nothing rather than any bag on the site.
+  const MATCH_SIZES = new Set('nano micro mini small medium large maxi jumbo teen baby pm mm gm'.split(' '));
+  const MATCH_DESC = new Set(('leather suede calfskin lambskin nappa canvas denim satin raffia shearling crystal crystals embellished ' +
+    'quilted matelasse textured smooth shiny grained patent intrecciato woven printed logo monogram trimmed shoulder cross body ' +
+    'crossbody top handle tote hobo clutch pouch wallet belt backpack chain strap zip detail black white beige brown blue red green ' +
+    'pink grey gray navy tan cream ivory gold silver nude khaki burgundy orange yellow purple multicolour multicolor camel ecru ' +
+    'taupe natural tone').split(' '));
+  const MATCH_IGNORE = new Set(('ysl com printemps galeries lafayette bon marche harrods selfridges harvey nichols net porter mr ' +
+    'mytheresa farfetch ssense matches official online shop').split(' '));
+  function titleIsProduct(title, name, brand) {
+    const want = ebayTokens(name || '', brand), got = ebayTokens(title || '', brand);
+    MATCH_IGNORE.forEach(t => { want.delete(t); got.delete(t); });
+    const sizes = set => [...set].filter(t => MATCH_SIZES.has(t)).sort().join(' ');
+    if (sizes(want) !== sizes(got)) return false;
+    const key = set => [...set].filter(t => !MATCH_SIZES.has(t) && !MATCH_DESC.has(t));
+    const wantKey = key(want);
+    if (!wantKey.length || wantKey.some(t => !got.has(t))) return false;
+    return key(got).filter(t => !want.has(t)).length <= 1;
+  }
+  // For ranking pages that all pass titleIsProduct: colour/material/type words in the title that
+  // aren't in the name ("cross-body" for a "top handle" name) count against it.
+  function titleExtraWords(title, name, brand) {
+    const want = ebayTokens(name || '', brand);
+    return [...ebayTokens(title || '', brand)].filter(t => MATCH_DESC.has(t) && !want.has(t)).length;
+  }
+  // A name with no model word in it ("Leather Shoulder Bag") can't pick out one product.
+  function nameHasModelWord(name, brand) {
+    return [...ebayTokens(name || '', brand)].some(t => !MATCH_SIZES.has(t) && !MATCH_DESC.has(t) && !MATCH_IGNORE.has(t));
+  }
+
+  // The other country's page, from Google: "site:<domain> <code>" first, then "<brand> <name>
+  // France|UK". Only a page on the brand's own site, in that country, with this product's code in
+  // its link (or, with no code to go on, a title that passes titleIsProduct) is accepted.
+  // Link, name and price come from that one result.
+  async function genericFindOtherLink(g, other, code, name, token, near) {
+    const isFr = other === 'fr';
+    const site = near ? regDomain(new URL(near).hostname) : g.domain;
+    const pick = results => {
+      const ok = results.filter(r => r.link && sameGenericBrand(r.link, g) && (detectLocaleGeneric(r.link) || {}).locale === other &&
+        (code ? flatCode(r.link).includes(flatCode(code)) : titleIsProduct(r.title, name, g.name)));
+      ok.sort((a, b) => (a.link.includes('?') ? 1 : 0) - (b.link.includes('?') ? 1 : 0));
+      return ok[0] || null;
+    };
+    let hit = null;
+    if (code) hit = pick(await serperOrganicSearch('site:' + site + ' ' + code, token, isFr, 10).catch(() => []));
+    if (!hit && name) hit = pick(await serperOrganicSearch(g.name + ' ' + name + (isFr ? ' France' : ' UK'), token, isFr, 10).catch(() => []));
+    if (!hit) return null;
+    const m = resultText(hit).match(isFr ? EUR_PRICE_RE : GBP_PRICE_RE);
+    return { link: cleanLink(hit.link.split('#')[0]), title: hit.title || null, price: m ? m[0] : null };
+  }
+
+  // A brand with no shop of its own in a country: that country's big department stores.
+  const DEPT_STORES = {
+    fr: [{ site: 'printemps.com', name: 'Printemps' }, { site: 'galerieslafayette.com', name: 'Galeries Lafayette' }, { site: 'lebonmarche.com', name: 'Le Bon Marché' }],
+    uk: [{ site: 'harrods.com', name: 'Harrods' }, { site: 'selfridges.com', name: 'Selfridges' }, { site: 'harveynichols.com', name: 'Harvey Nichols' }]
+  };
+  // One search across the three stores. A result counts only if it's on one of them, names the
+  // brand, and is this product (its code in the link or title, or titleIsProduct); its price is
+  // taken from that same result.
+  async function deptStoreLookup(side, g, name, code, token) {
+    if (!name && !code) return null;
+    const stores = DEPT_STORES[side];
+    const q = stores.map(st => 'site:' + st.site).join(' OR ') + ' ' + g.name + ' ' + (name || code);
+    const results = await serperOrganicSearch(q, token, side === 'fr', 10).catch(() => []);
+    const brandFlat = flatCode(g.name);
+    for (const r of results) {
+      let host = '';
+      try { host = new URL(r.link).hostname.toLowerCase(); } catch (e) { continue; }
+      const store = stores.find(st => host === st.site || host.endsWith('.' + st.site));
+      if (!store) continue;
+      const text = resultText(r);
+      if (!flatCode(text).includes(brandFlat)) continue;
+      const byCode = code && flatCode(code).length >= 5 && flatCode(r.link + ' ' + r.title).includes(flatCode(code));
+      if (!byCode && !(name && titleIsProduct(r.title, name, g.name))) continue;
+      const m = text.match(side === 'fr' ? EUR_PRICE_RE : GBP_PRICE_RE);
+      if (!m) continue;
+      const price = parseMoney(m[0]);
+      if (price == null || price <= 0) continue;
+      return { price, store: store.name, link: r.link };
+    }
+    return null;
+  }
+
+  async function runGenericCheck(raw) {
+    let url;
+    try { url = new URL(raw); } catch (e) { setStatus('Not a valid URL.', true); return; }
+    const host = url.hostname.toLowerCase();
+    const domain = regDomain(host);
+    const profile = await loadBrandProfile(domain);
+    const guessed = genericBrandName(host);
+    const g = { domain, host, label: regLabel(host), name: (profile && profile.brand_name) || guessed.name, known: !!(profile && profile.brand_name) || guessed.known };
+    const loc = detectLocaleGeneric(raw);
+    const code = productCode(raw);
+    const blocked = profileBlocked(profile);
+    const apifyToken = el('setApifyToken').value.trim();
+    const token = serperTokenInput.value.trim();
+    const sides = { uk: { url: null, price: null }, fr: { url: null, price: null } };
+    let pastedSide = loc ? loc.locale : null;
+    let other = pastedSide ? (pastedSide === 'uk' ? 'fr' : 'uk') : null;
+    const candidates = loc ? genericSwapCandidates(raw, loc, other, profile) : [];
+    serperLog.push({ kind: 'generic brand', brand: g.name, domain, pasted: raw, country: pastedSide || 'not in the link',
+      localePart: loc ? loc.kind + ' "' + loc.token + '"' : null, code, swapTried: candidates[0] ? candidates[0].url : null,
+      profile: profile || null, apify: !apifyToken ? 'no key' : (blocked ? 'skipped, brand marked blocked' : 'yes') });
+    let guessedName = null, image = null, scrapedAny = false;
+    checkBtn.disabled = true; manualCheckBtn.disabled = true;
+    try {
+      if (apifyToken && !blocked) {
+        setStatus('Checking ' + g.name + '’s page' + (candidates.length ? 's' : '') + ' — this can take up to a minute…');
+        const targets = [cleanLink(raw)].concat(candidates.length ? [candidates[0].url] : []);
+        const results = await Promise.all(targets.map((t, i) => runApifyScrape(t, apifyToken, i ? other : pastedSide, { oneTryIfBlocked: true })
+          .catch(err => ({ '#error': (err && err.message) || 'scrape failed', netKind: err && err.kind }))));
+        const mine = results[0], swap = results[1] || null;
+        serperLog.push({ kind: 'apify (generic brand)', pasted: scrapeSummary(mine), swap: swap ? { url: targets[1], result: scrapeSummary(swap) } : null });
+        if (scrapeWasBlocked(mine)) {
+          // Blocked here means blocked next time too: later checks go straight to Google.
+          await saveBrandProfile(domain, { brand_name: g.name, blocked: true, blocked_reason: String(mine['#error'] || 'bot check page').slice(0, 200) });
+        } else if (mine && !mine['#error']) {
+          if (!g.known) {
+            const confirmed = confirmBrandName(mine.ldBrand, host) || confirmBrandName(mine.siteName, host);
+            if (confirmed) { g.name = confirmed; g.known = true; }
+          }
+          // A link with no country in it: the page's own currency says which side it is.
+          if (!pastedSide) {
+            const cur = String(mine.structuredCurrency || mine.metaCurrency || mine.itemCurrency || '').toUpperCase();
+            pastedSide = cur === 'GBP' || (!cur && mine.gbpPrice && !mine.eurPrice) ? 'uk' : (cur === 'EUR' || (!cur && mine.eurPrice && !mine.gbpPrice) ? 'fr' : null);
+            other = pastedSide ? (pastedSide === 'uk' ? 'fr' : 'uk') : null;
+          }
+          if (pastedSide) {
+            sides[pastedSide].price = extractPrice(mine, pastedSide === 'fr' ? 'EUR' : 'GBP', pastedSide === 'fr' ? 'eurPrice' : 'gbpPrice');
+            sides[pastedSide].scraped = true;
+            if (sides[pastedSide].price != null) scrapedAny = true;
+          }
+          guessedName = cleanTitle(mine.ldName || mine.title, g.name);
+          image = mine.ogImage || null;
+          if (profile && profile.blocked) await saveBrandProfile(domain, { blocked: false, blocked_reason: null });
+        }
+        if (swap && other && swapVerified(swap, other, code)) {
+          sides[other].url = cleanLink(swap.finalUrl || targets[1]);
+          sides[other].price = extractPrice(swap, other === 'fr' ? 'EUR' : 'GBP', other === 'fr' ? 'eurPrice' : 'gbpPrice');
+          sides[other].scraped = true;
+          scrapedAny = true;
+          if (!image) image = swap.ogImage || null;
+          const tokens = { [pastedSide + '_locale']: loc.token, [other + '_locale']: candidates[0].token };
+          await saveBrandProfile(domain, Object.assign({ brand_name: g.name, locale_kind: loc.kind }, tokens));
+        } else if (candidates[0]) {
+          serperLog.push({ kind: 'generic brand', said: 'the swapped ' + (other || '') + ' link wasn’t this product’s page, not used', url: candidates[0].url });
+        }
+      }
+      if (pastedSide) sides[pastedSide].url = cleanLink(raw);
+      // The other country's page from Google, when the swap didn't check out (or wasn't scraped).
+      if (token) {
+        const wanted = other ? [other] : ['uk', 'fr'];
+        for (const side of wanted) {
+          if (sides[side].url) continue;
+          setStatus('Looking for the ' + (side === 'fr' ? 'French' : 'UK') + ' page…');
+          // A .co.uk/.fr brand keeps each country on its own domain: search the other one.
+          const near = loc && loc.kind === 'tld' && candidates[0] ? candidates[0].url : raw;
+          const found = await genericFindOtherLink(g, side, code, guessedName, token, near).catch(err => { console.error('genericFindOtherLink', err); return null; });
+          serperLog.push({ kind: 'generic brand', said: found ? 'found the ' + side.toUpperCase() + ' page on Google' : 'no ' + side.toUpperCase() + ' page with this code on Google', found });
+          if (found) {
+            sides[side].url = found.link;
+            sides[side].searchPrice = found.price;
+            if (!guessedName && found.title) guessedName = cleanTitle(found.title, g.name);
+            const l = detectLocaleGeneric(found.link);
+            if (l && loc && l.kind === loc.kind) await saveBrandProfile(domain, { brand_name: g.name, locale_kind: l.kind, [side + '_locale']: l.token, [pastedSide + '_locale']: loc.token });
+          }
+        }
+      }
+    } finally {
+      checkBtn.disabled = false; manualCheckBtn.disabled = false;
+    }
+    const saved = localBrandProfiles()[domain];
+    if (g.known && (!saved || saved.brand_name !== g.name)) saveBrandProfile(domain, { brand_name: g.name });
+    const id = await showManualMode(sides.uk.url || '', sides.fr.url || '', g.name, null, guessedName, !blocked,
+      { prefill: { ukPrice: sides.uk.price, frPrice: sides.fr.price, image }, lookups: false, scrapedLook: scrapedAny });
+    if (id == null) return;
+    await genericFollowUps(id, g, sides, code, !!apifyToken && !blocked && !profileBlocked(localBrandProfiles()[domain]));
+  }
+
+  // After the card is up, each price still missing gets, in order and one at a time: a scrape of
+  // a page Google found (the brand's own page), the price Google showed for that page, the usual
+  // Google lookup for its link (serperLookup), a text search when there's no link at all
+  // (serperPriceByText), then the department stores. Then a photo if there isn't one.
+  async function genericFollowUps(id, g, sides, code, canScrape) {
+    const token = serperTokenInput.value.trim();
+    const apifyToken = el('setApifyToken').value.trim();
+    const netBefore = serperNetFailures;
+    const here = () => current.catalogId === id;
+    try {
+      for (const side of ['uk', 'fr']) {
+        const fieldId = side === 'uk' ? 'ukPrice' : 'frPrice';
+        if (!here() || el(fieldId).value) continue;
+        const s = sides[side], isFr = side === 'fr', cur = isFr ? 'EUR' : 'GBP';
+        setPriceLoading(fieldId, true);
+        let price = null, from = null, store = null;
+        if (s.url && canScrape && apifyToken && !s.scraped) {
+          const r = await runApifyScrape(s.url, apifyToken, side, { oneTryIfBlocked: true }).catch(err => ({ '#error': (err && err.message) || 'scrape failed' }));
+          serperLog.push({ kind: 'apify (generic brand, page found on Google)', side, result: scrapeSummary(r) });
+          const fin = r && (r.finalUrl || r.url);
+          if (r && !r['#error'] && !r.blocked && (!fin || (detectLocaleGeneric(fin) || {}).locale !== (isFr ? 'uk' : 'fr'))) {
+            price = extractPrice(r, cur, isFr ? 'eurPrice' : 'gbpPrice');
+            if (price != null) from = 'page';
+          }
+        }
+        if (price == null && s.searchPrice) { price = parseMoney(s.searchPrice); if (price != null) from = 'google'; }
+        if (price == null && token && s.url) {
+          const info = await serperLookup(s.url, token, new URL(s.url).hostname, g.name, side).catch(err => { console.error('serperLookup (generic)', err); return null; });
+          if (info) {
+            price = parseMoney(isFr ? info.eurPrice : info.gbpPrice);
+            if (price != null) from = 'google';
+            if (info.title && here() && current.nameSource !== 'user' && !el('prodName').value) {
+              const t = cleanTitle(info.title, g.name);
+              if (t) { el('prodName').value = t; current.nameSource = 'serper'; }
+            }
+          }
+        }
+        const name = here() ? el('prodName').value.trim() : '';
+        if (price == null && token && !s.url && name) {
+          const known = sides.uk.url || sides.fr.url;
+          price = parseMoney(await serperPriceByText(name, token, isFr, g.name, known ? new URL(known).hostname : g.host).catch(() => null));
+          if (price != null) from = 'google';
+        }
+        if (price == null && token) {
+          const hit = await deptStoreLookup(side, g, name, code, token).catch(err => { console.error('deptStoreLookup', err); return null; });
+          serperLog.push({ kind: 'department stores (' + side.toUpperCase() + ')', found: hit });
+          if (hit) { price = hit.price; from = 'google'; store = hit.store; }
+        }
+        if (here()) {
+          setPriceLoading(fieldId, false);
+          if (price != null && !el(fieldId).value) {
+            el(fieldId).value = price;
+            setPriceFromGoogle(fieldId, from === 'google');
+            setPriceStore(fieldId, store);
+          }
+          recalc();
+        }
+      }
+      if (token && here() && !current.imageUrl && !userPhotoIds.has(id)) {
+        const link = sides.uk.url || sides.fr.url;
+        const img = link ? await serperImageSearch(link, token).catch(() => null) : null;
+        if (img) {
+          updateCatalogEntry(id, { image_url: img });
+          if (here()) { current.imageUrl = img; el('prodImg').src = img; el('prodImg').onerror = () => { el('prodImg').src = PLACEHOLDER_IMG; }; }
+        }
+      }
+      if (here()) {
+        const needUk = !el('ukPrice').value, needFr = !el('frPrice').value;
+        el('footnote').textContent = (!needUk && !needFr) ? '' : ('Couldn’t find the ' +
+          [needUk && 'UK', needFr && 'FR'].filter(Boolean).join(' or ') + ' price on ' + g.name + '’s site, Google or the department stores. Type it in if you have it.');
+        updateCatalogEntry(id, buildCatalogPatch());
+      }
+    } catch (e) {
+      console.error('genericFollowUps failed for', id, e);
+      if (here()) { setPriceLoading('ukPrice', false); setPriceLoading('frPrice', false); }
+    }
+    if (serperNetFailures > netBefore) showLookupRetry(id, () => genericFollowUps(id, g, sides, code, canScrape));
+  }
+
+  // ---- retailer links (Farfetch, Net-a-Porter, Mytheresa, Selfridges, Harrods, SSENSE, Matches) ----
+  // A retailer's page isn't the brand's price, so it's only used to work out which product it is
+  // (brand and name from the link's own words), then the brand's own UK page is found on Google
+  // and checked as if it had been pasted, with "Found from <retailer> link" on the card.
+  const RETAILERS = [
+    ['farfetch.com', 'Farfetch'], ['net-a-porter.com', 'Net-a-Porter'], ['mrporter.com', 'Mr Porter'], ['mytheresa.com', 'Mytheresa'],
+    ['selfridges.com', 'Selfridges'], ['harrods.com', 'Harrods'], ['ssense.com', 'SSENSE'], ['matchesfashion.com', 'Matches'],
+    ['matches.com', 'Matches'], ['harveynichols.com', 'Harvey Nichols'], ['brownsfashion.com', 'Browns'], ['24s.com', '24S'],
+    ['luisaviaroma.com', 'LuisaViaRoma'], ['printemps.com', 'Printemps'], ['galerieslafayette.com', 'Galeries Lafayette'],
+    ['lebonmarche.com', 'Le Bon Marché']
+  ];
+  function retailerFor(host) {
+    const h = String(host || '').toLowerCase();
+    const hit = RETAILERS.find(([d]) => h === d || h.endsWith('.' + d));
+    return hit ? { site: hit[0], name: hit[1] } : null;
+  }
+  const slugOf = s => normalizeBrandName(s).replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // Every brand the app knows, with its site: BRANDS first, then GENERIC_BRANDS.
+  function knownBrandsForRetail() {
+    const out = Object.keys(BRANDS).map(k => ({ slug: slugOf(BRANDS[k].name), name: BRANDS[k].name, site: BRANDS[k].site, key: k }));
+    GENERIC_BRANDS.forEach(([d, n]) => out.push({ slug: slugOf(n), name: n, site: d, key: null }));
+    out.push({ slug: 'ysl', name: 'Saint Laurent', site: 'ysl.com', key: null }, { slug: 'valentino-garavani', name: 'Valentino', site: 'valentino.com', key: null },
+      { slug: 'bvlgari', name: 'Bulgari', site: 'bulgari.com', key: null }, { slug: 'tiffany', name: 'Tiffany & Co.', site: 'tiffany.co.uk', key: null },
+      { slug: 'tods', name: 'Tod’s', site: 'tods.com', key: null }, { slug: 'alaia', name: 'Alaïa', site: 'maison-alaia.com', key: null });
+    return out;
+  }
+  // Brand and product words from a retailer link: Farfetch ".../bottega-veneta-small-andiamo-
+  // tote-bag-item-20211234.aspx", Net-a-Porter ".../product/bottega-veneta/bags/tote-bags/andiamo-
+  // small-intrecciato-leather-tote/4637...", SSENSE ".../product/bottega-veneta/black-small-andiamo-
+  // bag/123...", and so on. Ids and numbers are dropped.
+  function retailerParse(link) {
+    let u;
+    try { u = new URL(link); } catch (e) { return null; }
+    const segs = u.pathname.toLowerCase().split('/').filter(Boolean).map(x => decodeURIComponent(x).replace(/\.(aspx|html?)$/, ''));
+    let best = null;
+    const brands = knownBrandsForRetail();
+    segs.forEach((seg, i) => brands.forEach(b => {
+      if ((seg === b.slug || seg.startsWith(b.slug + '-')) && (!best || b.slug.length > best.b.slug.length)) best = { b, i, seg };
+    }));
+    if (!best) return null;
+    let words = best.seg === best.b.slug ? '' : best.seg.slice(best.b.slug.length + 1);
+    if (!words) {
+      const later = segs.slice(best.i + 1).filter(x => /[a-z]{3}/.test(x) && x.includes('-'));
+      words = later.sort((a, b) => b.length - a.length)[0] || '';
+    }
+    // Model numbers stay ("le-5-a-7", "birkin-30"); long ids go ("item-22687508", "p01172534").
+    const name = words.split(/[-_]+/).filter(w => w && !/\d{5,}/.test(w) && !/^(item|aspx|html|p|r)$/.test(w)).join(' ');
+    return { brand: best.b, name: name.replace(/\b\w/g, c => c.toUpperCase()) };
+  }
+  // A brand-site product page from the search: { locale: 'uk'|'fr'|'other', use: the link to
+  // check }, or null when it's not the brand's product page or nothing can be done with it.
+  // A BRANDS brand's page for another country is used through its own build() (its UK link).
+  function brandPageLocale(link, b) {
+    let u;
+    try { u = new URL(link); } catch (e) { return null; }
+    const h = u.hostname.toLowerCase(), site = b.site.toLowerCase();
+    if (!(h === site || h.endsWith('.' + site) || regLabel(h) === regLabel(site)) || !isProductLink(u)) return null;
+    const clean = cleanLink(link.split('#')[0]);
+    if (b.key) {
+      const brand = BRANDS[b.key];
+      if (brand.localePatterns) { const l = detectLocale(brand, clean); return l ? { locale: l, use: clean } : null; }
+      try {
+        const pair = brand.build(clean);
+        if (pair.uk === pair.fr) return null;
+        return { locale: pair.uk === clean ? 'uk' : (pair.fr === clean ? 'fr' : 'other'), use: pair.uk };
+      } catch (e) { return null; }
+    }
+    const l = detectLocaleGeneric(clean);
+    return l ? { locale: l.locale, use: clean } : null;
+  }
+  async function runRetailerCheck(raw, retailer) {
+    serperLog.length = 0;
+    const parsed = retailerParse(raw);
+    serperLog.push({ kind: 'retailer link', retailer: retailer.name, pasted: raw, brand: parsed ? parsed.brand.name : null, name: parsed ? parsed.name : null });
+    if (!parsed) {
+      setStatus('Couldn’t tell the brand from this ' + retailer.name + ' link. Paste the brand’s own link instead.', true);
+      return;
+    }
+    const token = serperTokenInput.value.trim();
+    if (!token) {
+      setStatus('This is a ' + retailer.name + ' link for ' + parsed.brand.name + '. Finding the brand’s own page needs your Serper key (Settings), or paste the brand’s link.', true);
+      return;
+    }
+    setStatus('Looking for ' + parsed.brand.name + '’s own page for this ' + retailer.name + ' item…');
+    const b = parsed.brand;
+    // Some retailer links don't name the model (Net-a-Porter's ".../saint-laurent/leather-
+    // shoulder-bag/1333010" is the Le 5 à 7): then the name Google shows for that page is used.
+    if (!nameHasModelWord(parsed.name, b.name)) {
+      const results = await serperOrganicSearch(raw, token, false, 5).catch(() => []);
+      const id = (raw.split(/[?#]/)[0].match(/(\d{5,})/g) || []).pop();
+      const page = results.find(r => { try { return retailerFor(new URL(r.link).hostname) && (!id || r.link.includes(id)); } catch (e) { return false; } });
+      const title = page && page.title ? page.title.split(/\s[|–—-]\s/)[0] : '';
+      serperLog.push({ kind: 'retailer link', said: 'its link has no model name, used Google’s title for it', title: page ? page.title : null });
+      if (title) parsed.name = title.replace(new RegExp(b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), '').trim();
+      if (!nameHasModelWord(parsed.name, b.name)) {
+        setStatus('This ' + retailer.name + ' link doesn’t say which ' + b.name + ' item it is. Paste the brand’s own link instead.', true);
+        return;
+      }
+    }
+    let best = null;
+    // UK first; if Google only has the French page, that works too (the check finds the UK one).
+    for (const side of ['uk', 'fr']) {
+      const results = await serperOrganicSearch('site:' + b.site + ' ' + parsed.name, token, side === 'fr', 10).catch(() => []);
+      const rank = l => (l === 'uk' ? 0 : (l === 'fr' ? 1 : 2));
+      const scored = results.map((r, i) => ({ r, i, page: r.link ? brandPageLocale(r.link, b) : null, share: nameShare(r.title, parsed.name, b.name) }))
+        .filter(x => x.page && titleIsProduct(x.r.title, parsed.name, b.name))
+        .sort((x, y) => titleExtraWords(x.r.title, parsed.name, b.name) - titleExtraWords(y.r.title, parsed.name, b.name) ||
+          y.share - x.share || rank(x.page.locale) - rank(y.page.locale) || x.i - y.i);
+      serperLog.push({ kind: 'retailer → brand page (' + side.toUpperCase() + ' search)', candidates: scored.map(x => ({ link: x.r.link, title: x.r.title, locale: x.page.locale, share: Math.round(x.share * 100) + '%' })) });
+      if (scored.length) { best = scored[0].page.use; break; }
+    }
+    if (!best) {
+      setStatus('Found ' + b.name + ' “' + parsed.name + '” on ' + retailer.name + ', but not on ' + b.name + '’s own site. Paste the brand’s link to price it.', true);
+      return;
+    }
+    return startCheckFromUrl(best, { foundFrom: retailer.name, keepLog: true });
+  }
+
   checkBtn.addEventListener('click', () => startCheckFromUrl(urlInput.value.trim()));
 
   urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkBtn.click(); });
@@ -8389,8 +9398,9 @@
     const uk = manualUk.value.trim(), fr = manualFr.value.trim();
     if (!uk || !fr) { setStatus('Add both a UK and FR link first.', true); return; }
     serperLog.length = 0;
+    current.foundFrom = null;
     let brandLabel = 'Manual entry', scrapeBlocked = false, brandKey = null;
-    try { const h = new URL(uk).hostname; const bk = Object.keys(BRANDS).find(k => BRANDS[k].test(h)); if (bk) { brandLabel = BRANDS[bk].name; scrapeBlocked = !!BRANDS[bk].scrapeBlocked; brandKey = bk; } } catch(e){}
+    try { const h = new URL(uk).hostname; const bk = Object.keys(BRANDS).find(k => BRANDS[k].test(h)); if (bk) { brandLabel = BRANDS[bk].name; scrapeBlocked = !!BRANDS[bk].scrapeBlocked; brandKey = bk; } else brandLabel = genericBrandName(h).name; } catch(e){}
     if (scrapeBlocked) showManualMode(uk, fr, brandLabel, brandKey, brandKey === 'lv' ? guessLvName(uk) : null);
     else runCheck(uk, fr, brandLabel, brandKey);
   });
@@ -9335,7 +10345,7 @@
     });
   }
 
-  ['frPrice','ukPrice'].forEach(id => el(id).addEventListener('input', () => { setPriceFromGoogle(id, false); recalc(); syncSkuCache(); }));
+  ['frPrice','ukPrice'].forEach(id => el(id).addEventListener('input', () => { setPriceFromGoogle(id, false); setPriceStore(id, null); recalc(); syncSkuCache(); }));
   el('quantityInput').addEventListener('input', recalc);
 
   el('prodName').addEventListener('input', () => {

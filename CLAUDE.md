@@ -6,9 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 KICKBROS Product Search is a single-file client-side tool for a designer resale/arbitrage
 business. You paste a product link (Dior, Louis Vuitton, Gucci, Moncler, Balenciaga, Goyard,
-Hermès, Prada, Loro Piana, Chanel, Burberry, Christian Louboutin), and it finds the matching FR and UK listings, gets
-both prices, and works out what to charge after the French détaxe (tax) refund — cost, sale
-price, reseller price, and profit.
+Hermès, Prada, Loro Piana, Chanel, Burberry, Christian Louboutin, tuned one by one in `BRANDS`; or
+any other designer brand's site, or a retailer's page, through the generic path in "Generic
+brands" below), and it finds the matching FR and UK listings, gets both prices, and works out
+what to charge after the French détaxe (tax) refund — cost, sale price, reseller price, and
+profit.
 
 The entire app is `index.html` — no build step, no dependencies, no package.json. It's a static
 page with inline `<style>` and one `<script>` IIFE, deployed as-is.
@@ -198,6 +200,115 @@ also has `site` (its bare domain), which search by image needs; give a new brand
   than the field just not having been looked up yet. `renderCard` resets both to hidden on every
   fresh render (new check or reopening an existing catalog entry), since the dots belong to
   whichever product is currently on screen, not to a stale in-flight lookup for a previous one.
+
+### Generic brands (any brand not in `BRANDS`), retailer links, department stores
+
+Pasting a link from a brand that has no `BRANDS` entry used to stop at "Brand not recognised
+yet". Now `startCheckFromUrl` sends it to `runGenericCheck` (or, for a retailer's page,
+`runRetailerCheck`). **`BRANDS` is never changed by any of this**: a link only reaches this code
+when no `BRANDS[k].test(host)` matches, and the twelve tuned brands behave exactly as before.
+Everything is in the block of functions just above `checkBtn`'s click handler.
+
+- **Brand name**: `genericBrandName(host)` looks the domain's first label up in
+  `GENERIC_BRANDS` (`ysl.com` → Saint Laurent, `vancleefarpels.com` → Van Cleef & Arpels, 81
+  brands, also used to find a brand's site from a retailer link), else title-cases the label.
+  An unlisted brand's name is confirmed by the page's JSON-LD `brand` or `og:site_name` when they
+  spell the same domain (`confirmBrandName`). The catalog row's `brand` is that name, so the
+  Catalog brand filter (built from the rows' brands) lists new brands with no code change.
+- **Which country** (`detectLocaleGeneric`): the first two path segments (`/gb/`, `/uk/`,
+  `/en-gb/`, `/gb-en/`, `en_GB`, `/fr/`, `/fr-fr/`, `/en-fr/`, `/gb/en/`, `/fr/fr/`, 3-letter forms
+  like `fra-fr`; `countryOfToken` decides which half is the country, so `fr-ch` isn't France), a
+  `uk.`/`gb.`/`fr.` subdomain, `.co.uk`/`.fr`, or a `?country=`/`?locale=`-style parameter. A link
+  with no country in it (Loewe serves `/eur/en/` in £ to a UK visitor; Balmain has none at all)
+  is placed by the currency its scrape shows, else both sides are searched for.
+- **The other country's link**, in this order:
+  1. **The same link with the locale part swapped** (`genericSwapCandidates`: `en-gb` → `fr-fr`,
+     `gb/en` → `fr/fr`, `uk.` → `fr.`, `.co.uk` → `.fr`; a brand profile's saved token comes
+     first), **only once its scrape proves it** (`swapVerified`): the page ended up in that
+     country, has the product code in its address or its own `sku`, and either tags a price in
+     that currency (JSON-LD/meta/microdata) or says it's this product (canonical link with the
+     code, `og:type` product, or the site redirected the swapped link to its own address for the
+     code). A "not sold here" page at the swapped address has none of these, and its "you may also
+     like" prices must never count. Live 2026-12-04 from a UK browser: Valentino (`en-gb` →
+     `fr-fr`, £2,750 / €2,980), Van Cleef & Arpels (`gb/en` → `fr/fr`, £8,550 / €10,100) and Alaïa
+     (`en-gb` → `fr-fr`, redirected to the French-worded page, £1,200 / €1,300) all verified.
+  2. **Google** (`genericFindOtherLink`): `site:<domain> <code>`, then `<brand> <name> France|UK`.
+     Only a result on the brand's own site family (same domain label, so `tiffany.fr` counts for
+     `tiffany.co.uk`), in that country, with the code in its link (no code: `titleIsProduct`) is
+     taken, and link, name and price come from that one result.
+  3. Still nothing: that side is priced by text (`serperPriceByText`), as for Hermès/Loro Piana.
+- **Prices** (`runGenericCheck` then `genericFollowUps`, one step at a time): Apify on the pasted
+  link and the swap candidate together (2 runs, like any brand), then for each side still blank:
+  an Apify run on a page Google found, the price Google showed for it, `serperLookup` on its link,
+  `serperPriceByText` when there's no link, then **department stores** (`deptStoreLookup`). Then a
+  photo if there's none. The card is the normal one (`showManualMode` with `opts`: `prefill` from
+  the scrape, `lookups: false`, `scrapedLook` so a scraped card doesn't get the "type it in" look;
+  it now returns the row id), and `recalc()` has no generic special case.
+- **Blocked brands are remembered**: an Apify result that's a bot-check page or a 403
+  (`scrapeWasBlocked`; `pageFunctionSource`'s `blocked` now also knows Cloudflare's "Just a
+  moment", "Attention Required", PerimeterX's "Pardon Our Interruption") marks the brand
+  `blocked` in its profile, and later checks skip Apify and go straight to Google. A blocked mark
+  is retried after 14 days (`BRAND_BLOCK_RETRY_MS`). Generic scrapes pass `oneTryIfBlocked`, so a
+  bot-check page isn't run twice (built-in brands keep their old retry). From this Mac on
+  2026-12-04 a plain headless Chromium got 403 from Celine, Saint Laurent, Bottega Veneta,
+  Givenchy, Cartier, Tiffany and Rolex, and HTTP/2 errors from Fendi and Miu Miu, so expect many
+  of these to end up blocked on Apify too and priced from Google.
+- **Department stores** (`DEPT_STORES`): FR from Printemps / Galeries Lafayette / Le Bon Marché,
+  UK from Harrods / Selfridges / Harvey Nichols, one Google search per side
+  (`site:a OR site:b OR site:c <brand> <name>`). A result counts only if it's on one of them,
+  mentions the brand, and is this product (code in link/title, or `titleIsProduct`); the price
+  comes from that result. The card says "FR price (Printemps)" (`setPriceStore`, `#frPriceStore`)
+  plus "via Google, check"; screen only, like `.price-src`. Generic brands only.
+- **`titleIsProduct(title, name, brand)`**, the match used wherever there's no code: the name's
+  model words (not sizes, colours, materials or bag types, `MATCH_DESC`) must all be in the title,
+  size words (`MATCH_SIZES`: mini/small/medium/large/teen/baby/PM/MM/GM...) must be the same, and
+  at most one model word in the title may be missing from the name. Common French words are read
+  as English (`EBAY_FR_EN`: sac, petit, moyen, cuir, noir...). A name with no model word ("Leather
+  Shoulder Bag") matches nothing, on purpose.
+- **Retailer links** (`RETAILERS`: Farfetch, Net-a-Porter, Mr Porter, Mytheresa, Selfridges,
+  Harrods, SSENSE, Matches, Harvey Nichols, Browns, 24S, LuisaViaRoma, Printemps, Galeries
+  Lafayette, Le Bon Marché): a retailer's price is never used. `retailerParse` takes the brand
+  and product words from the link (Harrods' `.../p/saint-laurent-le-5-a-7-shoulder-bag-000000000006896894`, NAP's
+  `.../product/bottega-veneta/bags/.../andiamo-small-...`); when the words don't name a model
+  (NAP's `.../saint-laurent/leather-shoulder-bag/1333010`) Google's title for that page is used.
+  Then `site:<brand site> <name>` (UK, then FR) finds the brand's own page (`titleIsProduct`, fewest
+  extra descriptive words first; a `BRANDS` brand's other-country page goes through its own
+  `build()`), and that link is checked as if pasted (`startCheckFromUrl(link, { foundFrom })`), so
+  the card shows "Found from Net-a-Porter link" (`#foundFrom`). No brand page found: it says so
+  and prices nothing.
+- **Brand profiles** (`brand_profiles`, `loadBrandProfile`/`saveBrandProfile`, plus a copy in
+  `localStorage` `kickbros_brand_profiles` so it works without the table): per domain, the brand
+  name, the locale tokens that worked for each country (`locale_kind` + `uk_locale`/`fr_locale`,
+  e.g. `path`, `en-gb`, `fr-fr`; tried first next time), and `blocked`. Never consulted for a
+  `BRANDS` brand. Until the table exists, reads and writes log an error and the local copy is used.
+  SQL, once:
+  ```sql
+  create table if not exists brand_profiles (
+    domain text primary key,
+    brand_name text,
+    locale_kind text,
+    uk_locale text,
+    fr_locale text,
+    blocked boolean default false,
+    blocked_reason text,
+    updated_at timestamptz default now()
+  );
+  alter table brand_profiles enable row level security;
+  create policy "allow all" on brand_profiles for all using (true) with check (true);
+  ```
+- **Logging**: every generic step (brand/locale/code/profile, both scrapes summarised, the swap
+  verdict, each search, department-store hits, profile saves) goes to `serperLog`, so "Copy what
+  Google returned" shows it.
+- **Tested** (2026-12-04): stubbed end to end (swap verified by scrape; swap redirected and the UK
+  page found on Google; Apify blocked then remembered, FR from Printemps with the "mini" listing
+  refused; a Net-a-Porter link with no model name traced to YSL's page; no Apify key); and the
+  real pages above replayed through the app with the real exchange rate. **Not run against live
+  Serper/Apify**: no keys on the machine that built it.
+- **Known limits**: a site with no country in its links (Loewe, Balmain) can't have its other
+  country's page recognised, so it gets text search and department stores; a brand that only
+  shows "price on request" (much of Rolex) has no price to find; a FR page's French title can't
+  pass `titleIsProduct` against an English name beyond the few words in `EBAY_FR_EN`, so those
+  rely on the code.
 
 ### Not every brand's UK/FR link pair can be derived from one link
 
@@ -407,6 +518,16 @@ elsewhere, double-check the callback actually receives a link string, not a resu
 appears last in the string as the decimal separator. The regexes that extract a price substring
 from scraped text (in `pageFunctionSource`) or a Serper snippet must allow spaces inside the digit
 run for the same reason, or FR prices over ~€1,000 silently truncate.
+
+A price a page tags for machines (JSON-LD `offers.price`, `product:price:amount` meta, microdata
+`itemprop="price"`) goes through `parseTaggedPrice`, not `parseMoney`: it's a plain number with a
+dot for decimals, and `parseMoney` read Van Cleef & Arpels' `"8550.0"` as 85,500 (a dot followed
+by anything but exactly two digits counts as a thousands separator there). Three decimals
+(`"1.250"`) still goes to `parseMoney`, since some sites write 1,250 that way. This applies to
+every brand. `extractPrice` tries JSON-LD, then the meta tag, then microdata (each only in the
+right currency), then the page text; `pageFunctionSource` also returns `finalUrl`
+(`location.href`), `canonical`, `og:type`, `og:site_name` and the JSON-LD product's `name`,
+`brand` and `sku`/`mpn`, and reads an AggregateOffer's `lowPrice`.
 
 Serper results share `GBP_PRICE_RE`/`EUR_PRICE_RE`, which only accept plain digits or groups of
 three (`1,090`, `11 400`, `2.020`) plus optional decimals. The older "any run of digits, dots and
@@ -743,6 +864,68 @@ the client. Everything is in the `sc*` functions next to the pricing calc.
   alter table products add column if not exists market_price numeric;
   alter table products add column if not exists market_price_source text;
   ```
+- **eBay asking prices (in Suggest).** Each Suggest tap also runs ONE eBay UK search, next to the
+  Shopping list (different services, so side by side; Serper's one-at-a-time rule is about
+  Serper). The block is labelled "eBay asking prices", never sold prices: eBay's sold data
+  (Marketplace Insights) is a restricted API and isn't used. Code: `pmEbaySuggest`, `ebayPick`,
+  `ebaySearch` (just below the Shopping code), and `supabase/functions/ebay-search/index.ts`.
+  - **The keys never reach the page.** The Edge Function `ebay-search` holds `EBAY_CLIENT_ID` /
+    `EBAY_CLIENT_SECRET` as Supabase secrets, gets an application token (client credentials,
+    scope `https://api.ebay.com/oauth/api_scope`, kept in memory until 5 minutes before its 7200s
+    expiry; a token eBay rejects gets one fresh token and one retry), calls Browse
+    `item_summary/search` with `X-EBAY-C-MARKETPLACE-ID: EBAY_GB`, `filter=itemLocationCountry:GB`,
+    `limit=50` and one category (`11450` Clothes, Shoes & Accessories, or `281` Jewellery &
+    Watches when the brand/name is a jeweller or watchmaker, `EBAY_JEWELLERY_RE`), keeps Buy It Now
+    listings only (from each item's own `buyingOptions`: eBay's docs say the `buyingOptions`
+    filter doesn't work with a top-level category), and returns only id, title, price, currency,
+    postage, condition, image, link, seller feedback score/percentage, location (never the
+    seller's name). Errors: 503 `no_keys`, 502 `bad_keys`, 502 `ebay_failed`. A GET answers
+    `{ fn, version, keys }` without calling eBay. The app calls it at `<supabase url>/functions/
+    v1/ebay-search` with the anon key, like the relay (a failed fetch is followed by a plain GET:
+    404 = not deployed, 401 = JWT).
+  - **Confirmed from eBay's docs 2026-12-04** (developer.ebay.com, the Browse OpenAPI spec): the
+    token call, scope, marketplace header, `itemLocationCountry`, one category id per request,
+    `limit` max 200, and the ItemSummary fields used. **Not seen in a live response**: the two
+    category ids, and the whole thing end to end (no eBay keys on the machine that built it). The
+    function was tested under Node with eBay's API stubbed.
+  - **Query** (`ebayQuery`): accent-free brand + up to 6 words of the cleaned name, without the
+    brand's words, filler, "bag/shoes/trainers"-type words (eBay needs every word in a title:
+    "Hermes Birkin 30 Togo" has no "bag") and "Saint/St" (Goyard is listed both ways). French words
+    are read as English (`EBAY_FR_EN`). The product code is NOT added to the query (eBay ANDs every
+    word, and resellers rarely type the code); it's used for ranking instead.
+  - **Cleaning** (`ebayPick`): GBP with a price, item located in GB; seller feedback score above
+    0 (0 or missing is dropped); no title with dust bag, box only, receipt, strap only, charm,
+    inspired, style, replica, dupe, for parts, empty or packaging, unless that word is in the
+    product's own name (a bag charm is a charm); then the title must have the product code, or at
+    least half the name's words AND the same size words AND every word with a digit (so a "St
+    Louis GM" isn't counted for a PM, nor a "Birkin 35" for a 30). No price-outlier filter (product
+    instruction). Best match first (code, then share of name words, then eBay's order), 6 shown.
+    Fewer than 3 left: "Not enough eBay listings to be useful".
+  - **Median**: of the ticked listings' item prices, postage left out; an even count takes the
+    mean of the middle two; rounded to the pound; shown big as "eBay median: £1,640". Each listing
+    (photo, title, price, condition, "eBay ↗" in a new tab) can be unticked and the median
+    recalculates; under 3 ticked, no median. **"Use median"** fills Market price and sets the
+    source to "eBay median, <date>" (`todayShort`); nothing is filled until it's tapped.
+  - **One eBay call per tap, cached 24h per product** in `localStorage` (`kickbros_ebay_cache`,
+    keyed by row id, holding the query and up to 12 cleaned listings; a renamed product searches
+    again). `ebayLog` (what was sent, what came back, what the filters dropped) is included in
+    "Copy what Google returned".
+  - **Setup, once** (the user's own accounts; nothing secret goes in the repo):
+    1. developer.ebay.com → Join (free) and sign in; wait for the account to be approved.
+    2. Hi, <name> → Application Keysets → create a keyset, then use its **Production** column.
+       eBay asks how the app handles "Marketplace account deletion" notifications before the
+       production keys work: the app keeps no eBay user data (no seller names), so choose the
+       option that says you don't persist eBay user data.
+    3. Copy the Production **App ID (Client ID)** and **Cert ID (Client Secret)**.
+    4. Supabase dashboard → Edge Functions → Secrets: add `EBAY_CLIENT_ID` and
+       `EBAY_CLIENT_SECRET` with those values.
+    5. Edge Functions → Deploy a new function → Via Editor → name it exactly `ebay-search` →
+       replace the sample with `supabase/functions/ebay-search/index.ts` → Deploy. In its settings
+       turn off "Verify JWT" if the anon key in Settings starts `sb_publishable_` (an `eyJ…` key
+       works either way). CLI: `supabase secrets set EBAY_CLIENT_ID=… EBAY_CLIENT_SECRET=…` then
+       `supabase functions deploy ebay-search`.
+    6. Check: opening `<supabase url>/functions/v1/ebay-search` in a browser should show
+       `{"fn":"ebay-search","version":1,"keys":true}` (with JWT checking on it says 401 instead).
 - **Choose pane, before every card:** compare against `UK RRP` or `Market price` (each disabled
   with a note when the row lacks it; Market is the default when it exists) and the currency
   (GBP/EUR/AED/USD, remembered per device in `localStorage` `kickbros_card_currency`).

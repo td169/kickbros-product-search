@@ -6,6 +6,62 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-04 — eBay prices in Suggest, and any designer brand works
+
+**eBay median in "Suggest"** (market price, in a product's details):
+- Tapping Suggest now also searches **eBay UK** and shows the 6 listings closest to the item
+  (photo, title, price, condition, a link to eBay), with **"eBay median: £1,640"** in big text.
+- It's labelled **"eBay asking prices"**: what sellers ask, not what things sold for.
+- Cleaned first: Buy It Now only, sellers in the UK, no sellers with zero feedback, nothing like
+  "dust bag", "box only", "replica", "inspired", and no other sizes or models (a St Louis GM isn't
+  counted for a PM, a Birkin 35 isn't counted for a 30). Fewer than 3 left: it says there aren't
+  enough to be useful.
+- Untick any listing that isn't the same item and the median changes. **"Use median"** puts it in
+  Market price with "eBay median, 4 Dec" as the source. Nothing is filled in until you tap it.
+- One eBay search per tap, remembered for 24 hours per product.
+- **Needs setting up once** (steps in CLAUDE.md under "Savings card"): a free eBay developer
+  account, its production keys added as two Supabase secrets, and the `ebay-search` function
+  deployed. Until then it says "eBay keys not set up in Supabase" or that the function is missing.
+
+**Any brand works now, not just the 12 built in:**
+- Paste a link from Celine, Saint Laurent, Bottega Veneta, Fendi, Valentino, Miu Miu, Loewe,
+  Givenchy, Balmain, Alaïa, Cartier, Van Cleef & Arpels or any other designer site, and you get the
+  normal card instead of "Brand not recognised". The brand's name comes from its site, and new
+  brands appear in the Catalog brand filter by themselves.
+- The French page is found by swapping the country part of the link, and only used once the page
+  itself shows it's the same product in France. Otherwise it's looked up on Google by the
+  product code.
+- When the brand's own sites don't give a price, the app looks at **department stores**:
+  Printemps, Galeries Lafayette and Le Bon Marché for France, Harrods, Selfridges and Harvey
+  Nichols for the UK. The card then says e.g. **"FR price (Printemps)"**.
+- **Retailer links work too** (Net-a-Porter, Farfetch, Mytheresa, Selfridges, Harrods, SSENSE,
+  Matches…): the app finds the brand's own page for that item and says **"Found from Net-a-Porter
+  link"** on the card. The retailer's own price is never used.
+- Brands whose sites block the scraper are remembered, so later checks go straight to Google.
+  Needs one SQL paste for the `brand_profiles` table (in CLAUDE.md); it works without it, but
+  only remembers on this phone.
+- Checked against real pages: Valentino (£2,750 / €2,980), Van Cleef & Arpels (£8,550 / €10,100)
+  and Alaïa (£1,200 / €1,300) found the right French page and both prices. Celine, Saint Laurent,
+  Bottega Veneta, Givenchy, Cartier, Tiffany, Rolex, Fendi and Miu Miu blocked a plain browser
+  here, so for those, prices will most likely come from Google.
+
+**Fixed for every brand:** a price written on a page as "8550.0" was read as 85,500. It's read
+as 8,550 now.
+
+## 2026-12-01 — Prices on mobile data abroad (O2)
+
+- In Paris on O2, every Google search failed: O2 blocks the address the app used. Searches now
+  go round it through your Supabase project when that happens, and Settings has "Searching on
+  mobile data" to test the connection. The app also finds the relay under the name it was created
+  with (`lens-proxy-ts`).
+
+## 2026-11-30 (later) — Image search reads the photo; Christian Louboutin added
+
+- A screenshot of an LV jacket was priced as a different item, because Google Lens matched pages
+  that only showed the jacket in a "you may also like" row. The app now reads the name and code
+  in the photo and puts the page for that item first, marking the others "Name differs from photo".
+- Christian Louboutin links (UK and France) now work.
+
 ## 2026-11-30 — Image search: says when the Lens relay is missing
 
 - **"Couldn't reach the Lens relay on Supabase (Load failed)"** on the iPhone wasn't a connection
