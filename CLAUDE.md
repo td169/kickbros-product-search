@@ -1384,13 +1384,34 @@ Reported: on a Paris trip the app "randomly struggled to pull any prices". Audit
   or when the insert fails, a check gets a `local-N` id (`isLocalId`; `updateCatalogEntry` skips
   them) and the lookups still run. Before, `showManualMode` returned before any search when the
   insert failed, so a phone without Supabase keys showed blank fields and nothing else.
-- **"Set up another device"** (Settings): builds `<app url>#setup=<base64url JSON>` with every
-  saved key (`SETUP_KEYS`) and a 30-minute `exp`, as a QR code (qrcodejs 1.0.0, cdnjs, loaded on
-  demand, error level L) and a "Copy link" button, under a warning that the link holds the keys.
-  The fragment is never sent to a server. On load, `readSetupLink` runs before the saved keys are
-  read: it strips the fragment with `history.replaceState` first, then (if valid and not expired)
-  saves the keys, and the page opens on Settings saying what was added. It's time-limited, not
-  truly single-use: that would need a server.
+- **"Set up another device"** (Settings): a sheet with two choices (`#setupSeg`). It opens on
+  "Computer" on a touch device (a phone can't scan its own screen) and "Phone" otherwise.
+  - **Phone (QR code)**: `<app url>#setup=<base64url JSON>` with every saved key (`SETUP_KEYS`) and
+    a 30-minute `exp`, drawn as a QR code (qrcodejs 1.0.0, cdnjs, loaded on demand, error level L).
+    This plain link is never copied or shared, since it holds the keys readably.
+  - **Computer (link)** (user instruction 2026-12-10: a PC can't scan a QR): `#setup2=<base64url
+    of salt(16) | iv(12) | AES-GCM ciphertext>`. The ciphertext is `{ v: 2, exp, k }`, with the
+    key made by PBKDF2-SHA256 (600,000 rounds, `SETUP_PBKDF2_ITER`) from an 8-character code
+    (`SETUP_CODE_CHARS`, which has no 0/O/1/I/L, so about 40 bits). The code is shown big on the
+    sending screen and never sent. "Share or AirDrop…" (`navigator.share`, only where it
+    exists) and "Copy link" send the link alone, so it's safe to email or message it to yourself.
+    The code and link are made once per opening of the sheet, so reopening it makes a new pair.
+  - The fragment is never sent to a server. On load, `readSetupLink` runs before the saved keys
+    are read, and strips the fragment with `history.replaceState` first.
+    - A `#setup=` link (if valid and not expired) saves the keys, and the page opens on Settings
+      saying what was added.
+    - A `#setup2=` link keeps its bytes in `lockedSetupBytes`, opens Settings, and shows
+      `#setupUnlock` ("Type the code shown on the other device"). `unlockSetup` decrypts it; a
+      wrong code fails AES-GCM's check. It then checks `exp`, saves the keys, puts the
+      "Keys added…" message in `sessionStorage` (`kickbros_setup_done`), and reloads, so every
+      field and the Supabase client start from the new keys.
+  - A setup link pasted into a tab that already has the app open only changes the fragment, so
+    there's no page load. A `hashchange` listener reloads for `#setup`/`#setup2`; before that, a
+    pasted link did nothing.
+  - Both kinds are time-limited, not truly single-use: that would need a server.
+  - Tested headless (Chromium as an iPhone sending, a fresh desktop context receiving): right
+    code, wrong code (the one from a reopened sheet), short code, expired, damaged, an old
+    `#setup=` link, and a link pasted into an open tab. The link never contains a key in clear.
 
 ### Tokens
 

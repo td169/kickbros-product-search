@@ -6,6 +6,19 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-10 — Set up a computer, not just a phone
+
+- Settings → "Set up another device" now has two choices: **Phone (QR code)**, as before, and
+  **Computer (link)**.
+- Computer: AirDrop the link, or email or message it to yourself, then open it on the computer and
+  type the 8-character code shown on your phone. The link is locked with that code, so it's safe
+  to send. Just never send the code with it. Both stop working after 30 minutes.
+- Opened from a phone, the sheet starts on Computer; from a computer, it starts on the QR code.
+- Pasting a setup link into a tab that already has the app open now works (before, nothing
+  happened).
+
+---
+
 ## 2026-12-04 (later) — A product looks the same in the Catalog as on Prices
 
 - Opening a product from the Catalog, a trip or a client now shows the same card as Prices:

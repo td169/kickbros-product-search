@@ -835,6 +835,25 @@
   .setup-qr img,.setup-qr canvas{display:block;width:100%;max-width:252px;height:auto;image-rendering:pixelated;}
   .setup-how{text-align:center;margin-top:10px;}
   .setup-btn{width:100%;}
+  .setup-seg{margin:0 0 14px;}
+  .setup-seg[hidden],.setup-send button[hidden]{display:none;}
+  .setup-steps{margin:0 0 10px;padding-left:20px;font-size:13.5px;line-height:1.5;color:var(--ink);}
+  .setup-steps li{margin:0 0 4px;}
+  .setup-code{
+    margin:4px 0 14px;padding:14px 10px;border-radius:var(--radius-md);background:var(--surface);
+    text-align:center;font-size:30px;font-weight:800;letter-spacing:.12em;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .setup-send{margin-top:0;}
+  .setup-unlock{margin:0 0 12px;padding:12px;border-radius:var(--radius-md);background:var(--luxury-bg);}
+  .setup-unlock label{display:block;font-size:12.5px;font-weight:600;margin:0 0 8px;}
+  .setup-unlock-row{display:flex;gap:8px;}
+  .setup-unlock-row input{
+    flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius-sm);
+    background:var(--card-bg);color:var(--ink);font-size:18px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .setup-unlock-row .btn-primary{flex:none;padding:0 18px;}
   .sc-choice{margin:4px 0 16px;}
   .sc-choice-label{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 8px;}
   .sc-choice-note{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--muted-2);}
@@ -2318,13 +2337,31 @@
         <h3>Set up another device</h3>
         <button type="button" class="modal-close" id="setupClose" aria-label="Close">×</button>
       </div>
-      <p class="setup-warn"><b>This link contains your API keys.</b> Only open it on your own phone or computer, and don't send it in a chat or email anyone else can read. It works for 30 minutes.</p>
-      <div class="setup-qr" id="setupQr" aria-label="QR code with the setup link"></div>
-      <p class="modal-text setup-how">On your phone, point the camera at the code, or copy the link and open it in Safari there.</p>
+      <div class="seg setup-seg" role="radiogroup" aria-label="Which device" id="setupSeg">
+        <button type="button" role="radio" data-pane="phone" aria-checked="true">Phone (QR code)</button>
+        <button type="button" role="radio" data-pane="computer" aria-checked="false">Computer (link)</button>
+      </div>
+      <div id="setupPhonePane">
+        <p class="setup-warn"><b>This QR code contains your API keys.</b> Only scan it with your own phone. It works for 30 minutes.</p>
+        <div class="setup-qr" id="setupQr" aria-label="QR code with the setup link"></div>
+        <p class="modal-text setup-how">On the phone, point the camera at the code and open the link.</p>
+      </div>
+      <div id="setupComputerPane" hidden>
+        <ol class="setup-steps">
+          <li>Send this link to the computer: AirDrop it, or email or message it to yourself.</li>
+          <li>Open it on the computer, in the browser you'll use the app in.</li>
+          <li>Type this code there:</li>
+        </ol>
+        <div class="setup-code" id="setupCode" aria-label="Setup code">····-····</div>
+        <p class="setup-warn">The link is locked with this code, so it's safe to send to yourself. <b>Never send the code with it</b>: read it off this screen. Both stop working after 30 minutes. Works for a phone too.</p>
+        <div class="modal-actions setup-send">
+          <button type="button" class="btn-secondary" id="setupShare" hidden>Share or AirDrop…</button>
+          <button type="button" class="btn-primary" id="setupCopy">Copy link</button>
+        </div>
+      </div>
       <p class="sc-err" id="setupErr"></p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="setupCancel">Close</button>
-        <button type="button" class="btn-primary" id="setupCopy">Copy link</button>
       </div>
     </div>
   </div>
@@ -2490,9 +2527,17 @@
 
       <h3>Another device</h3>
       <p class="settings-note" id="setupDone" hidden></p>
+      <div class="setup-unlock" id="setupUnlock" hidden>
+        <label for="setupCodeInput">Type the code shown on the other device to add its keys</label>
+        <div class="setup-unlock-row">
+          <input type="text" id="setupCodeInput" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
+          <button type="button" class="btn-primary" id="setupCodeBtn">Add keys</button>
+        </div>
+        <p class="sc-err" id="setupCodeErr"></p>
+      </div>
       <div class="field">
         <button type="button" class="btn-secondary setup-btn" id="setupDeviceBtn">Set up another device</button>
-        <div class="settings-note">Makes a link and QR code that puts these keys on your phone or another browser, so prices work there too.</div>
+        <div class="settings-note">Puts these keys on your phone (a QR code) or a computer (a link locked with a code), so prices work there too.</div>
       </div>
 
       <div class="settings-note"><button type="button" id="forgetToken">Forget saved tokens</button></div>
@@ -2781,42 +2826,76 @@
   // FRAGMENT (#setup=…): browsers never send the fragment to any server, GitHub Pages included.
   // Opening it here saves the keys and strips the fragment from the address bar (and history)
   // straight away. It carries an expiry (30 min); it can't be truly single-use without a server.
+  // Two kinds: the QR code for a phone (#setup=, plain, it never leaves the screen), and for a
+  // computer, which can't scan a QR, a link LOCKED with an 8-character code (#setup2=): it has to
+  // travel by AirDrop, email or a chat, so its keys are AES-GCM encrypted with a key made from
+  // the code (PBKDF2), and the code is only ever shown on the sending screen, never sent.
   const SETUP_KEYS = {
     apify: 'kickbros_apify_token', serper: 'kickbros_serper_token',
     supaUrl: 'kickbros_supabase_url', supaKey: 'kickbros_supabase_anon_key', github: 'kickbros_github_token'
   };
   const SETUP_TTL_MS = 30 * 60 * 1000;
   const APP_URL = 'https://td169.github.io/kickbros-product-search/';
-  function b64urlEncode(str) {
-    const bytes = new TextEncoder().encode(str);
+  function bytesToB64url(bytes) {
     let bin = '';
     bytes.forEach(b => { bin += String.fromCharCode(b); });
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
-  function b64urlDecode(s) {
+  function b64urlToBytes(s) {
     const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
-    return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
   }
+  function b64urlEncode(str) { return bytesToB64url(new TextEncoder().encode(str)); }
+  function b64urlDecode(s) { return new TextDecoder().decode(b64urlToBytes(s)); }
+  const SETUP_CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // no 0/O or 1/I/L to misread
+  const SETUP_CODE_LEN = 8;                                       // 31^8, about 40 bits
+  const SETUP_PBKDF2_ITER = 600000;
+  const SETUP_NAMES = { apify: 'Apify', serper: 'Serper', supaUrl: 'Supabase URL', supaKey: 'Supabase key', github: 'GitHub' };
+  const SETUP_DONE_KEY = 'kickbros_setup_done';   // sessionStorage: the message to show after the reload
+  async function setupKeyFromCode(code, salt) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: SETUP_PBKDF2_ITER, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  // Saves whichever keys the link carried; throws if this browser won't store them.
+  function saveSetupKeys(k) {
+    const saved = [];
+    Object.keys(SETUP_KEYS).forEach(name => {
+      const v = typeof k[name] === 'string' ? k[name].trim() : '';
+      if (v) { localStorage.setItem(SETUP_KEYS[name], v); saved.push(name); }
+    });
+    return saved;
+  }
+  let lockedSetupBytes = null;   // a #setup2= link waiting for its code
   // What happened with a #setup= link on this load, shown in Settings once the page is up.
   const setupResult = (function readSetupLink() {
-    const m = /^#setup=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
-    if (!location.hash.startsWith('#setup=')) return null;
+    // A locked link's keys were added just before the reload that loaded them.
+    let done = null;
+    try { done = sessionStorage.getItem(SETUP_DONE_KEY); if (done) sessionStorage.removeItem(SETUP_DONE_KEY); } catch (e) {}
+    if (done) return { ok: true, text: done };
+    const hash = location.hash || '';
+    const locked = hash.startsWith('#setup2=');
+    if (!hash.startsWith('#setup=') && !locked) return null;
     // Out of the address bar and history first, whatever the link turns out to hold.
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    if (locked) {
+      const m2 = /^#setup2=([A-Za-z0-9_-]+)$/.exec(hash);
+      let bytes = null;
+      try { bytes = m2 ? b64urlToBytes(m2[1]) : null; } catch (e) { bytes = null; }
+      if (!bytes || bytes.length < 16 + 12 + 17) return { ok: false, text: 'That setup link is damaged. Make a new one on the other device.' };
+      lockedSetupBytes = bytes;
+      return { locked: true };
+    }
+    const m = /^#setup=([A-Za-z0-9_-]+)$/.exec(hash);
     if (!m) return { ok: false, text: 'That setup link is damaged. Make a new one on the other device.' };
     let data;
     try { data = JSON.parse(b64urlDecode(m[1])); } catch (e) { return { ok: false, text: 'That setup link is damaged. Make a new one on the other device.' }; }
     if (!data || data.v !== 1 || !data.k) return { ok: false, text: 'That setup link is damaged. Make a new one on the other device.' };
     if (!(data.exp > Date.now())) return { ok: false, text: 'That setup link has expired (they last 30 minutes). Make a new one on the other device.' };
-    const saved = [];
-    try {
-      Object.keys(SETUP_KEYS).forEach(k => {
-        const v = typeof data.k[k] === 'string' ? data.k[k].trim() : '';
-        if (v) { localStorage.setItem(SETUP_KEYS[k], v); saved.push(k); }
-      });
-    } catch (e) { return { ok: false, text: 'This browser wouldn’t store the keys (private browsing?). Open the link in a normal Safari tab.' }; }
-    const names = { apify: 'Apify', serper: 'Serper', supaUrl: 'Supabase URL', supaKey: 'Supabase key', github: 'GitHub' };
-    return { ok: true, text: 'Keys added from your setup link: ' + saved.map(k => names[k]).join(', ') + '.' };
+    let saved;
+    try { saved = saveSetupKeys(data.k); }
+    catch (e) { return { ok: false, text: 'This browser wouldn’t store the keys (private browsing?). Open the link in a normal Safari tab.' }; }
+    return { ok: true, text: 'Keys added from your setup link: ' + saved.map(k => SETUP_NAMES[k]).join(', ') + '.' };
   })();
 
   const TOKEN_KEY = 'kickbros_apify_token';
@@ -2993,7 +3072,12 @@
   });
 
   // Making the link: lazily loads a small QR library (cdnjs) only when asked.
-  let setupLink = '';
+  let setupLink = '';          // the phone QR's link (plain; never copied or shared)
+  let setupKeysNow = null;     // the keys this sheet is sending
+  let setupQrDrawn = false;
+  let setupLocked = null;      // { code, link } for a computer, made once per opening of the sheet
+  let setupLockedJob = null;
+  let setupRun = 0;            // bumped on open/close, so a slow QR/lock can't fill a reopened sheet
   function loadQrLib() {
     if (window.QRCode) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -3004,33 +3088,148 @@
       document.head.appendChild(s);
     });
   }
-  el('setupDeviceBtn').addEventListener('click', async () => {
-    const k = {};
-    Object.keys(SETUP_KEYS).forEach(name => { const v = localStorage.getItem(SETUP_KEYS[name]); if (v) k[name] = v; });
-    el('setupErr').textContent = '';
-    el('setupQr').innerHTML = '';
-    if (!Object.keys(k).length) { setupLink = ''; el('setupErr').textContent = 'There are no keys saved on this device to send.'; el('setupOverlay').classList.add('open'); return; }
-    const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : APP_URL;
-    setupLink = base + '#setup=' + b64urlEncode(JSON.stringify({ v: 1, exp: Date.now() + SETUP_TTL_MS, k }));
-    el('setupOverlay').classList.add('open');
+  function setupBase() {
+    return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : APP_URL;
+  }
+  async function drawSetupQr() {
+    if (setupQrDrawn || !setupKeysNow) return;
+    setupQrDrawn = true;
+    const run = setupRun;
+    setupLink = setupBase() + '#setup=' + b64urlEncode(JSON.stringify({ v: 1, exp: Date.now() + SETUP_TTL_MS, k: setupKeysNow }));
     try {
       await loadQrLib();
+      if (run !== setupRun) return;
       new window.QRCode(el('setupQr'), { text: setupLink, width: 252, height: 252, correctLevel: window.QRCode.CorrectLevel.L });
     } catch (e) {
+      if (run !== setupRun) return;
       console.error('setup QR', e);
+      setupQrDrawn = false;
       el('setupQr').innerHTML = '';
-      el('setupErr').textContent = 'The QR code couldn’t be drawn. Copy the link instead.';
+      el('setupErr').textContent = 'The QR code couldn’t be drawn. Use “Computer (link)” instead: it works for a phone too.';
     }
+  }
+  async function makeLockedLink(k) {
+    const code = Array.from(crypto.getRandomValues(new Uint32Array(SETUP_CODE_LEN)), n => SETUP_CODE_CHARS[n % SETUP_CODE_CHARS.length]).join('');
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await setupKeyFromCode(code, salt);
+    const plain = new TextEncoder().encode(JSON.stringify({ v: 2, exp: Date.now() + SETUP_TTL_MS, k }));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
+    const all = new Uint8Array(salt.length + iv.length + ct.length);
+    all.set(salt); all.set(iv, salt.length); all.set(ct, salt.length + iv.length);
+    return { code, link: setupBase() + '#setup2=' + bytesToB64url(all) };
+  }
+  function fmtSetupCode(code) { return code.slice(0, 4) + '-' + code.slice(4); }
+  async function ensureLockedLink() {
+    if (setupLocked || !setupKeysNow) return;
+    const run = setupRun;
+    el('setupCopy').disabled = el('setupShare').disabled = true;
+    try {
+      if (!window.crypto || !crypto.subtle) throw new Error('no WebCrypto');
+      if (!setupLockedJob) setupLockedJob = makeLockedLink(setupKeysNow);
+      const made = await setupLockedJob;
+      if (run !== setupRun) return;
+      setupLocked = made;
+      el('setupCode').textContent = fmtSetupCode(made.code);
+      el('setupCopy').disabled = el('setupShare').disabled = false;
+    } catch (e) {
+      if (run !== setupRun) return;
+      console.error('setup lock', e);
+      setupLockedJob = null;
+      el('setupErr').textContent = 'This browser couldn’t make a locked link. Try Safari, Chrome or Edge.';
+    }
+  }
+  function setupPane(name) {
+    el('setupSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.pane === name)));
+    el('setupPhonePane').hidden = name !== 'phone';
+    el('setupComputerPane').hidden = name !== 'computer';
+    el('setupErr').textContent = '';
+    if (name === 'phone') drawSetupQr(); else ensureLockedLink();
+  }
+  el('setupSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-pane]');
+    if (b) setupPane(b.dataset.pane);
   });
-  function closeSetup() { el('setupOverlay').classList.remove('open'); el('setupQr').innerHTML = ''; setupLink = ''; }
+  el('setupDeviceBtn').addEventListener('click', () => {
+    setupRun++;
+    const k = {};
+    Object.keys(SETUP_KEYS).forEach(name => { const v = localStorage.getItem(SETUP_KEYS[name]); if (v) k[name] = v; });
+    setupKeysNow = Object.keys(k).length ? k : null;
+    setupQrDrawn = false; setupLocked = null; setupLockedJob = null; setupLink = '';
+    el('setupErr').textContent = '';
+    el('setupQr').innerHTML = '';
+    el('setupCode').textContent = '····-····';
+    el('setupShare').hidden = !(navigator.share && (!navigator.canShare || navigator.canShare({ url: APP_URL })));
+    el('setupSeg').hidden = !setupKeysNow;
+    el('setupOverlay').classList.add('open');
+    if (!setupKeysNow) {
+      el('setupPhonePane').hidden = el('setupComputerPane').hidden = true;
+      el('setupErr').textContent = 'There are no keys saved on this device to send.';
+      return;
+    }
+    // A phone can't scan its own screen, so from a phone the likely other device is a computer;
+    // from a computer, it's a phone with a camera.
+    setupPane(window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'computer' : 'phone');
+  });
+  function closeSetup() {
+    setupRun++;
+    el('setupOverlay').classList.remove('open');
+    el('setupQr').innerHTML = '';
+    el('setupCode').textContent = '····-····';
+    setupLink = ''; setupKeysNow = null; setupLocked = null; setupLockedJob = null; setupQrDrawn = false;
+  }
   el('setupClose').addEventListener('click', closeSetup);
   el('setupCancel').addEventListener('click', closeSetup);
   el('setupOverlay').addEventListener('click', e => { if (e.target === el('setupOverlay')) closeSetup(); });
   el('setupCopy').addEventListener('click', async () => {
-    if (!setupLink) return;
-    try { await navigator.clipboard.writeText(setupLink); el('setupCopy').textContent = 'Copied'; setTimeout(() => { el('setupCopy').textContent = 'Copy link'; }, 1600); }
-    catch (e) { el('setupErr').textContent = 'Couldn’t copy here. Long-press the QR code’s link on the other device instead.'; }
+    if (!setupLocked) return;
+    try { await navigator.clipboard.writeText(setupLocked.link); el('setupCopy').textContent = 'Copied'; setTimeout(() => { el('setupCopy').textContent = 'Copy link'; }, 1600); }
+    catch (e) { el('setupErr').textContent = el('setupShare').hidden ? 'Couldn’t copy here.' : 'Couldn’t copy here. Use Share or AirDrop instead.'; }
   });
+  // Only the link is shared, never the code.
+  el('setupShare').addEventListener('click', async () => {
+    if (!setupLocked) return;
+    try { await navigator.share({ title: 'KICKBROS setup link', url: setupLocked.link }); }
+    catch (e) { if (!e || e.name !== 'AbortError') el('setupErr').textContent = 'Couldn’t open sharing here. Copy the link instead.'; }
+  });
+
+  // On the device being set up: a locked link (#setup2=) waits in Settings for its code.
+  async function unlockSetup() {
+    const err = el('setupCodeErr'), btn = el('setupCodeBtn');
+    err.textContent = '';
+    if (!lockedSetupBytes) return;
+    const code = el('setupCodeInput').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== SETUP_CODE_LEN) { err.textContent = 'The code is 8 letters and numbers, shown on the other device.'; return; }
+    if (!window.crypto || !crypto.subtle) { err.textContent = 'This browser can’t open locked links. Try Safari, Chrome or Edge.'; return; }
+    btn.disabled = true; btn.textContent = 'Checking…';
+    let data = null;
+    try {
+      const b = lockedSetupBytes;
+      const key = await setupKeyFromCode(code, b.slice(0, 16));
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(16, 28) }, key, b.slice(28));
+      data = JSON.parse(new TextDecoder().decode(plain));
+    } catch (e) { data = null; }
+    btn.disabled = false; btn.textContent = 'Add keys';
+    if (!data) { err.textContent = 'That code doesn’t match this link. If the sheet was closed on the other device, it made a new code: send its new link too.'; return; }
+    if (data.v !== 2 || !data.k) { err.textContent = 'That setup link is damaged. Make a new one on the other device.'; return; }
+    if (!(data.exp > Date.now())) { err.textContent = 'That setup link has expired (they last 30 minutes). Make a new one on the other device.'; return; }
+    let saved;
+    try { saved = saveSetupKeys(data.k); }
+    catch (e) { err.textContent = 'This browser wouldn’t store the keys (private browsing?). Open the link in a normal window.'; return; }
+    if (!saved.length) { err.textContent = 'That link had no keys in it.'; return; }
+    lockedSetupBytes = null;
+    const text = 'Keys added from your setup link: ' + saved.map(k => SETUP_NAMES[k]).join(', ') + '.';
+    // Reload so every field and the Supabase connection start from the new keys.
+    try { sessionStorage.setItem(SETUP_DONE_KEY, text); } catch (e) {}
+    location.reload();
+  }
+  el('setupCodeBtn').addEventListener('click', unlockSetup);
+  // A setup link pasted into a tab that already has the app open only changes the #fragment, so
+  // the page doesn't load again and readSetupLink never sees it: load it again so it does.
+  window.addEventListener('hashchange', () => {
+    if (/^#setup2?=/.test(location.hash)) location.reload();
+  });
+  el('setupCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') unlockSetup(); });
 
   filterBtn.addEventListener('click', () => {
     filterPanel.classList.toggle('open');
@@ -10428,7 +10627,12 @@
   });
 
   // A #setup= link was opened: show Settings with what happened.
-  if (setupResult) {
+  if (setupResult && setupResult.locked) {
+    el('setupUnlock').hidden = false;
+    switchTab('settings');
+    el('setupUnlock').scrollIntoView({ block: 'center' });
+    el('setupCodeInput').focus();
+  } else if (setupResult) {
     el('setupDone').textContent = setupResult.text;
     el('setupDone').style.color = setupResult.ok ? 'var(--profit)' : 'var(--danger)';
     el('setupDone').hidden = false;
