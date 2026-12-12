@@ -6,6 +6,23 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-12 — Marketplace: photos from Google for listings without one
+
+- **Cards with no photo get one from Google Images**, found by the item's name: one search per
+  watch reference ("Rolex 126610LN", shared by every listing of it) and one per fashion item. A
+  watch picture is only used if it's labelled with that reference. Saved, so nothing is searched
+  twice, on any device.
+- They fill in as you scroll. **"Find them all on Google"** (under the stats) does every card at
+  once: it asks first (about 2,700 searches, 1 Serper credit each, roughly an hour, one at a time),
+  shows progress, can be stopped, and carries on from where it was.
+- Always marked **"Google image"**, and in a listing "Photo from Google, not the seller's". No logo
+  download for these.
+- Every Serper search in the app now waits its turn, so finding photos never overlaps a price check.
+- **To do, once:** run the `marketplace_images` SQL under "Marketplace" in CLAUDE.md in the
+  Supabase SQL editor (the Marketplace shows a "Copy the SQL" button until it's there).
+
+---
+
 ## 2026-12-12 — Marketplace: HK dollar prices, group chats by name, photos with the logo
 
 - **Prices read properly.** "11k" is 11,000 however it's written ("hkd581kk", "usdt~545k",

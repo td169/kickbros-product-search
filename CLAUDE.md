@@ -440,6 +440,10 @@ this app relies on, sometimes returning a completely different product. `trySerp
 `tryImageFallback` await each call before starting the next; do not refactor these back to
 `Promise.all`. The same goes for `runCheck`'s follow-ups after a scrape: `serperFollowUps` runs
 the price fallback and then the image fallback in turn (they used to be fired side by side).
+**Since 2026-12-12 `serperSend` enforces it for the whole app**: every Serper request (Lens and the
+Marketplace's background photo search included) waits for the one before it to finish
+(`serperChain`), and `serperActive` counts requests waiting or in flight, so background work can
+hold back until a price check is done. `serperSendNow` is the old body; don't call it directly.
 
 Image URLs from Serper's `/search`/`organic` results point at the source site's own CDN and are
 blocked by the same bot protection as the page itself. `serperImageSearch` uses the `/images`
@@ -1433,9 +1437,42 @@ runs the normal check. The card says "Found from a Marketplace listing (seller)"
 **Seller's price** and **Margin vs seller's price** (`#mpSellerRow`/`#mpMarginRow`: your sale price
 minus their price in £, in `recalc()`). `current.marketplace` is cleared by any other check.
 
+**Google photos for cards with none** (user instruction: "for everything that doesn't have an
+image, use what we do and get them images via the names"). Most watch listings are text only, so
+most cards had no picture. A card with no photo gets Google Images' picture for it, the same
+`/images` search Prices uses (`serperImageSearch`; Google's own gstatic thumbnail, CORS `*`, cached
+a year): **one search per watch reference** (`"Rolex 126610LN"`, brand from `mpRefBrands`, now a
+map ref → most-named brand; every listing of it shares the picture) and **one per fashion item
+name** (brand + `mpNameForSearch`, brand words dropped however they're spelt, "&", size lists and
+trailing sizes dropped, 8 words at most, no picture for a name with no real word left). A watch
+picture counts only if its title/link/URL has the reference in it (the first result often doesn't);
+a fashion one needs a word of the name. Code: the `mpImg*` functions above the detail sheet.
+- Saved in **`marketplace_images`** (`key` = `ref:<ref>` / `name:<folded query>`, `url` the
+  thumbnail, `''` = searched and nothing usable, `full_url` the original, `source`), so nothing is
+  searched twice on any device, and a re-import or `--reprocess` never touches it.
+- **When**: cards are searched as they come near the screen (an IntersectionObserver; a card that
+  scrolls away before its turn is dropped from the queue, an opened listing goes first), one at a
+  time and only while no other Serper request is waiting (see the Serper section). The line under
+  the stats (`#mpImgRow`) says how many cards still have none; **"Find them all on Google"** asks
+  first (count, 1 Serper credit each, rough time), then runs them all in the background with
+  progress and Stop; it carries on from where it was after a reload since everything's saved.
+  Live 2026-12-12: 2,648 named watch references + 69 fashion items without a photo (dry run with
+  Serper stubbed; references whose listings have a seller's photo, unnamed ones and hidden ones
+  aren't counted).
+- A failed search (Serper refusing, e.g. no credits, or unreachable) stops everything with the
+  reason and "Try again"; nothing is saved for it.
+- **Shown as Google's, never as the seller's**: contained on white with a "Google image" tag on the
+  card; in a listing or a reference's sheet, the original picture when its site lets it load
+  (`no-referrer`), else the thumbnail, with "Photo from Google (site), not the seller's". No
+  "Download with logo" for it. The searches are in "Copy what Google returned" (`mpImgLog`, last 40).
+- `mpFetchAll` reads its first page with `count: 'exact'` instead of a HEAD count: a table that
+  doesn't exist answers HEAD with an empty 404, which supabase-js reads as "no rows", so a missing
+  table looked empty (the photo search ran once per page load before its save failed). With
+  `marketplace_images` missing, the line says to run its SQL and offers to copy it.
+
 **Settings → "Delete all marketplace data"** (confirm first) removes every photo under `p/` and
 `t/` (an empty answer from `remove()` means the delete policy is missing, and it says so), then
-all rows of the three tables.
+all rows of the Marketplace tables, `marketplace_images` included.
 
 **Tested** (2026-12-12) with synthetic exports only (made-up names, Ofcom drama numbers,
 generated photos): an iPhone zip, an Android zip in US date order, Android .txt files, a CSV; the
@@ -1510,6 +1547,17 @@ create table if not exists marketplace_group_links (
 );
 alter table marketplace_group_links enable row level security;
 create policy "allow all" on marketplace_group_links for all using (true) with check (true);
+
+create table if not exists marketplace_images (
+  key text primary key,
+  query text,
+  url text,
+  full_url text,
+  source text,
+  created_at timestamptz default now()
+);
+alter table marketplace_images enable row level security;
+create policy "allow all" on marketplace_images for all using (true) with check (true);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('marketplace-images', 'marketplace-images', true, 2097152, array['image/jpeg'])

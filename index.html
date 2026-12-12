@@ -1614,6 +1614,15 @@
   .mp-card-img img{width:100%;height:100%;object-fit:cover;display:block;}
   .mp-card-ph{padding:12px;font-size:12px;line-height:1.35;color:var(--muted);text-align:center;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;}
   .mp-card-ref-ph{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:19px;font-weight:700;color:var(--ink);letter-spacing:-.01em;padding:10px;text-align:center;word-break:break-all;}
+  .mp-card-img img.mp-gimg{object-fit:contain;background:#fff;}
+  .mp-card-ph[hidden],.mp-card-ref-ph[hidden],.mp-d-gimg[hidden],.mp-img-row[hidden]{display:none;}
+  .mp-gtag{position:absolute;left:6px;bottom:6px;padding:2px 6px;border-radius:var(--radius-pill);background:rgba(0,0,0,.62);color:#fff;font-size:9.5px;font-weight:600;letter-spacing:.02em;}
+  .mp-d-gimg{margin:0 0 14px;}
+  .mp-d-gimg img{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:var(--radius-md);background:#fff;}
+  .mp-d-gimg .mp-d-note{margin:6px 0 0;}
+  .mp-img-row{margin:-4px 0 12px;font-size:12.5px;line-height:1.5;color:var(--muted);}
+  .mp-img-row.err{color:var(--danger);}
+  .mp-img-row button{margin:0 0 0 6px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;}
   .mp-badge{position:absolute;top:7px;left:7px;padding:3px 7px;border-radius:var(--radius-pill);background:rgba(0,0,0,.66);color:#fff;font-size:10.5px;font-weight:700;}
   .mp-card-body{padding:9px 10px 11px;display:flex;flex-direction:column;gap:2px;min-width:0;}
   .mp-card-brand{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2621,6 +2630,7 @@
     </div>
     <input type="file" id="mpFile" multiple accept=".zip,.txt,.csv,.html,.htm,application/zip,text/plain,text/csv,text/html" hidden>
     <p class="mp-stats" id="mpStats">Loading…</p>
+    <p class="mp-img-row" id="mpImgRow" hidden></p>
     <div class="mp-progress" id="mpProgress" hidden>
       <div class="mp-progress-bar"><span id="mpProgressFill"></span></div>
       <div class="mp-progress-text" id="mpProgressText"></div>
@@ -3154,7 +3164,7 @@
   el('copySearchLog').addEventListener('click', async () => {
     const note = el('copySearchLogNote');
     // The last photo search (lensLog) goes first, then the searches for the last product checked.
-    const log = lensLog.concat(serperLog, ebayLog);
+    const log = lensLog.concat(serperLog, ebayLog, mpImgLog);
     if (!log.length) { note.textContent = 'nothing searched yet, check a product first'; return; }
     const text = JSON.stringify(log, null, 1);
     try { await navigator.clipboard.writeText(text); note.textContent = 'copied (' + log.length + ' searches), paste it to Claude'; }
@@ -8245,7 +8255,24 @@
     return new Response(text, { status: res.status, headers: { 'Content-Type': 'application/json' } });
   }
   // Returns { res, via }. Throws (with .tried and .userMessage) only when no route got an answer.
+  // Every Serper request in the app waits for the one before it to finish (the "never two at once"
+  // rule, kept even when the Marketplace is finding photos in the background while a price check
+  // runs). serperActive counts requests waiting or in flight, so background work can hold back.
+  let serperChain = Promise.resolve(), serperActive = 0;
   async function serperSend(endpoint, bodyObj, token) {
+    serperActive++;
+    const before = serperChain;
+    let release;
+    serperChain = new Promise(r => { release = r; });
+    try {
+      await before;
+      return await serperSendNow(endpoint, bodyObj, token);
+    } finally {
+      serperActive--;
+      release();
+    }
+  }
+  async function serperSendNow(endpoint, bodyObj, token) {
     const first = serperPreferred();
     const order = [first].concat(SERPER_ROUTES.filter(v => v !== first));
     const tried = [];
@@ -12096,10 +12123,16 @@
   // A listing with no brand ("WTS size 42 £965 each", a gift-card or trading-signal post) has
   // nothing to go on, so it's left out unless "Show listings with no brand" is ticked. A watch
   // counts as named when another listing of its reference has the brand.
-  let mpRefBrands = new Set();
+  let mpRefBrands = new Map();   // reference → the brand most of its listings name
   function mpIndexRefBrands() {
-    mpRefBrands = new Set();
-    (mpRows || []).concat(mpExtra || []).forEach(r => { if (r.brand && r._ref) mpRefBrands.add(r._ref); });
+    const n = new Map();
+    (mpRows || []).concat(mpExtra || []).forEach(r => {
+      if (!r.brand || !r._ref) return;
+      const m = n.get(r._ref) || {};
+      m[r.brand] = (m[r.brand] || 0) + 1;
+      n.set(r._ref, m);
+    });
+    mpRefBrands = new Map([...n].map(([ref, m]) => [ref, Object.keys(m).sort((a, b) => m[b] - m[a])[0]]));
   }
   function mpNamed(r) { return r.kind !== 'listing' || !!r.brand || (!!r._ref && mpRefBrands.has(r._ref)); }
 
@@ -12193,12 +12226,15 @@
   }
 
   // ---- loading ----
+  // The first page comes with the total. Not a HEAD request for the count: a table that doesn't
+  // exist answers HEAD with an empty 404, which supabase-js reads as "no rows", so a missing table
+  // looked like an empty one (the photo search then ran once per page load before finding out).
   async function mpFetchAll(table, select, filter, orderCol) {
     const f = filter || (q => q);
-    const head = await f(db.from(table).select('*', { count: 'exact', head: true }));
-    if (head.error) throw head.error;
-    const total = head.count || 0, pages = [];
-    for (let from = 0; from < total; from += 1000) pages.push(from);
+    const first = await f(db.from(table).select(select, { count: 'exact' })).order(orderCol || 'id').range(0, 999);
+    if (first.error) throw first.error;
+    const total = first.count || 0, pages = [];
+    for (let from = 1000; from < total; from += 1000) pages.push(from);
     const out = new Array(pages.length);
     let next = 0;
     const worker = async () => {
@@ -12210,7 +12246,7 @@
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    return [].concat(...out);
+    return (first.data || []).concat(...out);
   }
   function mpPrepRow(r) {
     r.sellers = Array.isArray(r.sellers) ? r.sellers : [];
@@ -12249,6 +12285,14 @@
         mpRows = rows.map(mpPrepRow);
         mpExtra = null;
         mpIndexRefBrands();
+        try {
+          const imgs = await mpFetchAll('marketplace_images', 'key,url,full_url,source', null, 'key');
+          mpImgs = new Map(imgs.map(i => [i.key, { url: i.url || '', full: i.full_url || '', source: i.source || '' }]));
+          mpImgsState = 'ok';
+        } catch (e) {
+          mpImgsState = mpMissingTable(e) ? 'missing' : 'error';
+          if (mpImgsState === 'error') console.error('marketplace images', e);
+        }
         try { mpLinks = await mpFetchAll('marketplace_group_links', '*', null, 'code'); } catch (e) { mpLinks = []; }
         setTimeout(mpLookupLinkNames, 0);
         const last = await db.from('marketplace_messages').select('created_at').order('created_at', { ascending: false }).limit(1);
@@ -12449,6 +12493,7 @@
     const n = mpActiveFilterCount(mpFilters[mpSection]);
     el('mpFiltersBtn').textContent = n ? 'Filters · ' + n : 'Filters';
     el('mpFiltersBtn').classList.toggle('on', !!n);
+    mpImgResetScreen();
     el('mpGrid').innerHTML = '';
     mpShown = 0;
     const empty = el('mpEmpty');
@@ -12473,7 +12518,7 @@
   if (mpObserver) mpObserver.observe(el('mpSentinel'));
   else window.addEventListener('scroll', () => { if (mpShown < mpCards.length && el('mpSentinel').getBoundingClientRect().top < innerHeight + 800) mpRenderMore(); }, { passive: true });
 
-  function mpImgBox(row, fallbackText, refText) {
+  function mpImgBox(row, fallbackText, refText, job) {
     const box = mpEl('div', 'mp-card-img');
     if (row && row.photos.length) {
       const img = document.createElement('img');
@@ -12481,14 +12526,21 @@
       img.src = mpPublicUrl('t', row.photos[0]);
       img.onerror = () => { if (!img.dataset.big) { img.dataset.big = '1'; img.src = mpPublicUrl('p', row.photos[0]); } else img.remove(); };
       box.appendChild(img);
-    } else if (refText) box.appendChild(mpEl('div', 'mp-card-ref-ph', refText));
+      return box;
+    }
+    if (refText) box.appendChild(mpEl('div', 'mp-card-ref-ph', refText));
     else box.appendChild(mpEl('div', 'mp-card-ph', (fallbackText || '').slice(0, 220)));
+    if (job) {
+      box.dataset.imgKey = job.key;
+      if (mpImgs.has(job.key)) mpImgFillCard(box, mpImgs.get(job.key));
+      else if (mpImgObserver && mpImgSearchable()) { box._imgJob = job; mpImgObserver.observe(box); }
+    }
     return box;
   }
   function mpCard(r) {
     const b = mpEl('button', 'mp-card');
     b.type = 'button';
-    const img = mpImgBox(r, r.raw_text, r.section === 'watch' ? r.watch_ref : null);
+    const img = mpImgBox(r, r.raw_text, r.section === 'watch' ? r.watch_ref : null, mpImgJobForRow(r));
     if ((r.repost_count || 1) > 1) img.appendChild(mpEl('span', 'mp-badge', '×' + r.repost_count));
     if (r.kind !== 'listing') img.appendChild(mpEl('span', 'mp-badge', r.kind === 'request' ? 'WTB' : r.kind === 'link' ? 'Link' : 'Chat'));
     b.appendChild(img);
@@ -12511,7 +12563,7 @@
     if (!g.ref) return mpCard(g.rows[0]);
     const b = mpEl('button', 'mp-card');
     b.type = 'button';
-    const img = mpImgBox(g.photoRow, '', g.ref);
+    const img = mpImgBox(g.photoRow, '', g.ref, g.photoRow ? null : mpImgJobForRef(g.ref, g.brand || mpRefBrands.get(g.ref)));
     if (g.rows.length > 1) img.appendChild(mpEl('span', 'mp-badge', g.sellers + (g.sellers === 1 ? ' seller' : ' sellers') + ' · ' + g.rows.length));
     b.appendChild(img);
     const body = mpEl('div', 'mp-card-body');
@@ -12530,6 +12582,267 @@
     return b;
   }
 
+  // ---- Google photos for listings with none ----
+  // Most watch listings are text only (a dealer's list of references), so most cards had no
+  // picture. A card with no photo gets one from Google Images, the same /images search Prices uses
+  // for a product's photo (serperImageSearch): Google's own gstatic thumbnail, which always loads.
+  // One search per watch reference ("Rolex 126610LN", shared by every listing of it) and one per
+  // fashion item name (brand + the cleaned name), each saved in marketplace_images (key → picture;
+  // url '' = searched, nothing usable), so nothing is ever searched twice, on any device. A watch
+  // picture only counts if its title or link has the reference in it; a fashion one needs a word
+  // of the item's name. Cards are searched as they come on screen (one at a time, and only when no
+  // other Serper request is waiting: see serperSend), or all at once with "Find them on Google".
+  // The picture is always marked as Google's, never offered for "Download with logo".
+  const MP_IMG_JUNK = new Set('sold available electronics stock pm dm me take all price prices each pair pairs item items sale wts wtb fs ft offer offers'.split(' '));
+  let mpImgs = new Map();         // key → { url, full, source }; url '' = searched, nothing usable
+  let mpImgsState = 'idle';       // 'ok', 'missing' (table not set up) or 'error'
+  const mpImgQueue = [];          // cards on screen and an open listing, first come first served
+  let mpImgBulk = null;           // "Find them on Google": { jobs, i, stop, finished }
+  let mpImgRunning = false;
+  let mpImgProblem = null;        // why searching stopped (key refused, no connection…)
+  let mpImgConfirm = false;
+  const mpImgLog = [];
+  const MP_IMG_SQL = 'create table if not exists marketplace_images (key text primary key, query text, url text, full_url text, source text, created_at timestamptz default now()); alter table marketplace_images enable row level security; create policy "allow all" on marketplace_images for all using (true) with check (true);';
+
+  function mpImgSearchable() { return !!db && mpImgsState === 'ok' && !mpImgProblem && !!serperTokenInput.value.trim(); }
+  function mpImgJobForRef(ref, brand) {
+    if (!ref || !brand) return null;
+    return { key: 'ref:' + ref, query: brand + ' ' + ref, ref };
+  }
+  function mpImgWords(name, brand) {
+    return [...ebayTokens(name, brand)].filter(t => !MP_IMG_JUNK.has(t) && !/^\d+$/.test(t) && t.length >= 2);
+  }
+  function mpImgJobForRow(r) {
+    if (r.kind !== 'listing' || r.photos.length) return null;
+    if (r.section === 'watch' && r._ref) return mpImgJobForRef(r._ref, r.brand || mpRefBrands.get(r._ref));
+    if (!r.brand) return null;
+    // Brand words go however they're spelt ("Hermes" under Hermès, "C.P" under C.P. Company), so
+    // do "&", size lists ("7,8,8.5") and sizes left at the end ("Prada cups light grey 8"); a
+    // number inside the name stays ("Jordan 11 gamma blue", "Keepall 45").
+    const brandWords = new Set(ebayWords(r.brand));
+    let toks = mpNameForSearch(r, { name: r.brand }).replace(/^\d+[.)]\s*/, '').split(/\s+/)
+      .map(t => t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+      .filter(t => t && !/,/.test(t) && !(ebayWords(t).length && ebayWords(t).every(w => brandWords.has(w))));
+    while (toks.length && /^[\d.\/]+$/.test(toks[toks.length - 1])) toks.pop();
+    toks = toks.slice(0, 8);
+    while (toks.length && /^[\d.\/]+$/.test(toks[toks.length - 1])) toks.pop();
+    const name = toks.join(' ');
+    const words = mpImgWords(name, r.brand);
+    if (!words.length) return null;
+    const query = r.brand + ' ' + name;
+    return { key: 'name:' + fold4search(query).toLowerCase().trim(), query, words };
+  }
+  // Every search still to do for what the Marketplace shows: references none of whose listings
+  // has a photo (most listed first), then fashion items.
+  function mpImgPendingJobs() {
+    const refs = new Map(), names = [], withPhoto = new Set();
+    (mpRows || []).forEach(r => { if (r._ref && r.photos.length) withPhoto.add(r._ref); });
+    (mpRows || []).forEach(r => {
+      if (r.hidden || r.kind !== 'listing' || !mpNamed(r) || r.photos.length) return;
+      if (r.section === 'watch' && r._ref) {
+        if (withPhoto.has(r._ref)) return;
+        const e = refs.get(r._ref) || { n: 0, job: mpImgJobForRef(r._ref, r.brand || mpRefBrands.get(r._ref)) };
+        e.n++;
+        refs.set(r._ref, e);
+      } else names.push(mpImgJobForRow(r));
+    });
+    const seen = new Set(), out = [];
+    [...refs.values()].sort((a, b) => b.n - a.n).map(e => e.job).concat(names).forEach(j => {
+      if (j && !seen.has(j.key) && !mpImgs.has(j.key)) { seen.add(j.key); out.push(j); }
+    });
+    return out;
+  }
+
+  function mpFlat(s) { return MP.fold(String(s || '')).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  async function mpImgSearch(job, token) {
+    const body = { q: job.query, num: 10, gl: 'gb', hl: 'en' };
+    const { res } = await serperSend('images', body, token);
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) {
+      const err = new Error('Google search refused it (' + res.status + (data && data.message ? ': ' + data.message : '') + ')');
+      err.status = res.status;
+      throw err;
+    }
+    const imgs = ((data && data.images) || []).filter(i => i && i.thumbnailUrl);
+    const text = i => [i.title, i.link, i.imageUrl, i.source, i.domain].filter(Boolean).join(' ');
+    let hit;
+    if (job.ref) {
+      const want = mpFlat(job.ref);
+      hit = imgs.find(i => mpFlat(text(i)).includes(want));
+    } else {
+      hit = imgs.find(i => { const t = new Set(ebayWords(text(i))); return job.words.some(w => t.has(w)); });
+    }
+    mpImgLog.push({ kind: 'images (marketplace)', q: job.query, picked: hit ? { title: hit.title, source: hit.source, link: hit.link } : 'nothing that matches',
+      results: imgs.map(i => ({ title: i.title, source: i.source, link: i.link })) });
+    if (mpImgLog.length > 40) mpImgLog.splice(0, mpImgLog.length - 40);
+    return hit ? { url: hit.thumbnailUrl, full: hit.imageUrl || '', source: hit.source || hit.domain || '' } : { url: '', full: '', source: '' };
+  }
+  async function mpImgSave(job, got) {
+    if (!db) return;
+    const { error } = await db.from('marketplace_images').upsert({ key: job.key, query: job.query, url: got.url, full_url: got.full || null, source: got.source || null });
+    if (error) {
+      console.error('marketplace_images save', error);
+      if (mpMissingTable(error)) { mpImgsState = 'missing'; mpImgRenderRow(); }
+    }
+  }
+
+  // Wanted now (a card scrolled into view, a listing opened): ahead of the "find them all" run.
+  function mpImgWant(job, first) {
+    if (!job || mpImgs.has(job.key) || !mpImgSearchable()) return;
+    const at = mpImgQueue.findIndex(j => j.key === job.key);
+    if (at >= 0) { if (!first) return; mpImgQueue.splice(at, 1); }
+    if (first) mpImgQueue.unshift(job); else mpImgQueue.push(job);
+    mpImgPump();
+  }
+  async function mpImgPump() {
+    if (mpImgRunning) return;
+    mpImgRunning = true;
+    try {
+      for (;;) {
+        let job = mpImgQueue.shift() || null;
+        if (!job && mpImgBulk && !mpImgBulk.stop) {
+          while (mpImgBulk.i < mpImgBulk.jobs.length && mpImgs.has(mpImgBulk.jobs[mpImgBulk.i].key)) mpImgBulk.i++;
+          job = mpImgBulk.jobs[mpImgBulk.i++] || null;
+        }
+        if (!job) break;
+        if (mpImgs.has(job.key)) continue;
+        if (!mpImgSearchable()) break;
+        // A price check (or anything else on Serper) goes first.
+        while (serperActive > 0) await new Promise(r => setTimeout(r, 400));
+        if (mpImgs.has(job.key)) continue;
+        let got;
+        try { got = await mpImgSearch(job, serperTokenInput.value.trim()); }
+        catch (e) {
+          console.error('marketplace photo search', job.query, e);
+          mpImgProblem = e.status ? e.message : (e.userMessage || 'Couldn’t reach Google (' + netErrorText(e) + ')');
+          mpImgQueue.length = 0;
+          break;
+        }
+        mpImgs.set(job.key, got);
+        mpImgApply(job.key);
+        mpImgRenderRow();
+        await mpImgSave(job, got);
+      }
+    } finally {
+      mpImgRunning = false;
+      if (mpImgBulk && (mpImgBulk.stop || mpImgProblem || mpImgBulk.i >= mpImgBulk.jobs.length)) mpImgBulk.finished = true;
+      mpImgRenderRow();
+    }
+  }
+  const mpImgObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      const job = e.target._imgJob;
+      if (!job) return;
+      if (e.isIntersecting && e.target.isConnected) mpImgWant(job);
+      else {
+        const at = mpImgQueue.findIndex(j => j.key === job.key && !j.keep);
+        if (at >= 0) mpImgQueue.splice(at, 1);
+      }
+    });
+  }, { rootMargin: '200px 0px' }) : null;
+  function mpImgResetScreen() {
+    if (mpImgObserver) { mpImgObserver.takeRecords(); mpImgObserver.disconnect(); }
+    const keep = mpImgQueue.filter(j => j.keep);
+    mpImgQueue.length = 0;
+    mpImgQueue.push(...keep);
+  }
+
+  function mpImgFillCard(box, got) {
+    delete box.dataset.imgKey;
+    box._imgJob = null;
+    if (mpImgObserver) mpImgObserver.unobserve(box);
+    if (!got || !got.url) return;
+    const ph = box.querySelector('.mp-card-ph, .mp-card-ref-ph');
+    const img = document.createElement('img');
+    const tag = mpEl('span', 'mp-gtag', 'Google image');
+    img.className = 'mp-gimg'; img.alt = ''; img.decoding = 'async'; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { img.remove(); tag.remove(); if (ph) ph.hidden = false; };
+    img.src = got.url;
+    if (ph) ph.hidden = true;
+    box.insertBefore(img, box.firstChild);
+    box.appendChild(tag);
+  }
+  // In a listing: the bigger picture when its site lets it load, else Google's thumbnail.
+  function mpImgFillDetail(c, got) {
+    delete c.dataset.imgKey;
+    c.innerHTML = '';
+    c.hidden = !(got && got.url);
+    if (c.hidden) return;
+    const img = document.createElement('img');
+    img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    let small = !got.full;
+    img.onerror = () => { if (!small) { small = true; img.src = got.url; } else c.hidden = true; };
+    img.src = got.full || got.url;
+    c.appendChild(img);
+    c.appendChild(mpEl('p', 'mp-d-note', 'Photo from Google' + (got.source ? ' (' + got.source + ')' : '') + ', not the seller’s: it shows the model, not this one.'));
+  }
+  function mpImgDetailBox(job) {
+    const c = mpEl('div', 'mp-d-gimg');
+    c.hidden = true;
+    if (!job) return c;
+    c.dataset.imgKey = job.key;
+    if (mpImgs.has(job.key)) mpImgFillDetail(c, mpImgs.get(job.key));
+    else mpImgWant(Object.assign({ keep: true }, job), true);
+    return c;
+  }
+  function mpImgApply(key) {
+    const got = mpImgs.get(key);
+    document.querySelectorAll('#mpGrid [data-img-key], #mpDetailBody [data-img-key]').forEach(b => {
+      if (b.dataset.imgKey !== key) return;
+      if (b.classList.contains('mp-d-gimg')) mpImgFillDetail(b, got); else mpImgFillCard(b, got);
+    });
+  }
+
+  // The line under the stats: how many cards still have no photo, and the "find them all" run.
+  function mpImgRenderRow() {
+    const row = el('mpImgRow');
+    row.innerHTML = '';
+    row.classList.remove('err');
+    if (!db || !mpRows || !mpRows.length) { row.hidden = true; return; }
+    const say = (text, err) => { row.appendChild(document.createTextNode(text)); if (err) row.classList.add('err'); };
+    const button = (text, fn) => { const b = mpEl('button', '', text); b.type = 'button'; b.addEventListener('click', fn); row.appendChild(b); return b; };
+    const n = x => x.toLocaleString('en-GB');
+    row.hidden = false;
+    if (mpImgsState === 'missing') {
+      say('To find photos for listings without one, run the marketplace_images SQL under “Marketplace” in CLAUDE.md once.');
+      button('Copy the SQL', async ev => { try { await navigator.clipboard.writeText(MP_IMG_SQL); ev.target.textContent = 'Copied'; } catch (e) { ev.target.textContent = 'Couldn’t copy'; } });
+      return;
+    }
+    if (mpImgsState !== 'ok') { row.hidden = true; return; }
+    if (mpImgProblem) {
+      say('Photo search stopped: ' + mpImgProblem + '.', true);
+      button('Try again', () => { mpImgProblem = null; if (mpImgBulk) { mpImgBulk.stop = false; mpImgBulk.finished = false; } mpImgRenderRow(); mpImgPump(); mpApply(); });
+      return;
+    }
+    if (mpImgBulk && !mpImgBulk.finished) {
+      const done = mpImgBulk.jobs.filter(j => mpImgs.has(j.key)).length;
+      const found = mpImgBulk.jobs.filter(j => (mpImgs.get(j.key) || {}).url).length;
+      say('Finding photos on Google: ' + n(done) + ' of ' + n(mpImgBulk.jobs.length) + ' (' + n(found) + ' found).');
+      button('Stop', () => { mpImgBulk.stop = true; mpImgRenderRow(); });
+      return;
+    }
+    const pending = mpImgPendingJobs();
+    if (!pending.length) {
+      if (mpImgBulk && mpImgBulk.finished) {
+        const found = mpImgBulk.jobs.filter(j => (mpImgs.get(j.key) || {}).url).length;
+        say('Photos found for ' + n(found) + ' of ' + n(mpImgBulk.jobs.length) + '; Google had nothing that matched the rest.');
+      } else row.hidden = true;
+      return;
+    }
+    if (!serperTokenInput.value.trim()) { say(n(pending.length) + ' cards have no photo. Add your Serper key in Settings to find them on Google.'); return; }
+    if (mpImgConfirm) {
+      const mins = Math.max(1, Math.round(pending.length * 1.2 / 60));
+      say(n(pending.length) + ' Google image searches, 1 Serper credit each, one at a time (about ' + (mins >= 90 ? Math.round(mins / 60) + ' hours' : mins + (mins === 1 ? ' minute' : ' minutes')) + '). Keep the app open; if it stops, it carries on from where it was.');
+      button('Start', () => { mpImgConfirm = false; mpImgBulk = { jobs: pending, i: 0, stop: false, finished: false }; mpImgRenderRow(); mpImgPump(); });
+      button('Not now', () => { mpImgConfirm = false; mpImgRenderRow(); });
+      return;
+    }
+    const refs = pending.filter(j => j.ref).length;
+    say(n(pending.length) + (pending.length === 1 ? ' card has' : ' cards have') + ' no photo yet (' + [refs ? n(refs) + ' watch reference' + (refs === 1 ? '' : 's') : '', pending.length - refs ? n(pending.length - refs) + ' fashion item' + (pending.length - refs === 1 ? '' : 's') : ''].filter(Boolean).join(', ') + '). They fill in as you scroll.');
+    button('Find them all on Google', () => { mpImgConfirm = true; mpImgRenderRow(); });
+  }
+
   // ---- detail sheet ----
   function mpDetailOpen(title) {
     el('mpDetailTitle').textContent = title;
@@ -12544,6 +12857,7 @@
 
   function mpOpenRef(g) {
     const body = mpDetailOpen([g.brand, g.model].filter(Boolean).join(' · ') || 'Watch');
+    if (!g.photoRow) body.appendChild(mpImgDetailBox(mpImgJobForRef(g.ref, g.brand || mpRefBrands.get(g.ref))));
     body.appendChild(mpEl('div', 'mp-d-ref', g.ref));
     const c = g.cheapest;
     if (c && c.price != null) body.appendChild(mpEl('div', 'mp-d-price', (g.rows.length > 1 ? 'from ' : '') + mpPriceLine(c.price, c.currency)));
@@ -12591,7 +12905,7 @@
         body.appendChild(dots);
       }
       body.appendChild(mpLogoDownloadRow(r));
-    }
+    } else body.appendChild(mpImgDetailBox(mpImgJobForRow(r)));
     body.appendChild(mpEl('div', 'mp-d-brand', r.brand || (r.section === 'watch' ? 'Watch' : 'No brand found')));
     if (r.section === 'watch' && r.watch_ref) body.appendChild(mpEl('div', 'mp-d-ref', r.watch_ref));
     body.appendChild(mpEl('div', 'mp-d-item', r.item || (r.raw_text || '').split('\n')[0] || 'Photo'));
@@ -12956,6 +13270,7 @@
 
   function mpRenderAll() {
     mpRenderStats();
+    mpImgRenderRow();
     const links = mpSection === 'links';
     el('mpListPane').hidden = links;
     el('mpLinksPane').hidden = !links;
@@ -13241,13 +13556,16 @@
         }
       }
       const counts = {};
-      for (const [table, col] of [['marketplace_messages', 'hash'], ['marketplace_group_links', 'code'], ['marketplace_posts', 'id']]) {
+      for (const [table, col] of [['marketplace_messages', 'hash'], ['marketplace_group_links', 'code'], ['marketplace_images', 'key'], ['marketplace_posts', 'id']]) {
         const c = await db.from(table).select('*', { count: 'exact', head: true });
         counts[table] = c.count || 0;
         const { error } = await db.from(table).delete().not(col, 'is', null);
         if (error && !mpMissingTable(error)) throw error;
       }
       mpRows = null; mpExtra = null; mpLinks = null; mpLastImport = null;
+      if (mpImgBulk) mpImgBulk.stop = true;
+      mpImgQueue.length = 0;
+      mpImgs = new Map();
       try { localStorage.removeItem('kickbros_mp_rates'); } catch (e) { /* fine */ }
       out.style.color = 'var(--profit)';
       out.textContent = 'Deleted ' + counts.marketplace_posts.toLocaleString('en-GB') + ' listings, ' + counts.marketplace_messages.toLocaleString('en-GB') + ' message records, ' + counts.marketplace_group_links + (counts.marketplace_group_links === 1 ? ' group link and ' : ' group links and ') + photos.toLocaleString('en-GB') + ' photos.';
