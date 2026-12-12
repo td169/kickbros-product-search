@@ -6,6 +6,18 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-12 — Marketplace: price on the photo, bigger logo, no names on the cards
+
+- **"Add the price"** when downloading a listing's photos: an Instagram-style "£x" goes on each
+  photo, with **x = the seller's price + your markup**: over £3,000 +5%, £1,000 to £3,000 +10%,
+  under £1,000 +£60, rounded to the pound. Prices in HK$/US$/€ are turned into £ first. The tick
+  shows the figure and how it was worked out before you download.
+- **The logo is bigger**: about a third of the photo across (it was a fifth).
+- **Cards no longer show seller names**, just "2 sellers" when there's more than one. Names are
+  inside the listing.
+
+---
+
 ## 2026-12-12 — Marketplace: photos from Google for listings without one
 
 - **Cards with no photo get one from Google Images**, found by the item's name: one search per

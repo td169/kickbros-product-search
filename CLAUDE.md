@@ -1393,7 +1393,8 @@ redone next time.
 
 **The screen** loads listings only (`is_listing = true`) with a slim column list, in parallel
 pages of 1,000; requests/chat load when "Show requests / chat" is ticked. Chat text only ever goes
-in through `textContent`. Fashion / Watches / Groups switch with counts. **A listing with no
+in through `textContent`. Fashion / Watches / Groups switch with counts. Cards show no seller names (user instruction): just
+"N sellers" when there's more than one; the names are inside the listing. **A listing with no
 brand is left out** (user instruction: "if there's no name, hide it"; a watch counts as named when
 another listing of its reference has the brand, `mpNamed`), counts included, unless the filter
 "Show listings with no brand (N)" is ticked; requests/chat aren't affected. Fashion is a grid
@@ -1427,7 +1428,19 @@ colours have no text, so the logo-with-text is filled in that colour instead: us
 "the logowtext should be the main one"). To redo the outlines from a new logo file, trace its alpha
 (inverted: potrace fills the dark side) and keep the path's 745x792 box or update `MP_LOGO_W/H`.
 The note under the button says when a colour other than white was used. Phones get the share
-sheet (all photos at once), desktops a download per photo.
+sheet (all photos at once), desktops a download per photo. The logo is a third of the photo across
+(0.33 of the short side top centre, 0.3 bottom left; user: "upscale my logo", it was a fifth).
+
+**With the price** ("Add the price" tick in the same row, remembered in `kickbros_mp_logo_price`):
+every photo also gets an Instagram-caption-style **"£x"** (`mpDrawPriceCaption`: Inter 800 on a
+rounded box, bottom centre, or bottom right when the logo is bottom left; black box on a light
+patch, white on a dark one). **x = `mpSellPrice`**, the user's markup on the listing's price as the
+listing shows it (`sellers.find(price)`), in £ via the Marketplace rates: **over £3,000 +5%,
+£1,000 to £3,000 +10%, under £1,000 +£60**, rounded to the pound. The rule jumps at the edges
+(£3,000 → £3,300 but £3,001 → £3,151; £999 → £1,059, £1,000 → £1,100): that's the rule as given,
+don't smooth it. The tick shows the result and how it was made ("Seller's £1,350 + 10%") before
+anything is downloaded; with no price, or no rate for its currency yet, it's disabled and says
+why. The file name gets `-price`.
 
 **Check price**: the brand must be one `knownBrandsForRetail()` knows; the item name is cleaned
 (`mpNameForSearch`) and must name a model (`nameHasModelWord`); then `findBrandPageByName` (the

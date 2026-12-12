@@ -1652,6 +1652,11 @@
   .mp-logo-dl .btn-primary{flex:none;}
   .mp-list-title a.mp-wa{color:#fff;}
   .mp-logo-seg{margin:0;}
+  .mp-price-opt{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.35;color:var(--ink);cursor:pointer;}
+  .mp-price-opt input{margin:2px 0 0;width:18px;height:18px;flex:none;accent-color:var(--ink);}
+  .mp-price-opt span{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;}
+  .mp-price-opt small{flex-basis:100%;font-size:12px;color:var(--muted);}
+  .mp-price-opt input:disabled + span{color:var(--muted);}
   .mp-d-brand{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
   .mp-d-item{margin:2px 0 4px;font-size:18px;font-weight:800;line-height:1.3;}
   .mp-d-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;font-weight:800;letter-spacing:-.01em;}
@@ -12553,8 +12558,8 @@
     body.appendChild(price);
     const meta = [r.size, r.condition, r.section === 'watch' && r.watch_year, r.section === 'watch' && MP_SET_LABEL[r.watch_set]].filter(Boolean).join(' · ');
     if (meta) body.appendChild(mpEl('div', 'mp-card-meta', meta));
-    const s = r.sellers[0];
-    body.appendChild(mpEl('div', 'mp-card-seller', [s ? mpSellerLabel(s) + (r.sellers.length > 1 ? ' +' + (r.sellers.length - 1) : '') : '', r.groups.length + (r.groups.length === 1 ? ' group' : ' groups'), mpAgo(r.last_seen)].filter(Boolean).join(' · ')));
+    // No seller names on the card (user instruction): they're inside the listing.
+    body.appendChild(mpEl('div', 'mp-card-seller', [r.sellers.length > 1 ? r.sellers.length + ' sellers' : '', r.groups.length + (r.groups.length === 1 ? ' group' : ' groups'), mpAgo(r.last_seen)].filter(Boolean).join(' · ')));
     b.appendChild(body);
     b.addEventListener('click', () => mpOpenListing(r));
     return b;
@@ -12975,6 +12980,7 @@
   const MP_LOGO_W = 745, MP_LOGO_H = 792;
   const MP_LOGO_COLOURS = [['white', [255, 255, 255]], ['black', [10, 10, 10]], ['blue', [0, 176, 255]], ['grey', [125, 125, 125]]];
   const MP_LOGO_POS_KEY = 'kickbros_mp_logo_pos';
+  const MP_LOGO_PRICE_KEY = 'kickbros_mp_logo_price';
   const MP_LOGO_OUT = 1600;
   let mpLogoPath = null;
   function mpLogoShape() { return mpLogoPath || (mpLogoPath = new Path2D(MP_LOGO_PATH)); }
@@ -13005,7 +13011,39 @@
     if (scored[0].share <= 0.12) return scored[0].c;
     return scored.slice(1).reduce((best, x) => (x.share < best.share - 0.02 ? x : best)).c;
   }
-  async function mpStampPhoto(url, pos) {
+  // Your selling price for a listing, from the seller's price in £ (user's rule): over £3,000 +5%,
+  // £1,000 to £3,000 +10%, under £1,000 +£60. Whole pounds.
+  function mpSellPrice(gbp) {
+    if (gbp == null || !(gbp > 0)) return null;
+    return Math.round(gbp > 3000 ? gbp * 1.05 : gbp >= 1000 ? gbp * 1.10 : gbp + 60);
+  }
+  function mpSellRule(gbp) { return gbp > 3000 ? '+ 5%' : gbp >= 1000 ? '+ 10%' : '+ £60'; }
+  // The price as an Instagram-style caption: bold text on a rounded box, bottom centre (or bottom
+  // right when the logo is bottom left), black box on a light patch of photo, white on a dark one.
+  async function mpDrawPriceCaption(ctx, W, H, side, pos, text) {
+    try { await document.fonts.load('800 100px Inter', text); } catch (e) { /* the fallback font will do */ }
+    const fs = Math.round(side * 0.068), padX = Math.round(fs * 0.5), padY = Math.round(fs * 0.3);
+    ctx.font = '800 ' + fs + 'px Inter, -apple-system, "Helvetica Neue", Arial, sans-serif';
+    const tw = Math.ceil(ctx.measureText(text).width), bw = tw + padX * 2, bh = Math.round(fs * 1.12) + padY * 2;
+    const m = Math.round(side * 0.045);
+    const x = pos === 'bottom-left' ? W - m - bw : Math.round((W - bw) / 2), y = H - m - bh;
+    const px = ctx.getImageData(x, y, bw, bh).data;
+    let lum = 0;
+    for (let i = 0; i < px.length; i += 4) lum += mpLum([px[i], px[i + 1], px[i + 2]]);
+    const light = lum / (px.length / 4) > 0.45;
+    ctx.save();
+    ctx.fillStyle = light ? '#0a0a0a' : '#ffffff';
+    ctx.beginPath();
+    const rad = Math.round(bh * 0.28);
+    if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, rad); else ctx.rect(x, y, bw, bh);
+    ctx.fill();
+    ctx.fillStyle = light ? '#ffffff' : '#0a0a0a';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, x + bw / 2, y + bh / 2 + fs * 0.04);
+    ctx.restore();
+  }
+  async function mpStampPhoto(url, pos, priceText) {
     const img = await mpLoadImage(url, true);
     const k = Math.max(1, MP_LOGO_OUT / Math.max(img.naturalWidth, img.naturalHeight));
     const W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k), side = Math.min(W, H);
@@ -13015,7 +13053,8 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, W, H);
-    const lw = Math.round(side * (pos === 'bottom-left' ? 0.2 : 0.22)), lh = Math.round(lw * MP_LOGO_H / MP_LOGO_W);
+    // A third of the photo across (user: "upscale my logo"; it was a fifth).
+    const lw = Math.round(side * (pos === 'bottom-left' ? 0.3 : 0.33)), lh = Math.round(lw * MP_LOGO_H / MP_LOGO_W);
     const m = Math.round(side * 0.045);
     const x = pos === 'bottom-left' ? m : Math.round((W - lw) / 2), y = pos === 'bottom-left' ? H - m - lh : m;
     const shape = mpLogoShape();
@@ -13032,6 +13071,7 @@
     ctx.fillStyle = 'rgb(' + colour[1].join(',') + ')';
     ctx.fill(shape, 'evenodd');
     ctx.restore();
+    if (priceText) await mpDrawPriceCaption(ctx, W, H, side, pos, priceText);
     const blob = await new Promise((resolve, reject) => cv.toBlob(b => (b ? resolve(b) : reject(new Error('couldn’t make the image'))), 'image/jpeg', 0.95));
     return { blob, colour: colour[0] };
   }
@@ -13054,10 +13094,31 @@
     });
     box.appendChild(seg);
     const n = r.photos.length;
-    const go = mpEl('button', 'btn-primary mp-wide', n > 1 ? 'Download ' + n + ' photos with logo' : 'Download photo with logo');
+    // The price caption: the listing's price (as shown in it) in £, plus the markup.
+    const best = r.sellers.find(s => s.price != null) || (r.price != null ? { price: r.price, currency: r.currency } : null);
+    const gbp = best ? mpGbp(best.price, best.currency) : null;
+    const sell = mpSellPrice(gbp);
+    const priceLabel = mpEl('label', 'mp-price-opt');
+    const tick = document.createElement('input');
+    tick.type = 'checkbox';
+    tick.checked = !!sell && localStorage.getItem(MP_LOGO_PRICE_KEY) === '1';
+    tick.disabled = !sell;
+    priceLabel.appendChild(tick);
+    const pl = mpEl('span');
+    if (sell) {
+      pl.appendChild(document.createTextNode('Add the price: '));
+      pl.appendChild(mpEl('b', 'mp-price-val', '£' + sell.toLocaleString('en-GB')));
+      pl.appendChild(mpEl('small', '', 'Seller’s ' + (best.currency && best.currency !== 'GBP' ? mpFmtPrice(best.price, best.currency) + ' ≈ ' : '') + '£' + Math.round(gbp).toLocaleString('en-GB') + ' ' + mpSellRule(gbp)));
+    } else pl.textContent = best ? 'Add the price (no exchange rate for ' + best.currency + ' yet)' : 'Add the price (no price in this post)';
+    priceLabel.appendChild(pl);
+    box.appendChild(priceLabel);
+    const goText = () => (n > 1 ? 'Download ' + n + ' photos with logo' : 'Download photo with logo') + (tick.checked ? ' and price' : '');
+    const go = mpEl('button', 'btn-primary mp-wide', goText());
     go.type = 'button';
+    tick.addEventListener('change', () => { localStorage.setItem(MP_LOGO_PRICE_KEY, tick.checked ? '1' : '0'); go.textContent = goText(); });
     const note = mpEl('p', 'mp-d-note');
     go.addEventListener('click', async () => {
+      const priceText = tick.checked && sell ? '£' + sell.toLocaleString('en-GB') : null;
       go.disabled = true;
       note.classList.remove('err');
       note.textContent = 'Adding the logo…';
@@ -13066,8 +13127,8 @@
       const name = (MP.fold(r.brand && !MP.fold(what).includes(MP.fold(r.brand)) ? r.brand + ' ' + what : what || r.brand || '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)) || 'listing';
       try {
         for (const [i, id] of r.photos.entries()) {
-          const out = await mpStampPhoto(mpPublicUrl('p', id), pos);
-          files.push(new File([out.blob], 'kickbros-' + name + (n > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }));
+          const out = await mpStampPhoto(mpPublicUrl('p', id), pos, priceText);
+          files.push(new File([out.blob], 'kickbros-' + name + (priceText ? '-price' : '') + (n > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }));
           colours.push(out.colour);
         }
       } catch (e) {
