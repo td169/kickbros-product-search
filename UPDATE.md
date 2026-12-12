@@ -30,8 +30,7 @@ is for tracking progress at a glance — for the technical "how it works" refere
 - Always marked **"Google image"**, and in a listing "Photo from Google, not the seller's". No logo
   download for these.
 - Every Serper search in the app now waits its turn, so finding photos never overlaps a price check.
-- **To do, once:** run the `marketplace_images` SQL under "Marketplace" in CLAUDE.md in the
-  Supabase SQL editor (the Marketplace shows a "Copy the SQL" button until it's there).
+- The `marketplace_images` table is set up in Supabase (done 2026-12-12), so it's ready to use.
 
 ---
 
