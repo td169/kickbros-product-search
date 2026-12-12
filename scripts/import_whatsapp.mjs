@@ -31,6 +31,14 @@
 //   --photo-size PX      long side of uploaded photos (default 800)
 //   --quality Q          JPEG quality 1-100 (default 75)
 //   --cache DIR          where shrunk photos and hashes are kept (default ~/.kickbros-marketplace-cache)
+//   --reprocess          re-read every post of these exports with the current rules (after a rules
+//                        change: prices, brands, links), rewrite their listings and remove the rows the
+//                        new rules no longer make. Hide and Move to Watches/Fashion are kept, photos
+//                        already uploaded aren't sent again, and chats not in this export are untouched.
+//
+// Group links: every invite's name is read from its own page (https://chat.whatsapp.com/<code>,
+// og:title) on every real run, so the Groups section shows WhatsApp's name for the group, and an
+// invite that no longer works ('' name) is left out of it.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,11 +54,13 @@ const FREE_DB_BYTES = 500 * 1024 * 1024;
 
 // ---------- options ----------
 const argv = process.argv.slice(2);
-const opt = { dryRun: false, months: null, since: null, maxPhotos: 4, photoSize: 800, quality: 75, thumbSize: 360, cache: path.join(os.homedir(), '.kickbros-marketplace-cache'), dir: null };
+const opt = { dryRun: false, reprocess: false, waBase: 'https://chat.whatsapp.com/', months: null, since: null, maxPhotos: 4, photoSize: 800, quality: 75, thumbSize: 360, cache: path.join(os.homedir(), '.kickbros-marketplace-cache'), dir: null };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   const next = () => { const v = argv[++i]; if (v == null) die('Missing value after ' + a); return v; };
   if (a === '--dry-run') opt.dryRun = true;
+  else if (a === '--reprocess') opt.reprocess = true;
+  else if (a === '--wa-base') opt.waBase = next();   // tests only: where invite pages are read from
   else if (a === '--months') opt.months = +next();
   else if (a === '--since') opt.since = next();
   else if (a === '--max-photos') opt.maxPhotos = +next();
@@ -115,6 +125,20 @@ async function upsert(table, rows, conflict, ignore) {
       body: JSON.stringify(rows.slice(i, i + 200))
     }, 'Saving to ' + table);
   }
+}
+async function deleteWhere(table, col, values) {
+  for (let i = 0; i < values.length; i += 100) {
+    const list = values.slice(i, i + 100).map(v => '"' + String(v).replace(/"/g, '') + '"').join(',');
+    await sbFetch(`${SUPA_URL}/rest/v1/${table}?${col}=in.(${encodeURIComponent(list)})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, 'Removing from ' + table);
+  }
+}
+// WhatsApp's own name for a group, from its invite page. null when the page couldn't be read.
+async function waName(code) {
+  try {
+    const res = await fetch(opt.waBase + code, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Accept-Language': 'en-GB,en;q=0.8' }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return null;
+    return MP.waInviteName(await res.text());
+  } catch (e) { return null; }
 }
 async function uploadPhoto(objectPath, file) {
   await sbFetch(`${SUPA_URL}/storage/v1/object/${BUCKET}/${objectPath}`, {
@@ -254,6 +278,8 @@ const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
     if (newest) { const d = new Date(newest + ':00Z'); d.setUTCMonth(d.getUTCMonth() - opt.months); since = d.toISOString().slice(0, 10); }
   }
   if (since) console.log('Only messages from ' + since + ' on.');
+  if (opt.reprocess && !online) die('--reprocess needs SUPABASE_URL and SUPABASE_ANON_KEY (it compares with what’s stored).');
+  if (opt.reprocess) console.log('Reprocessing: every post in this export is read again with the current rules.');
 
   // What's already in Supabase.
   let existing = [], existingLinks = [], known = new Set();
@@ -272,8 +298,18 @@ const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
   }
   // Everything was deleted in the app (Settings → Delete all marketplace data): photos too.
   if (online && !existing.length) uploaded.clear();
-  const store = MP.createStore(existing);
-  const linkStore = MP.createLinkStore(existingLinks);
+  // Reprocess: start from nothing and compare at the end, keeping what was set by hand.
+  const before = new Map(existing.map(r => [r.id, r]));
+  const linksBefore = new Map(existingLinks.map(l => [l.code, l]));
+  if (opt.reprocess) known = new Set();
+  const store = MP.createStore(opt.reprocess ? [] : existing);
+  const linkStore = MP.createLinkStore(opt.reprocess ? [] : existingLinks);
+  const keepHandMoves = row => {
+    const old = before.get(row.id);
+    if (opt.reprocess && old && old.section_set_by_user) { row.section = old.section; row.section_set_by_user = true; }
+    return row;
+  };
+  const chatNewest = new Map();   // the chat's name on screen → its newest message in this export
   const photoFiles = new Map();   // row id → [{ file, sha }] waiting for upload
   const totals = { messages: 0, posts: 0, skipped: 0, items: 0, new: 0, merged: 0, already: 0, kinds: {}, photos: 0, photoBytes: 0, thumbBytes: 0, rowsWritten: 0 };
 
@@ -281,6 +317,8 @@ const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
     const { chat, dir } = parsed[ci];
     const r = MP.prepareChat(chat, { since, display: parsed[ci].display });
     totals.messages += chat.messages.length;
+    const newest = chat.messages.reduce((a, m) => (m.ts > a ? m.ts : a), '');
+    if (newest) chatNewest.set(chat.name, MP.isoOf(newest));
     const fresh = r.posts.filter(p => !MP.hashVariants(p.msgs[0]).some(h => known.has(h)));
     const freshKeys = new Set(fresh.map(p => p.key));
     totals.posts += r.posts.length;
@@ -345,9 +383,10 @@ const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
     }
     if (!opt.dryRun) {
       writeJson(uploadedName, [...uploaded]);
-      const rows = [...dirty].map(id => MP.dbRow(store.rows.get(id)));
+      const rows = [...dirty].map(id => MP.dbRow(keepHandMoves(store.rows.get(id))));
       await upsert('marketplace_posts', rows, 'id');
       totals.rowsWritten += rows.length;
+      // Saved now (before this chat's messages count as imported); their names are read at the end.
       const links = [...linkRows].map(code => MP.dbLinkRow(linkStore.get(code)));
       if (links.length) await upsert('marketplace_group_links', links, 'code');
       // Last, so a run that stops before this point redoes this chat (safely) next time.
@@ -362,9 +401,44 @@ const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
   writeJson('file-sha.json', fileShaCache);
   writeJson('dhash.json', dhashCache);
 
+  // ---------- group links: WhatsApp's own names ----------
+  let namesFound = 0, namesGone = 0, namesUnread = 0;
+  const allLinks = [...linkStore.values()];
+  if (!opt.dryRun && allLinks.length) {
+    process.stdout.write(`Reading the names of ${fmt(allLinks.length)} group invites… `);
+    for (let i = 0; i < allLinks.length; i += 4) {
+      const part = allLinks.slice(i, i + 4);
+      const got = await Promise.all(part.map(l => waName(l.code)));
+      part.forEach((l, j) => {
+        const old = linksBefore.get(l.code);
+        if (got[j] == null) { namesUnread++; l.group_name = old && old.group_name != null && !opt.reprocess ? old.group_name : (l.group_name ?? null); return; }
+        l.group_name = got[j];
+        if (got[j]) namesFound++; else namesGone++;
+      });
+    }
+    console.log(`${fmt(namesFound)} named, ${fmt(namesGone)} no longer work${namesUnread ? `, ${fmt(namesUnread)} couldn’t be read (tried again next run)` : ''}.`);
+    await upsert('marketplace_group_links', allLinks.map(MP.dbLinkRow), 'code');
+  }
+
+  // ---------- reprocess: rows the new rules no longer make ----------
+  // Only rows wholly from chats in this export, and no newer than it (a later in-app import of the
+  // same chat isn't in these files, so it isn't judged by them).
+  const fromThisExport = occs => occs.length && occs.every(o => chatNewest.has(o.g) && String(o.t) <= chatNewest.get(o.g));
+  let removedRows = 0, removedLinks = 0;
+  if (opt.reprocess && !opt.dryRun) {
+    const goneRows = existing.filter(r => !store.rows.has(r.id) && fromThisExport(Array.isArray(r.occurrences) ? r.occurrences : [])).map(r => r.id);
+    const goneLinks = existingLinks.filter(l => !linkStore.has(l.code) && fromThisExport(Array.isArray(l.occurrences) ? l.occurrences : [])).map(l => l.code);
+    await deleteWhere('marketplace_posts', 'id', goneRows);
+    await deleteWhere('marketplace_group_links', 'code', goneLinks);
+    removedRows = goneRows.length; removedLinks = goneLinks.length;
+    console.log(`Removed ${fmt(removedRows)} old listings/rows and ${fmt(removedLinks)} links the current rules no longer make.`);
+  }
+
   // ---------- summary ----------
   const rows = [...store.rows.values()];
   const L = rows.filter(r => r.is_listing);
+  const cur = {};
+  L.filter(r => r.price != null).forEach(r => { cur[r.currency] = (cur[r.currency] || 0) + 1; });
   const links = [...linkStore.values()];
   const linkMentions = links.reduce((a, l) => a + l.occurrences.length, 0);
   const dbBytes = rows.reduce((a, r) => a + JSON.stringify(MP.dbRow(r)).length, 0) + known.size * 90 + links.reduce((a, l) => a + JSON.stringify(MP.dbLinkRow(l)).length, 0);
@@ -382,9 +456,11 @@ Summary${opt.dryRun ? ' (dry run)' : ''} — ${((Date.now() - t0) / 1000).toFixe
     invite-link posts   ${fmt(totals.kinds.link || 0)}
   Duplicates merged     ${fmt(totals.merged)}
   Listings after de-dup ${fmt(L.length)}  (fashion ${fmt(L.filter(r => r.section === 'fashion').length)} · watches ${fmt(L.filter(r => r.section === 'watch').length)})
+    priced              ${fmt(L.filter(r => r.price != null).length)}  (${Object.keys(cur).sort((a, b) => cur[b] - cur[a]).map(c => c + ' ' + fmt(cur[c])).join(' · ')})
+    with no brand       ${fmt(L.filter(r => !r.brand).length)}  (left out on screen unless “Show listings with no brand” is ticked)
     watch references    ${fmt(new Set(L.filter(r => r.section === 'watch' && r.watch_ref).map(r => MP.refBase(r.watch_ref))).size)}
   Requests / chat rows  ${fmt(rows.filter(r => r.kind === 'request').length)} / ${fmt(rows.filter(r => r.kind !== 'listing' && r.kind !== 'request').length)}
-  Group links           ${fmt(links.length)} distinct (${fmt(linkMentions)} mentions)
+  Group links           ${fmt(links.length)} distinct (${fmt(linkMentions)} mentions)${opt.dryRun ? '' : ` · ${fmt(namesFound)} named, ${fmt(namesGone)} no longer work`}
   Photos${pending.padEnd(16)}${fmt(totals.photos)} for ${fmt(L.filter(r => r.photos && r.photos.length).length)} listings = ${mb(totals.photoBytes)} + thumbnails ${mb(totals.thumbBytes)} = ${mb(storeBytes)}
   Storage               ${mb(storeBytes)} of the free plan's 1 GB (${(storeBytes / FREE_STORAGE_BYTES * 100).toFixed(1)}%) — ${storeBytes < FREE_STORAGE_BYTES * 0.8 ? 'fits' : 'too close or over: use --max-photos, --photo-size or --months'}
   Database              about ${mb(dbBytes)} of rows of the free plan's 500 MB (${(dbBytes / FREE_DB_BYTES * 100).toFixed(1)}%)

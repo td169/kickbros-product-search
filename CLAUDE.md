@@ -1302,6 +1302,12 @@ highlighted. Two ways in, **one set of rules**:
   `~/.kickbros-marketplace-cache` (`--cache`). Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`. **Always
   `--dry-run` first**: it uploads nothing and prints chats, posts, listings after de-dup, photos
   and MB against the free plan's 1 GB storage / 500 MB database. Resumable: stop it any time.
+  **`--reprocess`** after a rules change: every post of the export is read again from scratch and
+  every row rewritten; rows the new rules no longer make are deleted, but only rows wholly from
+  chats in this export and no newer than it (an in-app top-up isn't judged by an older export).
+  Hide is kept (never sent), a hand move is copied over by row id, uploaded photos aren't re-sent
+  (the cache's `uploaded-<project>.json`). Every real run also reads each invite's group name (see
+  Group links). `--wa-base` points that at a test server.
 - **"Import chats"** in the app for top-ups: several .zip/.txt/.csv at once, zips read with
   **JSZip 3.10.1** (cdnjs, SRI, loaded on first use). A zip's `_chat.txt` takes the zip's name.
 
@@ -1325,8 +1331,10 @@ importers change; bump `RULES_VERSION`. Pieces:
   posts and photos after a "photos then caption" post start the next.
 - **Items**: a dealer's list is one item per line (`splitItems`): watch lists by reference, with
   header lines ("AP used fullset", "Patek box & papers") carried down and a bare "329k" in the
-  list's currency; reseller lists where every line has a brand and a price. Kinds: listing,
-  request (WTB/pwtb/ISO/"anyone got"…), chat, link; spam (IPTV, clone cards, forex…) is chat.
+  list's currency, else the chat's (`chatMoney`); reseller lists where every line has a brand and a
+  price. Kinds: listing, request (WTB/pwtb/ISO/"anyone got"…), chat, link; spam (IPTV, clone cards,
+  forex…) is chat. **Any post with a chat.whatsapp.com invite is a link post**, never a listing,
+  even with a price (user instruction: invites go to Groups, once each).
 - **Extraction**: brand incl. slang (LV, CC, B23/B30, AF1, St Louis, AP, RM…), price (£1,450,
   1450£, €, $, HKD/HK$, USDT, 1.4k, 1.25m, "shipped"; RRP/retail marked so the asking price wins;
   "-26%" and "18k gold"/"4K" never a price; "DM for price" = no price; a bare "1.4k" is £ in a
@@ -1335,6 +1343,20 @@ importers change; bump `RULES_VERSION`. Pieces:
   pattern in `brandFromRef`), model, year, set (`full_set` / `box_papers` / `watch_only`). A post
   is a watch on a watch brand, the word watch, HKD/USDT, or one reference that can only be a
   watch (`strongRef`: 126610LN, 15510ST, 5711/1A).
+- **Money, Hong Kong dealers** (rules v3, from the real export): most watch listings are HK
+  dealers'. **A bare "$" is HK dollars** in a post with a Hong Kong place ("Ready in HK", 🇭🇰,
+  "Hong Kong") or HKD written elsewhere and no USD, or in a chat that's mostly Hong Kong
+  (`chatMoney`: 3+ posts and twice as many HK posts as US); otherwise USD. The same line saying
+  `hkd`/`usdt`/`usd` after the number wins ("$1,700,000hkd", "$595k N10/26 HKD", "$450,000 Usdt").
+  `dollarOf` decides per post; `findPrices(text, default, dollar)` takes it. Live, "$92,000" for a
+  278241 and "$1.36m" for a 126525 are HK$, not US$. HK typos are read: `hk399k`, `hkdd320k`,
+  `HKaD469K`, `HKK829K`, `KD395K` (a lone `kd` only right before the number), `newhkd300k`.
+  "k" can be doubled or run into the card date (`581kk`, `💲385kN2`, `117kw11`); 💲/＄ are `$`;
+  `usdt~545k` allows `~`/`≈`. A suffix number must start a word ("n7/2026 170k usdt" is 170k, not
+  26,170k; "N10 usdt" is a card date) and a letter-currency right after a k/m number belongs to it
+  ("4.6m usd 2024" is US$4.6m). In watches an HKD or USDT amount under 1,000 has lost its k
+  ("hkd348" → 348,000) and anything under 100 isn't a price. In the export this moved US$ watch
+  listings from 2,799 to 54 (they were HK$) and priced the "hk399k"-style ones.
 - **Duplicates** (`addItem`): same seller + same or ≥85% similar text (prices taken out), or same
   seller + photo within 8 bits (dHash, 9x8 from a 144x128 copy; not if the prices differ by over
   30%); a different seller + photo within 5 bits, or the same long text (≥8 words). Merged rows keep
@@ -1347,7 +1369,12 @@ importers change; bump `RULES_VERSION`. Pieces:
   the first (360px, 70%) in bucket `marketplace-images`; id = the first 32 hex of the original
   file's SHA-256, the same in the script and the app. Requests and chat get no photos.
 - **Group links**: every chat.whatsapp.com code, one row per code (`addLink`), with who posted it
-  where and when.
+  where and when. **`group_name` is WhatsApp's own name for the group**, read from the invite page
+  (`https://chat.whatsapp.com/<code>`, `<meta property="og:title">`, `MP.waInviteName`; that page
+  has no CORS, so the script reads it, and the app goes through the relay's `wa-invite`, below):
+  `null` = not read yet, `''` = the invite no longer works (WhatsApp's title is empty), else the
+  name. The message's own first line (often "Click to join now") is only kept as `lb` on each
+  occurrence and shown until the name is read (`MP.linkLabel`). No schema change.
 
 **What's written**: rows go through `MP.dbRow` / `MP.dbLinkRow`, which **never send `hidden`**,
 and `section` is always the stored row's, so Hide and a hand move (`section_set_by_user`) survive
@@ -1356,15 +1383,35 @@ redone next time.
 
 **The screen** loads listings only (`is_listing = true`) with a slim column list, in parallel
 pages of 1,000; requests/chat load when "Show requests / chat" is ticked. Chat text only ever goes
-in through `textContent`. Fashion / Watches / Links switch with counts. Fashion is a grid
+in through `textContent`. Fashion / Watches / Groups switch with counts. **A listing with no
+brand is left out** (user instruction: "if there's no name, hide it"; a watch counts as named when
+another listing of its reference has the brand, `mpNamed`), counts included, unless the filter
+"Show listings with no brand (N)" is ticked; requests/chat aren't affected. Fashion is a grid
 (48 cards at a time, more on scroll via an IntersectionObserver), Watches is **one card per
 reference** (`refBase`) with every seller inside, cheapest first. Prices in other currencies show
 "≈ £" from Frankfurter (`kickbros_mp_rates`, 12h; AED by the USD peg), which is also what the
 price filter and sort compare. Filters per section (brand, model, set, year, size, seller, group,
 £ range, date, requests, hidden-only). The detail sheet: photos (swipe), sellers cheapest first
 with a wa.me "Message" each, groups, the original post, **Check price** (fashion listings),
-**Message seller** (cheapest seller with a number), Move to Watches/Fashion, Hide/Unhide. Links
-pane: invite links newest first; **Top spammers** = duplicate posts + links per sender.
+**Message seller** (cheapest seller with a number), Move to Watches/Fashion, Hide/Unhide.
+**Groups** pane (`mpVisibleLinks`): one row per group, titled with its WhatsApp name and an "Open
+in WhatsApp" button (the invite link); invites that no longer work are left out, and the same name
+under several invites (a reset link) shows once, the newest. Unnamed links are looked up through
+the relay (`mpLookupLinkNames`, 25 a call, once per session, the answer saved with a narrow
+`{ group_name }` update); an older relay answers 400 and the message's label stays. **Top
+spammers** = duplicate posts + links per sender.
+
+**Download with logo** (listing detail, under the photos; `mpLogoDownloadRow`, `mpStampPhoto`):
+every photo of the listing at full size (800px) with the KICK BROS logo-with-text, **top centre**
+or **bottom left** (choice kept in `kickbros_mp_logo_pos`). The logo is `MP_LOGO_PNG`, the
+user's white logo file cropped to 360px with 16 alpha levels (8KB), so the canvas is never
+tainted; Supabase Storage sends `Access-Control-Allow-Origin: *`, so the photo is loaded with
+`crossOrigin`. White unless more than 12% of the logo's pixels would sit on a patch with under 2:1
+contrast (`mpPickLogoColour`); then the brand's other colours, black `#0a0a0a`, blue `#00b0ff`
+or grey `#7d7d7d`, whichever clashes least (the user's KB files in those colours have no text,
+so the logo-with-text is tinted instead: user instruction "the logowtext should be the main one").
+The note under the button says when a colour other than white was used. Phones get the share
+sheet (all photos at once), desktops a download per photo.
 
 **Check price**: the brand must be one `knownBrandsForRetail()` knows; the item name is cleaned
 (`mpNameForSearch`) and must name a model (`nameHasModelWord`); then `findBrandPageByName` (the
@@ -1384,8 +1431,13 @@ script against a fake PostgREST/Storage server (dry run, real run, the same agai
 hide/move surviving a re-import) and the app in headless Chromium (import, every count, filters,
 watch grouping, detail, wa.me links, Hide/Move after a reload, re-import, Check price to the card's
 margin, Delete all), then the script followed by the app on the same exports (0 new) and a top-up
-whose photo, hashed in the browser, joined the script's listing. **Not yet run against the real
-Supabase.** The real export (86 chats) was only dry-run: see UPDATE.md for its numbers.
+whose photo, hashed in the browser, joined the script's listing. Rules v3 added (synthetic too): HK
+"$" by place and by chat, typo prefixes, a no-brand listing hidden and shown by the filter, an
+invite post with a price going to Groups, names read from fake invite pages (the dead one left
+out), `--reprocess` (hand changes kept, a stale row removed, another chat's row kept), and the logo
+download (position from the saved image's pixels; black on a white photo, white on a dark one).
+The real export was loaded on 2026-12-12 and reprocessed with v3 the same day; the relay's
+`wa-invite` was tested under Node against a live and a made-up invite.
 
 SQL, once (Supabase SQL editor; the anon key can't run DDL):
 ```sql
@@ -1491,7 +1543,10 @@ key to both Serper hosts, a GET to the relay, which v2 answers with `{ relay, ve
 "copy its code" (the relay file fetched from the site or raw GitHub when Settings opens, so Safari
 allows the clipboard write from the tap), and a link to the project's Edge Functions page. The
 deployed relay must be **v2**, or prices only work on the blocked network through the
-undocumented `alt` route. Tested headless with google.serper.dev made to fail and the relay
+undocumented `alt` route. **v3** (2026-12-12) adds `{ endpoint: "wa-invite", codes }` (no Serper key) for
+the Marketplace's group names: it reads each `https://chat.whatsapp.com/<code>` page and answers
+`{ names: { code: name | "" | null } }`, at most 25 codes, nothing logged. Everything else is v2's;
+until v3 is deployed the Groups pane keeps the message labels for links the script hasn't named. Tested headless with google.serper.dev made to fail and the relay
 stubbed; the v2 relay was run under Node with Serper's fetch stubbed (this Mac is on O2 too).
 **The function's name:** a Supabase function's address is the name it was first created with
 (renaming it in the dashboard keeps the address). The live one was created as `lens-proxy-ts`, so

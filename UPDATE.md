@@ -6,6 +6,29 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-12 — Marketplace: HK dollar prices, group chats by name, photos with the logo
+
+- **Prices read properly.** "11k" is 11,000 however it's written ("hkd581kk", "usdt~545k",
+  "💲385kN2", "HK399k", "hkdd320k", "HKaD469K", "KD395K"). Before, these came out as HK$581 or 10
+  USDT, or had no price at all.
+- **"$" from Hong Kong dealers is HK dollars**, not US dollars. A $92,000 Datejust is about £9,000,
+  not £72,000. A post or chat that's clearly Hong Kong reads "$" as HK$, unless that line says
+  USD/USDT. The £ shown next to each price uses the right currency. Watch listings priced in US$
+  went from 2,799 to 54.
+- **Listings with no brand are hidden** (gift cards, "WTS size 42 £965", trading-signal spam).
+  Filters → "Show listings with no brand" brings them back.
+- **Groups section** (was Links): every WhatsApp group invite posted in the chats, **titled with
+  the group's real name** from WhatsApp (rather than whatever the message said, like "Click to join now"),
+  with an **Open in WhatsApp** button. Each group shows once, however many chats it was spammed to.
+  Invites that no longer work are left out. Posts with an invite never show as listings now.
+- **Download with logo** on every listing with photos: all its photos with the KICK BROS logo,
+  top centre or bottom left (your choice is remembered). The logo is white, or black / blue / grey
+  where white wouldn't show on that photo. On a phone it opens the share sheet (Save Images).
+- The live data was re-read with these rules (`--reprocess` in the laptop script).
+- **To do, once (optional):** update the `lens-proxy-ts` function in Supabase with the new
+  `supabase/functions/lens-proxy/index.ts` (v3, Settings → "copy its code"). It's only needed so
+  invites from chats imported **in the app** get their names. The laptop script names them anyway.
+
 ## 2026-12-12 — Marketplace: the WhatsApp groups as one list
 
 - A new **Marketplace** tile on Home. It turns exported WhatsApp WTB/WTS group chats into listings:

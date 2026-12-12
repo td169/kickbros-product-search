@@ -1630,12 +1630,19 @@
   .mp-list-title a{color:var(--ink);}
   .mp-list-sub{margin-top:3px;font-size:12px;line-height:1.45;color:var(--muted);word-break:break-word;}
   .mp-rank{flex:none;font-weight:800;color:var(--muted);}
+  .mp-list-title{align-items:center;}
+  .mp-link-name{min-width:0;font-size:15px;word-break:break-word;}
   /* listing detail */
   .mp-detail{max-width:560px;}
   .mp-photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:6px;margin:0 -20px 12px;padding:0 20px;scrollbar-width:none;}
   .mp-photos::-webkit-scrollbar{display:none;}
   .mp-photos img{flex:0 0 100%;width:100%;max-height:52vh;object-fit:contain;border-radius:var(--radius-md);background:var(--surface);scroll-snap-align:center;}
   .mp-photo-dots{text-align:center;font-size:11px;color:var(--muted);margin:-6px 0 10px;}
+  .mp-logo-dl{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;}
+  .mp-logo-dl .mp-d-note{margin:0;}
+  .mp-logo-dl .btn-primary{flex:none;}
+  .mp-list-title a.mp-wa{color:#fff;}
+  .mp-logo-seg{margin:0;}
   .mp-d-brand{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
   .mp-d-item{margin:2px 0 4px;font-size:18px;font-weight:800;line-height:1.3;}
   .mp-d-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;font-weight:800;letter-spacing:-.01em;}
@@ -2622,7 +2629,7 @@
     <div class="seg mp-seg" id="mpSeg" role="radiogroup" aria-label="Section">
       <button type="button" role="radio" data-sec="fashion" aria-checked="true">Fashion <span class="mp-n" id="mpNFashion"></span></button>
       <button type="button" role="radio" data-sec="watch" aria-checked="false">Watches <span class="mp-n" id="mpNWatch"></span></button>
-      <button type="button" role="radio" data-sec="links" aria-checked="false">Links <span class="mp-n" id="mpNLinks"></span></button>
+      <button type="button" role="radio" data-sec="links" aria-checked="false">Groups <span class="mp-n" id="mpNLinks"></span></button>
     </div>
     <div class="mp-pane" id="mpListPane">
       <div class="mp-search-row">
@@ -2644,7 +2651,7 @@
     </div>
     <div class="mp-pane" id="mpLinksPane" hidden>
       <div class="seg mp-seg" id="mpLinkSeg" role="radiogroup" aria-label="Links">
-        <button type="button" role="radio" data-sub="links" aria-checked="true">Group links</button>
+        <button type="button" role="radio" data-sub="links" aria-checked="true">Group chats</button>
         <button type="button" role="radio" data-sub="spammers" aria-checked="false">Top spammers</button>
       </div>
       <div id="mpLinkList"></div>
@@ -10849,7 +10856,7 @@
   // Same parsing, grouping, extraction, message hashes, photo hashes and merging in both places,
   // so an in-app import of one chat never re-adds what the laptop script already loaded.
   const MP = (function () {
-    const RULES_VERSION = 2;
+    const RULES_VERSION = 3;
 
     // ---------- text ----------
     // Exports are full of invisible direction marks and joiners (U+200E before every attachment,
@@ -11365,12 +11372,38 @@
     const CUR_WORDS = { '£': 'GBP', 'gbp': 'GBP', 'pounds': 'GBP', 'pound': 'GBP', '€': 'EUR', 'eur': 'EUR', 'euro': 'EUR', 'euros': 'EUR', '$': 'USD', 'usd': 'USD', 'usdt': 'USDT', 'hkd': 'HKD', 'hk$': 'HKD', '$hkd': 'HKD', '$usdt': 'USDT', '$usd': 'USD', 'aed': 'AED', 'chf': 'CHF' };
     const NUM = '(\\d{1,3}(?:[,.]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
     const NUM_SUFFIX = '(\\d{1,3}(?:[,. ]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
-    const CUR_PRE = "(hk\\$|£|€|\\$|gbp|eur|usdt|usd|hkd|aed|chf)";
-    const CUR_POST = "(\\$\\s?hkd|\\$\\s?usdt|\\$\\s?usd|hk\\$|£|€|\\$|gbp|eur|euros?|usdt|usd|hkd|aed|chf|pounds?)";
-    const PRICE_PRE_RE = new RegExp(CUR_PRE + '\\s*[:：=\\-]?\\s*' + NUM + '(\\s?[km]\\b)?', 'gi');
-    const PRICE_POST_RE = new RegExp(NUM_SUFFIX + '(\\s?[km])?\\s?' + CUR_POST + '(?![a-z])', 'gi');
+    // Hong Kong dollars are written every way in the dealers' lists: HKD, HK$, "HKD $", and typos
+    // "hk399k", "hkdd320k", "HKaD469K", "KD395K" (a lone "kd" only straight before the number).
+    const CUR_PRE = "(\\$\\s?(?:hkd|usdt|usd)|hk\\s?\\$|hk[a-z]?[dk]{1,2}\\s?\\$?|hk(?=\\d)|kd(?=\\d)|usdt?\\s?\\$|£|€|\\$|gbp|eur|usdt|usd|aed|chf)";
+    const CUR_POST = "(\\$\\s?hkd|\\$\\s?usdt|\\$\\s?usd|hk\\$|£|€|\\$|gbp|eur|euros?|usdt|usd|hkd{1,2}|aed|chf|pounds?)";
+    // A thousands "k" may be doubled ("581kk") or run into the card date ("385kN2", "117kw11").
+    const K_SUFFIX = '(\\s?[km](?=$|[^a-z0-9]|k|[nw]\\d))';
+    const PRICE_PRE_RE = new RegExp(CUR_PRE + '\\s*[:：=\\-~≈]?\\s*' + NUM + K_SUFFIX + '?', 'gi');
+    // The number must start a word: "n7/2026 170k usdt" is 170k, not 26,170k.
+    const PRICE_POST_RE = new RegExp('(^|[^0-9a-z.,/])' + NUM_SUFFIX + '(\\s?[km])?\\s?' + CUR_POST + '(?![a-z])', 'gi');
     // "673K" with no currency in a dealer's list: priced in whatever currency the rest of the list uses.
-    const PRICE_K_RE = /(?:^|[^A-Za-z0-9.\/\-])(\d{1,4}(?:[.,]\d{1,3})?)\s?([kKmM])(?![A-Za-z0-9])/g;
+    const PRICE_K_RE = /(?:^|[^A-Za-z0-9.\/\-])(\d{1,4}(?:[.,]\d{1,3})?)\s?([kKmM])(?=$|[^A-Za-z0-9]|[kK](?![A-Za-z0-9])|[nNwW]\d)/g;
+    function curOf(word) {
+      const w = String(word).toLowerCase().replace(/\s/g, '');
+      if (/hk|^\$?kd/.test(w)) return 'HKD';
+      if (/usdt/.test(w)) return 'USDT';
+      if (/usd/.test(w)) return 'USD';
+      return CUR_WORDS[w.replace(/\$$/, '')] || CUR_WORDS[w] || null;
+    }
+    // What a bare "$" means. Hong Kong dealers write "$92,000" for HK dollars (a 278241 Datejust
+    // isn't US$92,000), so in a post or chat that's Hong Kong it's HKD, unless that line says USD.
+    const HK_CODE_RE = /(^|[^a-z])(hk[a-z]?d{1,2}|hk\s?\$|\$\s?hkd)(?![a-z])|(^|[^a-z])hk\d/i;
+    const HK_PLACE_RE = /hong\s?kong|🇭🇰|\b(in|from|ready|stock)\s?hk\b|\bhk\s?(stock|ready|delivery|pick ?up)\b/i;
+    const US_CODE_RE = /(^|[^a-z])(usd|us\s?\$|\$\s?usd)(?![a-z])/i;
+    const LINE_CUR_RE = /(?:^|[^a-z])(hk[a-z]?d{1,2}|hk\s?\$|usdt|usd)(?![a-z])/i;
+    function dollarOf(text, chatDollar) {
+      const t = String(text || '');
+      if (HK_PLACE_RE.test(t)) return 'HKD';
+      const hk = HK_CODE_RE.test(t), us = US_CODE_RE.test(t);
+      if (hk && !us) return 'HKD';
+      if (us && !hk) return 'USD';
+      return chatDollar || 'USD';
+    }
     // "18k gold" / "18k wg" is the metal, not £18,000.
     const KARAT_AFTER_RE = /^\s*(gold|gld|rose|yellow|white|wg|yg|rg|pg|solid|carat|ct|karat|kt)\b/i;
     const SCREEN_RE = /\b(u?hd|hdr|tv|iptv|stream(ing)?|resolution|fps|firestick|netflix|channels?|video|camera|monitor|display)\b/i;
@@ -11394,8 +11427,9 @@
     }
     const RRP_BEFORE = /(rrp|retail(s|ing)?|resell(s|ing)?|resale|store price|in store|original(ly)?|was|worth|market|value|cost me|paid)\s*(price)?\s*[:=\-–(]?\s*$/i;
     const ASK_BEFORE = /(my|our|sale|selling|asking|special|today'?s?)\s*price\s*[:=\-–]?\s*$|only\s*$|now\s*$|selling (for|at)\s*$/i;
-    function findPrices(text, defaultCurrency) {
-      const t = cleanText(text).replace(/：/g, ':');
+    function priceText(text) { return cleanText(text).replace(/：/g, ':').replace(/💲|＄/g, '$'); }
+    function findPrices(text, defaultCurrency, dollar) {
+      const t = priceText(text);
       const out = [];
       const taken = [];
       const overlaps = (a, b) => taken.some(([x, y]) => a < y && b > x);
@@ -11412,8 +11446,30 @@
         out.push({ amount, currency: cur, rrp: rrp && !ask, ask, at, assumed: !!assumed, shipped: /ship|deliver|post/i.test(t.slice(at + len, at + len + 14)) });
       };
       const kOf = x => (x ? x.trim() : '');
-      for (const m of t.matchAll(PRICE_PRE_RE)) add(m, m.index, m[0].length, m[2], kOf(m[3]), CUR_WORDS[m[1].toLowerCase()]);
-      for (const m of t.matchAll(PRICE_POST_RE)) add(m, m.index, m[0].length, m[1], kOf(m[2]), CUR_WORDS[m[3].toLowerCase().replace(/\s/g, '')]);
+      const letterBefore = at => at > 0 && /[A-Za-z]/.test(t[at - 1]);
+      for (const m of t.matchAll(PRICE_PRE_RE)) {
+        if (/^[a-z]/i.test(m[1]) && !/^hk/i.test(m[1]) && letterBefore(m.index)) continue;   // "eur" in a word, "kid 500"
+        // "4.6m usd   2024": the "usd" belongs to the number before it, not to the year after.
+        if (/^[a-z]/i.test(m[1]) && /\d\s?[km]\s*$|\d[,.]\d{3}\s*$/i.test(t.slice(Math.max(0, m.index - 12), m.index))) continue;
+        let cur = curOf(m[1]);
+        if (m[1] === '$') {
+          // "$1,700,000hkd", "$595k N10/26 HKD", "$450,000.00 Usdt": the line says which dollar.
+          const end = t.indexOf('\n', m.index);
+          const rest = t.slice(m.index + m[0].length, end < 0 ? t.length : end).split(/[$£€]/)[0];
+          const said = rest.match(LINE_CUR_RE);
+          cur = said ? curOf(said[1]) : (dollar || 'USD');
+        }
+        add(m, m.index, m[0].length, m[2], kOf(m[3]), cur);
+      }
+      for (const m of t.matchAll(PRICE_POST_RE)) {
+        let at = m.index + m[1].length, num = m[2];
+        if (letterBefore(at)) continue;   // "N10 usdt": a card date, not 10 USDT
+        // "2026 170k usdt": French "1 090 €" grouping never comes with a k.
+        if (m[3] && /\s/.test(num)) { const last = num.split(/\s/).pop(); at += num.length - last.length; num = last; }
+        let cur = curOf(m[4]);
+        if (m[4] === '$') cur = dollar || 'USD';
+        add(m, at, m.index + m[0].length - at, num, kOf(m[3]), cur);
+      }
       if (!out.length && defaultCurrency) {
         for (const m of t.matchAll(PRICE_K_RE)) {
           if (isKarat(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
@@ -11429,22 +11485,22 @@
       }
       return out.sort((a, b) => a.at - b.at);
     }
-    function askingPrice(text, defaultCurrency) {
-      const ps = findPrices(text, defaultCurrency);
+    function askingPrice(text, defaultCurrency, dollar) {
+      const ps = findPrices(text, defaultCurrency, dollar);
       const ask = ps.find(p => p.ask) || ps.find(p => !p.rrp);
       if (ask) return ask;
       return null;
     }
-    function mainCurrency(text) {
+    function mainCurrency(text, dollar) {
       const n = {};
-      findPrices(text).forEach(p => { if (!p.assumed) n[p.currency] = (n[p.currency] || 0) + 1; });
+      findPrices(text, null, dollar).forEach(p => { if (!p.assumed) n[p.currency] = (n[p.currency] || 0) + 1; });
       const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
       return best || null;
     }
     // Text with the prices taken out: a seller re-posting the same item at a new price is still
     // the same listing.
     function withoutPrices(text) {
-      const t = cleanText(text).replace(/：/g, ':');
+      const t = priceText(text);
       return withoutBareK(t.replace(PRICE_PRE_RE, ' ').replace(PRICE_POST_RE, ' ')).replace(/(?:^|\s)-?\d{1,2}%/g, ' ');
     }
     const DM_PRICE_RE = /\b(dm|pm|message|msg|inbox|whatsapp)( me)? (for|4) (the )?(price|pricing|prices|pp)\b|\bprice on request\b|\bpoa\b|\bdm for price\b/i;
@@ -11651,11 +11707,13 @@
     function postKind(text, hasPhoto, hasPrice) {
       const f = fold(text);
       if (SPAM_RE.test(f)) return 'chat';
+      // A post with a group invite is an advert for the group, whatever else it says: it goes to
+      // Links (once per invite), never the listings, where it was posted to every group.
+      LINK_RE.lastIndex = 0;
+      if (LINK_RE.test(text)) return 'link';
       const w = f.match(WTB_RE), s = f.match(WTS_RE);
       const wAt = w ? w.index : Infinity, sAt = s ? s.index : Infinity;
       if (w && wAt <= sAt) return 'request';
-      LINK_RE.lastIndex = 0;
-      if (LINK_RE.test(text) && !hasPrice) return 'link';
       if (hasPhoto || hasPrice) return 'listing';
       return 'chat';
     }
@@ -11673,16 +11731,22 @@
         if (watchBrand) isWatch = true;
         else if (/(^|[^a-z])watch(es)?([^a-z]|$)/.test(f)) isWatch = true;
         else if (refBrands.length && (refBrands.length >= 2 || WATCH_WORDS_RE.test(f) || /hkd|usdt|\bn\d{1,2}\b|\d{2}y\b/i.test(f))) isWatch = true;
-        else if (/(^|[^a-z])(hkd|usdt)([^a-z]|$)|hk\$/i.test(f)) isWatch = true;   // UK fashion resellers don't price in HK dollars
+        else if (HK_CODE_RE.test(f) || /(^|[^a-z])usdt([^a-z]|$)/i.test(f)) isWatch = true;   // UK fashion resellers don't price in HK dollars
         else if (refs.some(strongRef)) isWatch = true;   // "wtb 15510st blue", "126610LN 2022"
       }
       const brand = (isWatch ? (watchBrand && watchBrand.name) || refBrands[0] || o.brand : null) || (brands[0] && brands[0].name) || refBrands[0] || o.brand || null;
-      // A bare "1.4k" is pounds in a fashion post; in a watch list it takes the list's currency.
-      const ask = askingPrice(text, o.currency || (isWatch ? null : 'GBP'));
+      // A bare "1.4k" is pounds in a fashion post; in a watch list it takes the list's currency,
+      // else the chat's.
+      const ask = askingPrice(text, o.currency || (isWatch ? o.chatCurrency || null : 'GBP'), o.dollar);
+      let price = ask ? ask.amount : null;
+      // No watch sells for HK$348: a dealer who writes "hkd348" in a list of "hkd61k"s dropped the k
+      // (the same for "116769TBR 512 usdt").
+      if (isWatch && ask && (ask.currency === 'HKD' || ask.currency === 'USDT') && price < 1000) price *= 1000;
+      if (isWatch && price != null && price < 100) price = null;
       const out = {
         brand, section: isWatch ? 'watch' : 'fashion',
-        price: ask ? ask.amount : null, currency: ask ? ask.currency : null, priceAssumed: ask ? ask.assumed : false,
-        dmForPrice: !ask && DM_PRICE_RE.test(f),
+        price, currency: price != null ? ask.currency : null, priceAssumed: price != null ? ask.assumed : false,
+        dmForPrice: price == null && DM_PRICE_RE.test(f),
         size: isWatch ? null : findSize(text),
         condition: findCondition(text, isWatch) || o.condition || null,
         item: null, watch_ref: null, watch_model: null, watch_year: null, watch_set: null
@@ -11700,7 +11764,7 @@
     // A watch dealer's list ("15400st blue 2013 hkd329k" a line, under "AP Used fullset") and a
     // reseller's list ("- Goyard Jouvence MM £850" a line) are one item per line, so each
     // reference or item can be compared and de-duplicated on its own.
-    function splitItems(text) {
+    function splitItems(text, dollar, chatCurrency) {
       const lines = cleanText(text).split('\n');
       const refLines = lines.filter(l => findRefs(l).length && (findRefs(l).some(brandFromRef) || findBrands(l).some(b => b.watch)));
       const allText = fold(text);
@@ -11717,7 +11781,7 @@
           }
           const b = findBrands(line).find(x => x.watch);
           const c = findCondition(line, true), s = findWatchSet(line);
-          const isHeader = (b || c || s) && !findPrices(line).length;
+          const isHeader = (b || c || s) && !findPrices(line, null, dollar).length;
           if (isHeader) {
             if (cur) { items.push(cur); cur = null; }
             if (b) ctx.brand = b.name;
@@ -11726,37 +11790,43 @@
           } else if (cur && line.trim()) cur.lines.push(line);
         }
         if (cur) items.push(cur);
-        const currency = mainCurrency(text);
-        return items.map(it => ({ text: it.lines.join('\n'), ctx: Object.assign(it.ctx, { section: 'watch', currency }) }));
+        const currency = mainCurrency(text, dollar) || chatCurrency || null;
+        return items.map(it => ({ text: it.lines.join('\n'), ctx: Object.assign(it.ctx, { section: 'watch', currency, dollar }) }));
       }
-      const itemLines = lines.filter(l => findBrands(l).length && findPrices(l).length);
-      if (itemLines.length >= 2) return itemLines.map(l => ({ text: l, ctx: { currency: mainCurrency(text) } }));
+      const itemLines = lines.filter(l => findBrands(l).length && findPrices(l, null, dollar).length);
+      if (itemLines.length >= 2) return itemLines.map(l => ({ text: l, ctx: { currency: mainCurrency(text, dollar), dollar } }));
       return null;
     }
-    function analysePost(post) {
+    // chat: { dollar, currency } from chatMoney(), so a post with no currency of its own is read
+    // the way the rest of its chat writes prices.
+    function analysePost(post, chat) {
+      const cm = chat || {};
+      const dollar = dollarOf(post.text, cm.dollar);
       const photos = post.media.filter(x => x.kind === 'image' || x.kind === 'unknown');
       const hasPhoto = photos.length > 0 || post.media.some(x => x.kind === 'video');
-      const prices = findPrices(post.text);
+      const prices = findPrices(post.text, null, dollar);
       const kind = postKind(post.text, hasPhoto, prices.some(p => !p.rrp));
       const links = [];
       LINK_RE.lastIndex = 0;
       for (const m of post.text.matchAll(LINK_RE)) links.push(m[1]);
       const year = post.ts.slice(0, 4);
-      const parts = kind === 'listing' ? splitItems(post.text) : null;
+      const parts = kind === 'listing' ? splitItems(post.text, dollar, cm.currency) : null;
       const base = { kind, chat: post.chat, skey: post.skey, name: post.name, phone: post.phone, ts: post.ts, hashes: post.hashes, links, rawPost: post.text };
       if (parts && parts.length >= 2) {
-        return parts.map((p, i) => Object.assign({}, base, analyseText(p.text, Object.assign({ year }, p.ctx)), {
+        return parts.map((p, i) => Object.assign({}, base, analyseText(p.text, Object.assign({ year, chatCurrency: cm.currency }, p.ctx)), {
           key: post.key + '#' + i, raw_text: p.text, photos: [], textKey: textKey(withoutPrices(p.text)), split: true
         }));
       }
-      return [Object.assign({}, base, analyseText(post.text, { year }), {
+      return [Object.assign({}, base, analyseText(post.text, { year, dollar, chatCurrency: cm.currency }), {
         key: post.key, raw_text: post.text, photos: kind === 'listing' || kind === 'request' ? photos.filter(x => x.file) : [], textKey: textKey(withoutPrices(post.text)), split: false
       })];
     }
 
     // ---------- group links ----------
-    // Every chat.whatsapp.com invite in every message, with the group's name when the message
-    // gives one (the first line that isn't the link or "join my group").
+    // Every chat.whatsapp.com invite in every message. The message's own first line ("Click to join
+    // now") is kept as `lb` on the occurrence, only to show until the
+    // group's real name is known: group_name is WhatsApp's own name for the group, read from the
+    // invite page (waInviteName), null until looked up and '' once the invite no longer works.
     function linksFromMessages(chat) {
       const out = [];
       for (const m of chat.messages) {
@@ -11767,7 +11837,7 @@
         const lines = m.text.split('\n').map(l => cleanNameLine(l.replace(/https?:\/\/chat\.whatsapp\.com\/\S*/g, ' ')))
           .filter(l => l && /[A-Za-z]{3}/.test(l) && !/^(join|click|tap|open|use) (this|the|my|our|link|here)|^(join|link|group|whatsapp group|community)$|join my whatsapp (group|community)|link to join/i.test(l));
         const label = lines[0] ? titleCaseIfShouting(lines[0]).slice(0, 70) : null;
-        [...new Set(codes)].forEach(code => out.push({ code, url: 'https://chat.whatsapp.com/' + code, name: label, occ: { k: m.hash + ':' + code, s: m.skey, n: m.name, ph: m.phone, g: chat.name, t: m.ts } }));
+        [...new Set(codes)].forEach(code => out.push({ code, url: 'https://chat.whatsapp.com/' + code, occ: { k: m.hash + ':' + code, s: m.skey, n: m.name, ph: m.phone, g: chat.name, t: m.ts, lb: label } }));
       }
       return out;
     }
@@ -11905,10 +11975,9 @@
     }
     function addLink(st, l) {
       let r = st.get(l.code);
-      if (!r) { r = { code: l.code, url: l.url, group_name: l.name, occurrences: [] }; st.set(l.code, r); }
+      if (!r) { r = { code: l.code, url: l.url, group_name: null, occurrences: [] }; st.set(l.code, r); }
       if (r.occurrences.some(o => o.k === l.occ.k)) return { row: r, action: 'already' };
       r.occurrences.push(Object.assign({}, l.occ, { t: isoOf(l.occ.t) }));
-      if (!r.group_name && l.name) r.group_name = l.name;
       r.occurrences.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
       r.post_count = r.occurrences.length;
       r.chat_count = new Set(r.occurrences.map(o => o.g)).size;
@@ -11917,6 +11986,35 @@
       return { row: r, action: r.occurrences.length === 1 ? 'new' : 'merged' };
     }
 
+    // The group's name from its invite page (https://chat.whatsapp.com/<code>, read server-side:
+    // it has no CORS): og:title. '' when the page has an empty title (the invite was reset or the
+    // group deleted), null when it isn't an invite page at all (a failed or blocked fetch).
+    function waInviteName(html) {
+      const m = String(html || '').match(/<meta\s+property="og:title"\s+content="([^"]*)"/i);
+      if (!m) return null;
+      return cleanText(decodeEntities(m[1])).replace(/\s+/g, ' ').trim();
+    }
+    // The label shown for a link: WhatsApp's name, else the newest message's own first line.
+    function linkLabel(l) {
+      if (l.group_name) return l.group_name;
+      const occ = (l.occurrences || []).slice().reverse().find(o => o.lb);
+      return occ ? occ.lb : null;
+    }
+
+    // How a chat writes prices: Hong Kong (most posts that name a currency or place say HK) makes
+    // a bare "$" HK dollars, and its most used currency prices a bare "329k" in a watch list.
+    function chatMoney(posts) {
+      let hk = 0, us = 0;
+      posts.forEach(p => {
+        if (HK_PLACE_RE.test(p.text) || HK_CODE_RE.test(p.text)) hk++;
+        else if (US_CODE_RE.test(p.text)) us++;
+      });
+      const dollar = hk >= 3 && hk > us * 2 ? 'HKD' : 'USD';
+      const n = {};
+      posts.forEach(p => findPrices(p.text, null, dollarOf(p.text, dollar)).forEach(x => { if (!x.assumed) n[x.currency] = (n[x.currency] || 0) + 1; }));
+      const currency = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null;
+      return { dollar, currency };
+    }
     // Whole chat → posts → items, with message hashes; photoHash(file) fills item.photoHashes.
     function prepareChat(chat, opts) {
       const o = opts || {};
@@ -11924,8 +12022,9 @@
       if (o.display) chat.name = o.display;
       if (o.since) chat.messages = chat.messages.filter(m => m.ts >= o.since);
       const posts = buildPosts(chat);
+      const money = chatMoney(posts);
       const items = [];
-      posts.forEach(p => analysePost(p).forEach(it => items.push(it)));
+      posts.forEach(p => analysePost(p, money).forEach(it => items.push(it)));
       return { posts, items, links: linksFromMessages(chat) };
     }
 
@@ -11951,8 +12050,8 @@
       cleanText, decodeEntities, fold, textKey, sha256Hex, hash32, uuidFrom, dhash, hamming,
       groupFromFileName, groupKey, parseSender, mediaKind, parseHtmlExport, parseTxtExport, parseCsvExport, parseCsvRows, parseExport,
       assignHashes, hashVariants, buildPosts, findBrands, findPrices, askingPrice, findSize, findCondition, itemName,
-      findRefs, refBase, brandFromRef, mainCurrency, withoutPrices, findModel, findWatchYear, findWatchSet, postKind, analyseText, splitItems, analysePost,
-      linksFromMessages, refreshDerived, createStore, addItem, createLinkStore, addLink, prepareChat, isoOf, dbRow, dbLinkRow
+      findRefs, refBase, brandFromRef, mainCurrency, dollarOf, chatMoney, withoutPrices, findModel, findWatchYear, findWatchSet, postKind, analyseText, splitItems, analysePost,
+      linksFromMessages, refreshDerived, createStore, addItem, createLinkStore, addLink, waInviteName, linkLabel, prepareChat, isoOf, dbRow, dbLinkRow
     };
   })();
   // @mp-rules-end
@@ -11978,8 +12077,17 @@
   let mpCards = [], mpShown = 0;
   let mpRates = null;         // GBP per unit of each currency
   let mpRatesVersion = 0;
-  const mpBlankFilters = () => ({ brand: '', model: '', group: '', seller: '', size: '', set: '', year: '', min: '', max: '', days: 'all', requests: false, hidden: false });
+  const mpBlankFilters = () => ({ brand: '', model: '', group: '', seller: '', size: '', set: '', year: '', min: '', max: '', days: 'all', requests: false, hidden: false, noname: false });
   const mpFilters = { fashion: mpBlankFilters(), watch: mpBlankFilters() };
+  // A listing with no brand ("WTS size 42 £965 each", a gift-card or trading-signal post) has
+  // nothing to go on, so it's left out unless "Show listings with no brand" is ticked. A watch
+  // counts as named when another listing of its reference has the brand.
+  let mpRefBrands = new Set();
+  function mpIndexRefBrands() {
+    mpRefBrands = new Set();
+    (mpRows || []).concat(mpExtra || []).forEach(r => { if (r.brand && r._ref) mpRefBrands.add(r._ref); });
+  }
+  function mpNamed(r) { return r.kind !== 'listing' || !!r.brand || (!!r._ref && mpRefBrands.has(r._ref)); }
 
   function mpEl(tag, cls, text) {
     const e = document.createElement(tag);
@@ -12126,7 +12234,9 @@
         const rows = await mpFetchAll('marketplace_posts', MP_SLIM, q => q.eq('is_listing', true), 'id');
         mpRows = rows.map(mpPrepRow);
         mpExtra = null;
+        mpIndexRefBrands();
         try { mpLinks = await mpFetchAll('marketplace_group_links', '*', null, 'code'); } catch (e) { mpLinks = []; }
+        setTimeout(mpLookupLinkNames, 0);
         const last = await db.from('marketplace_messages').select('created_at').order('created_at', { ascending: false }).limit(1);
         mpLastImport = last.data && last.data[0] ? last.data[0].created_at : null;
         if (mpFilters.fashion.requests || mpFilters.watch.requests) await mpLoadExtra();
@@ -12144,6 +12254,7 @@
     if (mpExtra || !db) return;
     const rows = await mpFetchAll('marketplace_posts', MP_SLIM, q => q.eq('is_listing', false), 'id');
     mpExtra = rows.map(mpPrepRow);
+    mpIndexRefBrands();
   }
 
   // ---- stats and filters ----
@@ -12157,10 +12268,10 @@
     el('mpStats').textContent = last + (mpRows.length
       ? posts.toLocaleString('en-GB') + (posts === 1 ? ' post' : ' posts') + ' from ' + groups.size + (groups.size === 1 ? ' group, ' : ' groups, ') + mpRows.length.toLocaleString('en-GB') + ' after removing duplicates.'
       : 'Export a WhatsApp group (Export chat, with media) and tap Import chats.');
-    const vis = sec => mpRows.filter(r => r.section === sec && !r.hidden).length;
+    const vis = sec => mpRows.filter(r => r.section === sec && !r.hidden && mpNamed(r)).length;
     el('mpNFashion').textContent = vis('fashion').toLocaleString('en-GB');
     el('mpNWatch').textContent = vis('watch').toLocaleString('en-GB');
-    el('mpNLinks').textContent = mpLinks ? mpLinks.length.toLocaleString('en-GB') : '';
+    el('mpNLinks').textContent = mpLinks ? mpVisibleLinks().length.toLocaleString('en-GB') : '';
   }
   function mpSectionRows(sec) {
     const f = mpFilters[sec];
@@ -12177,7 +12288,7 @@
     const box = el('mpFilters');
     box.innerHTML = '';
     if (mpSection === 'links') return;
-    const sec = mpSection, f = mpFilters[sec], rows = mpSectionRows(sec).filter(r => !r.hidden);
+    const sec = mpSection, f = mpFilters[sec], rows = mpSectionRows(sec).filter(r => !r.hidden && (f.noname || mpNamed(r)));
     const select = (label, key, opts, wide) => {
       const l = mpEl('label', wide ? 'mp-wide' : '', label);
       const s = document.createElement('select');
@@ -12230,6 +12341,8 @@
     });
     const hiddenN = rows.length ? (mpSectionRows(sec).filter(r => r.hidden).length) : 0;
     check('Show only hidden listings' + (hiddenN ? ' (' + hiddenN + ')' : ''), 'hidden');
+    const nonameN = mpSectionRows(sec).filter(r => !r.hidden && !mpNamed(r)).length;
+    check('Show listings with no brand' + (nonameN ? ' (' + nonameN.toLocaleString('en-GB') + ')' : ''), 'noname');
     const foot = mpEl('div', 'mp-filters-foot');
     const clear = mpEl('button', '', 'Clear filters');
     clear.type = 'button';
@@ -12239,7 +12352,7 @@
     box.appendChild(foot);
   }
   function mpActiveFilterCount(f) {
-    return ['brand', 'model', 'group', 'seller', 'size', 'set', 'year', 'min', 'max'].filter(k => f[k]).length + (f.days !== 'all' && f.days ? 1 : 0) + (f.requests ? 1 : 0) + (f.hidden ? 1 : 0);
+    return ['brand', 'model', 'group', 'seller', 'size', 'set', 'year', 'min', 'max'].filter(k => f[k]).length + (f.days !== 'all' && f.days ? 1 : 0) + (f.requests ? 1 : 0) + (f.hidden ? 1 : 0) + (f.noname ? 1 : 0);
   }
   function mpFiltered(sec) {
     const f = mpFilters[sec];
@@ -12249,6 +12362,7 @@
     const since = f.days && f.days !== 'all' ? new Date(Date.now() - (+f.days) * 86400000).toISOString() : null;
     return mpSectionRows(sec).filter(r => {
       if (f.hidden ? !r.hidden : r.hidden) return false;
+      if (!f.noname && !mpNamed(r)) return false;
       if (f.brand && r.brand !== f.brand) return false;
       if (f.model && r.watch_model !== f.model) return false;
       if (f.set && r.watch_set !== f.set) return false;
@@ -12462,6 +12576,7 @@
         strip.addEventListener('scroll', () => { dots.textContent = (Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)) + 1) + ' / ' + r.photos.length; }, { passive: true });
         body.appendChild(dots);
       }
+      body.appendChild(mpLogoDownloadRow(r));
     }
     body.appendChild(mpEl('div', 'mp-d-brand', r.brand || (r.section === 'watch' ? 'Watch' : 'No brand found')));
     if (r.section === 'watch' && r.watch_ref) body.appendChild(mpEl('div', 'mp-d-ref', r.watch_ref));
@@ -12520,6 +12635,130 @@
     body.appendChild(actions);
     body.appendChild(note);
   }
+  // ---- photos with the KICKBROS logo ----
+  // "Download with logo": every photo of the listing, full size (800px), with the KICK BROS logo
+  // (logo-with-text, white, cropped from the brand file) top centre or bottom left. Where white
+  // wouldn't show (a light patch of the photo under the logo), the logo is drawn in the brand's
+  // other colours instead: black, blue (#00B0FF) or grey, whichever clashes least.
+  const MP_LOGO_PNG = 'data:image/png;base64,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';
+  const MP_LOGO_COLOURS = [['white', [255, 255, 255]], ['black', [10, 10, 10]], ['blue', [0, 176, 255]], ['grey', [125, 125, 125]]];
+  const MP_LOGO_POS_KEY = 'kickbros_mp_logo_pos';
+  let mpLogoP = null;
+  function mpLoadImage(src, cors) {
+    return new Promise((resolve, reject) => {
+      const i = new Image();
+      if (cors) i.crossOrigin = 'anonymous';
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('image didn’t load'));
+      i.src = src;
+    });
+  }
+  function mpLogo() { return mpLogoP || (mpLogoP = mpLoadImage(MP_LOGO_PNG)); }
+  function mpLum(c) {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  }
+  // The share of the logo's own pixels where a colour would sit on a patch it barely stands out
+  // from (contrast under 2:1). White unless more than 12% of it would vanish.
+  function mpPickLogoColour(photoPx, maskPx) {
+    const lums = [];
+    for (let i = 0; i < maskPx.length; i += 8) if (maskPx[i + 3] > 128) lums.push(mpLum([photoPx[i], photoPx[i + 1], photoPx[i + 2]]));
+    if (!lums.length) return MP_LOGO_COLOURS[0];
+    const clash = c => {
+      const L = mpLum(c[1]);
+      return lums.filter(l => (Math.max(l, L) + 0.05) / (Math.min(l, L) + 0.05) < 2).length / lums.length;
+    };
+    const scored = MP_LOGO_COLOURS.map(c => ({ c, share: clash(c) }));
+    if (scored[0].share <= 0.12) return scored[0].c;
+    return scored.slice(1).reduce((best, x) => (x.share < best.share - 0.02 ? x : best)).c;
+  }
+  async function mpStampPhoto(url, pos) {
+    const [logo, img] = await Promise.all([mpLogo(), mpLoadImage(url, true)]);
+    const W = img.naturalWidth, H = img.naturalHeight, side = Math.min(W, H);
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const lw = Math.round(side * (pos === 'bottom-left' ? 0.2 : 0.22)), lh = Math.round(lw * logo.naturalHeight / logo.naturalWidth);
+    const m = Math.round(side * 0.045);
+    const x = pos === 'bottom-left' ? m : Math.round((W - lw) / 2), y = pos === 'bottom-left' ? H - m - lh : m;
+    const lc = document.createElement('canvas');
+    lc.width = lw; lc.height = lh;
+    const l = lc.getContext('2d');
+    l.drawImage(logo, 0, 0, lw, lh);
+    const colour = mpPickLogoColour(ctx.getImageData(x, y, lw, lh).data, l.getImageData(0, 0, lw, lh).data);
+    l.globalCompositeOperation = 'source-in';
+    l.fillStyle = 'rgb(' + colour[1].join(',') + ')';
+    l.fillRect(0, 0, lw, lh);
+    ctx.drawImage(lc, x, y);
+    const blob = await new Promise((resolve, reject) => cv.toBlob(b => (b ? resolve(b) : reject(new Error('couldn’t make the image'))), 'image/jpeg', 0.92));
+    return { blob, colour: colour[0] };
+  }
+  function mpLogoDownloadRow(r) {
+    const box = mpEl('div', 'mp-logo-dl');
+    const seg = mpEl('div', 'seg mp-logo-seg');
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', 'Logo position');
+    let pos = localStorage.getItem(MP_LOGO_POS_KEY) === 'bottom-left' ? 'bottom-left' : 'top-centre';
+    [['top-centre', 'Logo top centre'], ['bottom-left', 'Bottom left']].forEach(([v, t]) => {
+      const b = mpEl('button', '', t);
+      b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.pos = v;
+      b.setAttribute('aria-checked', String(v === pos));
+      b.addEventListener('click', () => {
+        pos = v;
+        localStorage.setItem(MP_LOGO_POS_KEY, v);
+        seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x.dataset.pos === pos)));
+      });
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+    const n = r.photos.length;
+    const go = mpEl('button', 'btn-primary mp-wide', n > 1 ? 'Download ' + n + ' photos with logo' : 'Download photo with logo');
+    go.type = 'button';
+    const note = mpEl('p', 'mp-d-note');
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      note.classList.remove('err');
+      note.textContent = 'Adding the logo…';
+      const files = [], colours = [];
+      const what = r.item || r.watch_ref || '';
+      const name = (MP.fold(r.brand && !MP.fold(what).includes(MP.fold(r.brand)) ? r.brand + ' ' + what : what || r.brand || '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)) || 'listing';
+      try {
+        for (const [i, id] of r.photos.entries()) {
+          const out = await mpStampPhoto(mpPublicUrl('p', id), pos);
+          files.push(new File([out.blob], 'kickbros-' + name + (n > 1 ? '-' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }));
+          colours.push(out.colour);
+        }
+      } catch (e) {
+        go.disabled = false;
+        note.textContent = 'Couldn’t add the logo: ' + (e.message || e) + '.';
+        note.classList.add('err');
+        return;
+      }
+      go.disabled = false;
+      const other = [...new Set(colours.filter(c => c !== 'white'))];
+      note.textContent = (n > 1 ? n + ' photos ready' : 'Photo ready') + (other.length ? ' (logo in ' + other.join(' / ') + ' where white wouldn’t show)' : '') + '.';
+      const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if (isTouch && navigator.canShare && navigator.canShare({ files })) {
+        try { await navigator.share({ files }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      for (const f of files) {
+        const u = URL.createObjectURL(f);
+        const a = document.createElement('a');
+        a.href = u; a.download = f.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 60000);
+        await new Promise(res => setTimeout(res, 350));
+      }
+    });
+    box.appendChild(go);
+    box.appendChild(note);
+    return box;
+  }
+
   async function mpUpdate(r, patch, note) {
     if (!db) return;
     note.classList.remove('err');
@@ -12576,29 +12815,84 @@
   }
 
   // ---- group links and top spammers ----
+  // One row per group: an invite that no longer works (group_name '') is left out, and when the
+  // same group was posted under several invites (a reset link) only the newest shows.
+  function mpVisibleLinks() {
+    const m = new Map();
+    (mpLinks || []).forEach(l => {
+      if (l.group_name === '') return;
+      const k = l.group_name ? 'n:' + MP.fold(l.group_name).replace(/\s+/g, ' ').trim() : 'c:' + l.code;
+      const g = m.get(k);
+      if (!g) { m.set(k, { link: l, all: [l] }); return; }
+      g.all.push(l);
+      if ((l.last_seen || '') > (g.link.last_seen || '')) g.link = l;
+    });
+    const out = [...m.values()];
+    out.forEach(g => { g.label = MP.linkLabel(g.link); });
+    return out.sort((a, b) => ((b.link.last_seen || '') > (a.link.last_seen || '') ? 1 : (b.link.last_seen || '') < (a.link.last_seen || '') ? -1 : 0));
+  }
+  // WhatsApp's own name for each new link, through the relay (v3; a browser can't read the
+  // invite page). The import script does the same from the laptop. Once per session per link;
+  // an older relay that doesn't know "wa-invite" just leaves the message's own label showing.
+  let mpLinkNamesBusy = false, mpLinkNamesOff = false;
+  const mpLinkNamesTried = new Set();
+  async function mpLookupLinkNames() {
+    if (mpLinkNamesBusy || mpLinkNamesOff || !db) return;
+    const t = relayTarget();
+    const todo = (mpLinks || []).filter(l => l.group_name == null && !mpLinkNamesTried.has(l.code)).map(l => l.code);
+    if (!t || !todo.length) return;
+    mpLinkNamesBusy = true;
+    let changed = false;
+    try {
+      for (let i = 0; i < todo.length; i += 25) {
+        const codes = todo.slice(i, i + 25);
+        codes.forEach(c => mpLinkNamesTried.add(c));
+        let res;
+        try {
+          res = await netFetch(t.fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: t.anon, Authorization: 'Bearer ' + t.anon }, body: JSON.stringify({ endpoint: 'wa-invite', codes }) }, { timeoutMs: 60000, retries: 0 });
+        } catch (e) { mpLinkNamesOff = true; break; }
+        if (!res.ok) { mpLinkNamesOff = true; break; }   // relay v2 or older: 400
+        const d = await res.json().catch(() => ({}));
+        for (const code of codes) {
+          const name = d.names ? d.names[code] : null;
+          if (name == null) continue;
+          const { error } = await db.from('marketplace_group_links').update({ group_name: name }).eq('code', code);
+          if (error) { console.error('link name', error); continue; }
+          const l = mpLinks.find(x => x.code === code);
+          if (l) { l.group_name = name; changed = true; }
+        }
+      }
+    } finally { mpLinkNamesBusy = false; }
+    if (changed && mpSection === 'links') mpRenderAll();
+    else if (changed) mpRenderStats();
+  }
   function mpRenderLinks() {
     const list = el('mpLinkList');
     list.innerHTML = '';
     const empty = el('mpLinksEmpty');
     if (mpLinkSub === 'links') {
-      const links = (mpLinks || []).slice().sort((a, b) => (b.last_seen > a.last_seen ? 1 : b.last_seen < a.last_seen ? -1 : 0));
-      empty.hidden = !!links.length;
-      empty.textContent = 'No group invite links found yet.';
-      links.forEach(l => {
+      const groups = mpVisibleLinks();
+      empty.hidden = !!groups.length;
+      empty.textContent = (mpLinks || []).length ? 'None of the group invites posted still work.' : 'No group invite links found yet.';
+      groups.forEach(g => {
+        const l = g.link;
         const row = mpEl('div', 'mp-list-row');
         const t = mpEl('div', 'mp-list-title');
-        const a = mpEl('a', '', l.group_name || 'Group invite');
+        t.appendChild(mpEl('span', 'mp-link-name', g.label || 'WhatsApp group'));
+        const a = mpEl('a', 'mp-wa', 'Open in WhatsApp');
         a.href = l.url; a.target = '_blank'; a.rel = 'noopener';
         t.appendChild(a);
-        t.appendChild(mpEl('span', 'mp-rank', mpAgo(l.last_seen)));
         row.appendChild(t);
+        const posts = g.all.reduce((n, x) => n + (x.post_count || 1), 0);
+        const chats = new Set([].concat(...g.all.map(x => (x.occurrences || []).map(o => o.g)))).size || 1;
         const posters = new Map();
-        (l.occurrences || []).forEach(o => { const k = o.s; if (!posters.has(k)) posters.set(k, { name: o.n, phone: o.ph, n: 0 }); posters.get(k).n++; });
+        g.all.forEach(x => (x.occurrences || []).forEach(o => { const k = o.s; if (!posters.has(k)) posters.set(k, { name: o.n, phone: o.ph, n: 0 }); posters.get(k).n++; }));
         const names = [...posters.values()].sort((a, b) => b.n - a.n).map(p => mpSellerLabel(p) + (p.n > 1 ? ' ×' + p.n : ''));
-        row.appendChild(mpEl('div', 'mp-list-sub', 'Posted ' + (l.post_count || 1) + ((l.post_count || 1) === 1 ? ' time' : ' times') + ' across ' + (l.chat_count || 1) + ((l.chat_count || 1) === 1 ? ' chat' : ' chats') + ' · by ' + names.slice(0, 3).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '')));
-        row.appendChild(mpEl('div', 'mp-list-sub', l.url));
+        row.appendChild(mpEl('div', 'mp-list-sub', 'Posted ' + posts + (posts === 1 ? ' time' : ' times') + ' in ' + chats + (chats === 1 ? ' chat' : ' chats') + ', last ' + mpAgo(l.last_seen) + ' · by ' + names.slice(0, 3).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '')));
+        if (l.group_name == null) row.appendChild(mpEl('div', 'mp-list-sub', 'Name from the message: WhatsApp’s own name for the group hasn’t been looked up yet.'));
         list.appendChild(row);
       });
+      mpLookupLinkNames();
       return;
     }
     const m = new Map();
