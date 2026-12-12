@@ -6,6 +6,25 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-12 — Marketplace: WTS and WTB sections, to middleman
+
+- **The Marketplace now has WTS / WTB / Groups** at the top. WTS is what was there (Fashion and
+  Watches underneath).
+- **WTB lists what people in your groups want to buy, with who's selling it.** Each WTB post is
+  matched to the WTS listings by what it names, the size, and for watches the reference and dial
+  colour. A card shows "3 selling · from £470" (in their size), plus "£X under it" when the buyer
+  gave a budget. Open it for every seller, cheapest first, each with Message; and Message buyer.
+  It opens on the ones someone's selling for (107 right now, of 1,189 WTB posts); Filters → Show
+  lists the rest.
+- **The other way round**: a listing someone wants says **Wanted** on its card, and "Someone wants
+  this" inside, with the buyer and a Message button.
+- Matching is by the words in the post, so check the item, size and condition with the seller
+  before promising it. Vague posts ("WTB uk10", usually a photo the export didn't keep) can't be
+  matched.
+- A post starting "WANT TO BUY" was being read as a sale; new imports now read it as a WTB.
+
+---
+
 ## 2026-12-12 — Marketplace: price on the photo, bigger logo, no names on the cards
 
 - **"Add the price"** when downloading a listing's photos: an Instagram-style "£x" goes on each

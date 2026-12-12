@@ -1336,7 +1336,8 @@ importers change; bump `RULES_VERSION`. Pieces:
 - **Items**: a dealer's list is one item per line (`splitItems`): watch lists by reference, with
   header lines ("AP used fullset", "Patek box & papers") carried down and a bare "329k" in the
   list's currency, else the chat's (`chatMoney`); reseller lists where every line has a brand and a
-  price. Kinds: listing, request (WTB/pwtb/ISO/"anyone got"…), chat, link; spam (IPTV, clone cards,
+  price. Kinds: listing, request (WTB/pwtb/ISO/"anyone got"…, and since rules v4 a post that
+  starts "want to buy"/"looking to buy"), chat, link; spam (IPTV, clone cards,
   forex…) is chat. **Any post with a chat.whatsapp.com invite is a link post**, never a listing,
   even with a price (user instruction: invites go to Groups, once each).
 - **Extraction**: brand incl. slang (LV, CC, B23/B30, AF1, St Louis, AP, RM…), price (£1,450,
@@ -1392,8 +1393,11 @@ every re-import. Message hashes are written **last**, so an import that stops pa
 redone next time.
 
 **The screen** loads listings only (`is_listing = true`) with a slim column list, in parallel
-pages of 1,000; requests/chat load when "Show requests / chat" is ticked. Chat text only ever goes
-in through `textContent`. Fashion / Watches / Groups switch with counts. Cards show no seller names (user instruction): just
+pages of 1,000; the rest (WTB posts, chat) loads straight after, for WTB (below). Chat text only
+ever goes in through `textContent`. **WTS / WTB / Groups** switch with counts (user instruction
+2026-12-12: "create a wtb and wts section"); WTS has Fashion / Watches under it (`#mpWtsSeg`,
+`mpWtsSub` remembers which), and `mpSection` is still `fashion | watch | wtb | links`. In WTS the
+"Show chat posts" filter adds only chat (WTB posts are in WTB, invites in Groups). Cards show no seller names (user instruction): just
 "N sellers" when there's more than one; the names are inside the listing. **A listing with no
 brand is left out** (user instruction: "if there's no name, hide it"; a watch counts as named when
 another listing of its reference has the brand, `mpNamed`), counts included, unless the filter
@@ -1441,6 +1445,50 @@ listing shows it (`sellers.find(price)`), in £ via the Marketplace rates: **ove
 don't smooth it. The tick shows the result and how it was made ("Seller's £1,350 + 10%") before
 anything is downloaded; with no price, or no rate for its currency yet, it's disabled and says
 why. The file name gets `-price`.
+
+**WTB** (user instruction: "for the messages that say wtb, put on it the prices of people who are
+wts (if anyone is selling it) so i can try middle man it"). Code: the `mpw*`/`mpWtb*` functions
+above the Google photos block; display only, nothing is saved.
+- **Wants** (`mpwWants`): each line of a WTB post that names something is one want: a watch
+  reference (plus its dial colour, if the line names one), or the words left once filler
+  (`MPW_STOP`: WTB words, "pm me", "taking cheapest", "pay ready", "ldn meet", condition, box…),
+  sizes and the brand's own words are taken out. A size on a line of its own goes with the want
+  above it; lines after a "WTS" line are what the buyer is selling. A post with prices on 3+ lines,
+  or 3+ references each with an amount, is a dealer's stock list that says "wanted" somewhere, and
+  has no wants. A want needs a reference; or a brand and a model word (`MPW_GENERIC`: kinds of
+  thing, colours, materials, bag sizes aren't model words); or a brand, a kind of thing and a size
+  ("Alo tracksuit M"); or, with no brand, two words, one a model word ("Navy Miler").
+- **Words** (`mpwToks`) are read the same way on both sides: J4/AJ4 = Jordan 4, AF1 = Air Force 1,
+  Omni9 = Omni 9, Saint = St, gray = grey, plurals dropped.
+- **Sizes** (`mpwSizes`): every size a line names: UK/EU/US numbers ("UK12/EU46" is both, "6-12"
+  every half size, a bare "size 43" is EU), letters (S…XXL, small/medium/large). `mpwSizeFit`: a
+  shared size = their size; sizes of the same kind with none shared = left out; the listing naming
+  none, or only another kind (UK against EU, no conversion) = "check size".
+- **Matching** (`mpwMatch`, an index of the listings by word built in steps after loading,
+  `mpWtbEnsure`): every word of the want on one line of the listing, or two lines in a row (so a size
+  or price elsewhere in a long post can't complete it); the brand agrees (any brand on those lines,
+  else the listing's; Jordan counts as Nike); the size doesn't clash; a watch by `refBase`, and a
+  listing naming another dial colour is left out ("gold"/"yellow" don't count: that's the case). The
+  buyer's own listings never match. Hidden listings are skipped (`mpWtbRematch` after Hide).
+- **Price** of a match: in a post that prices several things, the matched line's own price (none on
+  that line = no price), never the post's first; otherwise the cheapest of that listing's sellers
+  (not the buyer).
+- **The screen**: WTB opens on the posts someone's selling for ("Show": that / every WTB that names
+  an item / every WTB post), newest first, or Most sellers / Cheapest seller / Asked most often.
+  A card shows each want with "N selling · from £X", counted and priced in the buyer's size when
+  any are (the rest "+N to check size"), the budget and "£X under it" when the post gave one. The
+  sheet (`mpOpenWtb`): buyer(s) with Message (wa.me "Hi, are you still looking for the X?"), then per
+  want the sellers, their size first then cheapest, each with the matched line, size/dial note,
+  price (≈ £) and Message (the seller's usual "still available?"); a row opens the listing, with
+  "‹ Back to the WTB post". Hide/Unhide work as for listings.
+- **The other way round**: a listing someone wants has a "Wanted" badge on its card and "Someone
+  wants this" / "N people want this" in its sheet (`mpWantedBox`, a watch reference's sheet too),
+  each buyer with Message. Badges are added to cards already on screen when matching finishes
+  (`mpWtbBadgeCards`), so the grid isn't redrawn.
+- **Live, 2026-12-12**: 1,189 WTB posts, 697 name an item, 107 have someone selling it (88 with a
+  price); matching took under a second on a laptop. Tested headless on synthetic data (budget gap,
+  size clash, dial colour, the buyer's own listing, a two-item post, a stock list, hide/unhide,
+  search, sorts) and against the live data, read-only.
 
 **Check price**: the brand must be one `knownBrandsForRetail()` knows; the item name is cleaned
 (`mpNameForSearch`) and must name a model (`nameHasModelWord`); then `findBrandPageByName` (the

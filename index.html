@@ -1587,6 +1587,33 @@
   .mp-progress-text{margin-top:6px;font-size:12px;color:var(--muted);}
   .mp-seg{margin:0 0 12px;}
   .mp-seg button .mp-n{font-weight:500;color:var(--muted);}
+  .mp-subseg{margin:-4px 0 12px;}
+  .mp-subseg button{min-height:34px;font-size:12.5px;}
+  .mp-subseg[hidden],.mp-wtb-intro[hidden]{display:none;}
+  .mp-wtb-intro{margin:-2px 0 12px;font-size:12.5px;line-height:1.5;color:var(--muted);}
+  .mp-grid.mp-wtb-list{grid-template-columns:minmax(0,1fr);gap:8px;}
+  .mp-wtb{
+    display:block;width:100%;padding:12px 14px;border:none;border-radius:var(--radius-md);background:var(--card-bg);
+    box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  }
+  .mp-wtb:active{transform:scale(.99);}
+  .mp-wtb-top{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+  .mp-wtb-tag{flex:none;padding:2px 7px;border-radius:var(--radius-pill);background:var(--ink);color:var(--on-ink);letter-spacing:.04em;}
+  .mp-wtb-brand{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mp-wtb-ago{flex:none;font-weight:600;letter-spacing:0;text-transform:none;}
+  .mp-wtb-want{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px;}
+  .mp-wtb-what{min-width:0;font-size:14.5px;font-weight:700;line-height:1.3;word-break:break-word;}
+  .mp-wtb-what small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;}
+  .mp-wtb-sell{flex:none;max-width:48%;font-size:12.5px;font-weight:600;color:var(--muted);text-align:right;}
+  .mp-wtb-sell.on{color:var(--profit);font-weight:800;}
+  .mp-wtb-sell small{display:block;font-size:11px;font-weight:600;color:var(--muted);}
+  .mp-wtb-foot{margin-top:8px;font-size:11.5px;color:var(--muted);}
+  .mp-wtb-raw{margin-top:8px;font-size:12.5px;line-height:1.4;color:var(--muted);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .mp-badge-want{left:auto;right:7px;background:var(--profit);color:var(--card-bg);}
+  .mp-match-open{flex:1;min-width:0;padding:0;border:none;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+  .mp-wanted{margin:4px 0 12px;padding:6px 12px 4px;border-radius:var(--radius-md);background:var(--surface);}
+  .mp-wanted-h{margin:6px 0 2px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--profit);}
+  .mp-more{margin:8px 0 0;font-size:13px;text-decoration:underline;}
   .mp-search-row{display:flex;gap:8px;margin-bottom:10px;}
   .mp-search-row .catalog-search{margin:0;flex:1;min-width:0;}
   .mp-filter-btn{flex:none;height:44px;padding:0 14px;border:none;border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
@@ -2642,10 +2669,15 @@
     </div>
     <p class="mp-msg" id="mpMsg" hidden></p>
     <div class="seg mp-seg" id="mpSeg" role="radiogroup" aria-label="Section">
-      <button type="button" role="radio" data-sec="fashion" aria-checked="true">Fashion <span class="mp-n" id="mpNFashion"></span></button>
-      <button type="button" role="radio" data-sec="watch" aria-checked="false">Watches <span class="mp-n" id="mpNWatch"></span></button>
+      <button type="button" role="radio" data-sec="wts" aria-checked="true">WTS <span class="mp-n" id="mpNWts"></span></button>
+      <button type="button" role="radio" data-sec="wtb" aria-checked="false">WTB <span class="mp-n" id="mpNWtb"></span></button>
       <button type="button" role="radio" data-sec="links" aria-checked="false">Groups <span class="mp-n" id="mpNLinks"></span></button>
     </div>
+    <div class="seg mp-seg mp-subseg" id="mpWtsSeg" role="radiogroup" aria-label="WTS">
+      <button type="button" role="radio" data-sub="fashion" aria-checked="true">Fashion <span class="mp-n" id="mpNFashion"></span></button>
+      <button type="button" role="radio" data-sub="watch" aria-checked="false">Watches <span class="mp-n" id="mpNWatch"></span></button>
+    </div>
+    <p class="mp-wtb-intro" id="mpWtbIntro" hidden>What people in your groups want to buy, with what the WTS posts are selling it for.</p>
     <div class="mp-pane" id="mpListPane">
       <div class="mp-search-row">
         <input type="search" class="catalog-search" id="mpSearch" placeholder="Search brand, item, seller…" autocomplete="off">
@@ -10888,7 +10920,7 @@
   // Same parsing, grouping, extraction, message hashes, photo hashes and merging in both places,
   // so an in-app import of one chat never re-adds what the laptop script already loaded.
   const MP = (function () {
-    const RULES_VERSION = 3;
+    const RULES_VERSION = 4;
 
     // ---------- text ----------
     // Exports are full of invisible direction marks and joiners (U+200E before every attachment,
@@ -11745,7 +11777,7 @@
 
     // ---------- what kind of post ----------
     const WTS_RE = /(^|[^a-z])(wts|wtt|for sale|selling|available now|in hand|in stock|instock|my price|our price|special price|price drop)([^a-z]|$)/i;
-    const WTB_RE = /(^|[^a-z])(wtb|pwtb|ntq|iso|looking for|anyone (got|have|has|selling|sell|know|able|got any)|any ?1 (got|have)|who (has|got|can|sells?|is selling|sorts?)|can (any ?one|someone|anybody) (sort|get|source|find)|does anyone|in search of|taking cheapest|pay(ment)? ready|send (me )?(your |any |all )?(options|pics|stock|offers)|send [^\n]{1,40} options|pm (me )?(with|w\/|your) (price|prices|pics|stock)|who can sort|wanted)([^a-z]|$)|^need\b/i;
+    const WTB_RE = /(^|[^a-z])(wtb|pwtb|ntq|iso|looking for|anyone (got|have|has|selling|sell|know|able|got any)|any ?1 (got|have)|who (has|got|can|sells?|is selling|sorts?)|can (any ?one|someone|anybody) (sort|get|source|find)|does anyone|in search of|taking cheapest|pay(ment)? ready|send (me )?(your |any |all )?(options|pics|stock|offers)|send [^\n]{1,40} options|pm (me )?(with|w\/|your) (price|prices|pics|stock)|who can sort|wanted)([^a-z]|$)|^need\b|^[^a-z0-9]*(want(ing)?|looking) to buy\b/i;
     const LINK_RE = /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{10,40})/g;
     // Not things for sale in a designer group: TV boxes, card fraud, money schemes. They go with
     // the chat (behind "Show requests / chat"), never the listings.
@@ -12114,16 +12146,16 @@
   const JSZIP_JS = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
   const JSZIP_SRI = 'sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==';
   let mpRows = null;          // listings (is_listing), slim columns, loaded when the screen opens
-  let mpExtra = null;         // requests and chat, loaded only when "Show requests / chat" is on
+  let mpExtra = null;         // WTB posts and chat (not listings), loaded after the listings for WTB
   let mpLinks = null;
   let mpLastImport = null;
   let mpLoading = null;
   let mpBusy = false;
-  let mpSection = 'fashion', mpLinkSub = 'links';
+  let mpSection = 'fashion', mpLinkSub = 'links', mpWtsSub = 'fashion';   // mpSection: fashion | watch (WTS) | wtb | links
   let mpCards = [], mpShown = 0;
   let mpRates = null;         // GBP per unit of each currency
   let mpRatesVersion = 0;
-  const mpBlankFilters = () => ({ brand: '', model: '', group: '', seller: '', size: '', set: '', year: '', min: '', max: '', days: 'all', requests: false, hidden: false, noname: false });
+  const mpBlankFilters = () => ({ brand: '', model: '', group: '', seller: '', size: '', set: '', year: '', min: '', max: '', days: 'all', chat: false, hidden: false, noname: false });
   const mpFilters = { fashion: mpBlankFilters(), watch: mpBlankFilters() };
   // A listing with no brand ("WTS size 42 £965 each", a gift-card or trading-signal post) has
   // nothing to go on, so it's left out unless "Show listings with no brand" is ticked. A watch
@@ -12289,6 +12321,7 @@
         const rows = await mpFetchAll('marketplace_posts', MP_SLIM, q => q.eq('is_listing', true), 'id');
         mpRows = rows.map(mpPrepRow);
         mpExtra = null;
+        mpWtb = null;
         mpIndexRefBrands();
         try {
           const imgs = await mpFetchAll('marketplace_images', 'key,url,full_url,source', null, 'key');
@@ -12302,7 +12335,6 @@
         setTimeout(mpLookupLinkNames, 0);
         const last = await db.from('marketplace_messages').select('created_at').order('created_at', { ascending: false }).limit(1);
         mpLastImport = last.data && last.data[0] ? last.data[0].created_at : null;
-        if (mpFilters.fashion.requests || mpFilters.watch.requests) await mpLoadExtra();
       } catch (e) {
         console.error('marketplace load', e);
         mpRows = [];
@@ -12310,8 +12342,18 @@
         mpSay(mpMissingTable(e) ? MP_SQL_HINT : 'Couldn’t load the Marketplace: ' + (e.message || e), true);
       }
       mpRenderAll();
+      if (mpRows && mpRows.length) setTimeout(mpWtbReady, 30);
     })().finally(() => { mpLoading = null; });
     return mpLoading;
+  }
+  // WTB matching runs after the listings are on screen; then the counts, the WTB list (if open) and
+  // the "Wanted" badges catch up.
+  function mpWtbReady() {
+    return mpWtbEnsure().then(() => {
+      mpRenderStats();
+      if (mpSection === 'wtb') { if (!el('mpFilters').hidden) mpBuildFilters(); mpApply(); }
+      else if (mpSection !== 'links') mpWtbBadgeCards();
+    });
   }
   async function mpLoadExtra() {
     if (mpExtra || !db) return;
@@ -12332,14 +12374,19 @@
       ? posts.toLocaleString('en-GB') + (posts === 1 ? ' post' : ' posts') + ' from ' + groups.size + (groups.size === 1 ? ' group, ' : ' groups, ') + mpRows.length.toLocaleString('en-GB') + ' after removing duplicates.'
       : 'Export a WhatsApp group (Export chat, with media) and tap Import chats.');
     const vis = sec => mpRows.filter(r => r.section === sec && !r.hidden && mpNamed(r)).length;
-    el('mpNFashion').textContent = vis('fashion').toLocaleString('en-GB');
-    el('mpNWatch').textContent = vis('watch').toLocaleString('en-GB');
+    const nf = vis('fashion'), nw = vis('watch');
+    el('mpNFashion').textContent = nf.toLocaleString('en-GB');
+    el('mpNWatch').textContent = nw.toLocaleString('en-GB');
+    el('mpNWts').textContent = (nf + nw).toLocaleString('en-GB');
+    // WTB: the posts someone's selling for (what the section opens on).
+    el('mpNWtb').textContent = mpWtb ? mpWtbCounts().matched.toLocaleString('en-GB') : '';
     el('mpNLinks').textContent = mpLinks ? mpVisibleLinks().length.toLocaleString('en-GB') : '';
   }
   function mpSectionRows(sec) {
     const f = mpFilters[sec];
     let rows = (mpRows || []).filter(r => r.section === sec);
-    if (f.requests && mpExtra) rows = rows.concat(mpExtra.filter(r => r.section === sec));
+    // WTB posts have their own section; this only adds the posts that are neither (chat).
+    if (f.chat && mpExtra) rows = rows.concat(mpExtra.filter(r => r.section === sec && r.kind === 'chat'));
     return rows;
   }
   function mpOptions(values) {
@@ -12351,6 +12398,7 @@
     const box = el('mpFilters');
     box.innerHTML = '';
     if (mpSection === 'links') return;
+    if (mpSection === 'wtb') { mpWtbBuildFilters(box); return; }
     const sec = mpSection, f = mpFilters[sec], rows = mpSectionRows(sec).filter(r => !r.hidden && (f.noname || mpNamed(r)));
     const select = (label, key, opts, wide) => {
       const l = mpEl('label', wide ? 'mp-wide' : '', label);
@@ -12396,10 +12444,10 @@
       l.appendChild(document.createTextNode(label));
       box.appendChild(l);
     };
-    check('Show requests / chat', 'requests', async () => {
-      if (f.requests && !mpExtra) {
-        el('mpResultCount').textContent = 'Loading requests…';
-        try { await mpLoadExtra(); } catch (e) { mpSay('Couldn’t load requests: ' + (e.message || e), true); }
+    check('Show chat posts (neither WTS nor WTB)', 'chat', async () => {
+      if (f.chat && !mpExtra) {
+        el('mpResultCount').textContent = 'Loading chat posts…';
+        try { await mpLoadExtra(); } catch (e) { mpSay('Couldn’t load chat posts: ' + (e.message || e), true); }
       }
     });
     const hiddenN = rows.length ? (mpSectionRows(sec).filter(r => r.hidden).length) : 0;
@@ -12415,7 +12463,7 @@
     box.appendChild(foot);
   }
   function mpActiveFilterCount(f) {
-    return ['brand', 'model', 'group', 'seller', 'size', 'set', 'year', 'min', 'max'].filter(k => f[k]).length + (f.days !== 'all' && f.days ? 1 : 0) + (f.requests ? 1 : 0) + (f.hidden ? 1 : 0) + (f.noname ? 1 : 0);
+    return ['brand', 'model', 'group', 'seller', 'size', 'set', 'year', 'min', 'max'].filter(k => f[k]).length + (f.days !== 'all' && f.days ? 1 : 0) + (f.chat ? 1 : 0) + (f.hidden ? 1 : 0) + (f.noname ? 1 : 0);
   }
   function mpFiltered(sec) {
     const f = mpFilters[sec];
@@ -12480,6 +12528,26 @@
   function mpApply() {
     if (mpSection === 'links') return;
     const sort = el('mpSort').value;
+    el('mpGrid').classList.toggle('mp-wtb-list', mpSection === 'wtb');
+    if (mpSection === 'wtb') {
+      if (!mpWtb) {
+        mpImgResetScreen();
+        el('mpGrid').innerHTML = '';
+        mpCards = []; mpShown = 0;
+        el('mpResultCount').textContent = '';
+        const empty = el('mpEmpty');
+        empty.hidden = false;
+        empty.textContent = !db ? 'Add your Supabase details in Settings to use the Marketplace.'
+          : mpWtbProblem || (!(mpRows && mpRows.length) ? 'No listings yet. Export a WhatsApp group (with media) and tap Import chats.' : 'Matching WTB posts to the listings…');
+        if (db && mpRows && mpRows.length && !mpWtbProblem && !mpWtbBuilding) mpWtbReady();
+        return;
+      }
+      const list = mpWtbSort(mpWtbFiltered(), sort);
+      mpCards = list.map(e => ({ type: 'wtb', e }));
+      const c = mpWtbCounts();
+      el('mpResultCount').textContent = list.length.toLocaleString('en-GB') + (list.length === 1 ? ' WTB post' : ' WTB posts') +
+        (mpFilters.wtb.show === 'matched' && !mpFilters.wtb.hidden ? ' someone’s selling for (of ' + c.all.toLocaleString('en-GB') + ')' : '');
+    } else {
     const rows = mpFiltered(mpSection);
     if (mpSection === 'watch') {
       const groups = mpWatchGroups(rows);
@@ -12495,7 +12563,8 @@
       mpCards = rows.map(r => ({ type: 'row', r }));
       el('mpResultCount').textContent = rows.length.toLocaleString('en-GB') + (rows.length === 1 ? ' listing' : ' listings');
     }
-    const n = mpActiveFilterCount(mpFilters[mpSection]);
+    }
+    const n = mpSection === 'wtb' ? mpWtbFilterCount(mpFilters.wtb) : mpActiveFilterCount(mpFilters[mpSection]);
     el('mpFiltersBtn').textContent = n ? 'Filters · ' + n : 'Filters';
     el('mpFiltersBtn').classList.toggle('on', !!n);
     mpImgResetScreen();
@@ -12505,7 +12574,9 @@
     empty.hidden = !!mpCards.length;
     if (!mpCards.length) {
       empty.textContent = !db ? 'Add your Supabase details in Settings to use the Marketplace.'
-        : (!(mpRows && mpRows.length) ? 'No listings yet. Export a WhatsApp group (with media) and tap Import chats.' : 'Nothing matches. Try clearing a filter.');
+        : (!(mpRows && mpRows.length) ? 'No listings yet. Export a WhatsApp group (with media) and tap Import chats.'
+          : mpSection === 'wtb' && !mpWtbFilterCount(mpFilters.wtb) && !el('mpSearch').value.trim() ? 'Nobody in your groups is selling anything the WTB posts ask for yet. Filters → Show → “Every WTB post” lists them all.'
+          : 'Nothing matches. Try clearing a filter.');
     }
     mpRenderMore();
   }
@@ -12513,7 +12584,10 @@
     const grid = el('mpGrid');
     const end = Math.min(mpCards.length, mpShown + MP_RENDER_STEP);
     const frag = document.createDocumentFragment();
-    for (let i = mpShown; i < end; i++) frag.appendChild(mpCards[i].type === 'ref' ? mpRefCard(mpCards[i].g) : mpCard(mpCards[i].r));
+    for (let i = mpShown; i < end; i++) {
+      const c = mpCards[i];
+      frag.appendChild(c.type === 'wtb' ? mpWtbCard(c.e) : c.type === 'ref' ? mpRefCard(c.g) : mpCard(c.r));
+    }
     grid.appendChild(frag);
     mpShown = end;
   }
@@ -12548,6 +12622,8 @@
     const img = mpImgBox(r, r.raw_text, r.section === 'watch' ? r.watch_ref : null, mpImgJobForRow(r));
     if ((r.repost_count || 1) > 1) img.appendChild(mpEl('span', 'mp-badge', '×' + r.repost_count));
     if (r.kind !== 'listing') img.appendChild(mpEl('span', 'mp-badge', r.kind === 'request' ? 'WTB' : r.kind === 'link' ? 'Link' : 'Chat'));
+    if (r.kind === 'listing' && mpWtbWanted([r])) img.appendChild(mpEl('span', 'mp-badge mp-badge-want', 'Wanted'));
+    b._mpRows = r.kind === 'listing' ? [r] : null;
     b.appendChild(img);
     const body = mpEl('div', 'mp-card-body');
     body.appendChild(mpEl('div', 'mp-card-brand', r.brand || (r.section === 'watch' ? 'Watch' : '—')));
@@ -12570,6 +12646,8 @@
     b.type = 'button';
     const img = mpImgBox(g.photoRow, '', g.ref, g.photoRow ? null : mpImgJobForRef(g.ref, g.brand || mpRefBrands.get(g.ref)));
     if (g.rows.length > 1) img.appendChild(mpEl('span', 'mp-badge', g.sellers + (g.sellers === 1 ? ' seller' : ' sellers') + ' · ' + g.rows.length));
+    if (mpWtbWanted(g.rows)) img.appendChild(mpEl('span', 'mp-badge mp-badge-want', 'Wanted'));
+    b._mpRows = g.rows;
     b.appendChild(img);
     const body = mpEl('div', 'mp-card-body');
     body.appendChild(mpEl('div', 'mp-card-brand', [g.brand, g.model].filter(Boolean).join(' · ') || 'Watch'));
@@ -12585,6 +12663,603 @@
     b.appendChild(body);
     b.addEventListener('click', () => mpOpenRef(g));
     return b;
+  }
+
+  // ---- WTB: what people want, and who in the groups is selling it ----
+  // Each WTB post is matched to the WTS listings on its own words, so a buyer can be put in touch
+  // with a seller (middleman). One post can want several things: each line that names something is
+  // a "want" (a watch reference, or the words left once filler, sizes and the brand are taken out);
+  // a size on a line of its own goes with the want above it; lines after a "WTS" line are what the
+  // same person is selling. A listing matches a want when every word of it is on one line of the
+  // listing, or two lines in a row (so a size or price elsewhere in a long post can't complete it),
+  // the brand agrees (any brand on those lines; Jordan counts as Nike), and the size doesn't clash:
+  // sizes of the same kind with none in common are out; no size, or another kind (UK against EU), is
+  // shown as "check size". A watch want is its reference. The price is the matched line's own price
+  // when a post prices several things, never the post's first one, and the buyer's own listings are
+  // left out. Built once after loading (an index of the listings by word, then every WTB post), in
+  // steps so the page doesn't freeze. Display only: nothing here is saved.
+  const MPW_STOP = new Set(('wtb pwtb ntq iso wanted want wants need needed needs looking look for anyone any anybody someone ' +
+    'somebody got get have has who whos can could sort sorted source find does do hand stock asap urgent urgently today tmr ' +
+    'tomorrow tonight now right pm dm me my message msg with w price prices pics pic photos photo options option offers offer send ' +
+    'all your you please pls plz thanks thank ty cheers taking take cheapest cheap lowest best shipped ship postage delivered ' +
+    'delivery ndd ldn london meet meetup collect collection uk eu us size sizes sz mens men womens women woman ladies kids kid ' +
+    'children child unisex junior gs fit fits to the a an and or of on in for at its is are be this that these those them they which ' +
+    'what new used preloved pre loved owned like condition bnib bnwt bnwb ds vnds worn budget under around max upto up only pref ' +
+    'prefer preferred fine singles single pair pairs lots bulk qty quantity also too still just some few more other others less ' +
+    'same similar style styles cw colourway colourways way ways different both each per sale will would should if not no yes ok ' +
+    'genuine authentic legit real retail rrp paying pay payment ready cash instant quick fast dms inbox hmu lmk let know thx tia x ' +
+    'xx xxx im i we our ur u r am reasonable sensible serious buyer buyers buying buy purchase wtt wts selling sell sold available ' +
+    'stocks laying lying good decent must else one ones thing things want2buy ltb nyone preowned box dustbag dust receipt included ' +
+    'include includes including paper papers card cards tag tags hardware ghw shw phw unworn stickered sticker old season seasons ' +
+    'lead time applies apply based local brum manchester birmingham next day designer outfit match show etc everything anything ' +
+    'something items piece out online website store instore stamp brand').split(' '));
+  // Words that say what kind of thing, colour or material: on their own they don't pick out an item.
+  const MPW_GENERIC = new Set(('tracksuit set tee tshirt shirt hoodie hoody jacket coat puffer gilet jumper sweater sweatshirt ' +
+    'crewneck crew zip quarter trouser jogger pant short top bottom trainer sneaker shoe boot slide sandal bag belt cap hat beanie ' +
+    'wallet scarf sock dress skirt jean denim leather suede low high mid og retro black white grey gray navy blue red green pink ' +
+    'brown beige cream tan khaki olive purple orange yellow gold silver multi colour color piece item stuff mini nano micro jumbo ' +
+    'maxi teen baby bb gm mm clothing clothe gear streetwear activewear tech fleece puffa parka vest polo knit cardigan full gb ' +
+    'tb disc digital').split(' '));
+  const MPW_SLANG = new Set(['lv', 'cc', 'cg', 'ysl', 'tnf', 'crtz', 'ggdb', 'bv', 'nb', 'gg', 'vca']);
+  const MPW_LETTER = { xxs: 'XXS', xs: 'XS', s: 'S', m: 'M', l: 'L', xl: 'XL', xxl: 'XXL', '2xl': 'XXL', xxxl: 'XXXL', '3xl': 'XXXL', small: 'S', medium: 'M', large: 'L' };
+  const MPW_NUM = '\\d{1,2}(?:[.,]5)?';
+  const MPW_SIZE_RES = [
+    new RegExp('(?:^|[^a-z0-9])(uk|eu|us|size|sizes|sz)\\s?(' + MPW_NUM + '(?:\\s?(?:/|&|,|-|or|and|\\+)\\s?(?:uk|eu|us)?\\s?' + MPW_NUM + ')*)(?![0-9a-z])', 'gi'),
+    new RegExp('(?:^|[^a-z0-9.,])(' + MPW_NUM + ')\\s?(uk|eu|us)(?![a-z])', 'gi'),
+    /(?:^|[^a-z0-9'’])(xxs|xs|xxl|xxxl|2xl|3xl|xl|s|m|l)(?![a-z0-9'’])/gi,
+    /(?:^|[^a-z0-9])(?:(?:size|sz)\s?[:\-]?\s?)?(small|medium|large)(?![a-z])/gi
+  ];
+  // Every size a line names, and the line with them taken out. "UK12/EU46" is UK 12 and EU 46, a
+  // bare "size 43" is EU (no UK size goes that high), "6-12" is every half size between.
+  function mpwSizes(text) {
+    let t = ' ' + MP.fold(text || '').toLowerCase() + ' ';
+    const out = [];
+    const add = (sys, n) => { n = +String(n).replace(',', '.'); if (n > 0) out.push((sys === 'UK' && n >= 30 ? 'EU' : sys) + ' ' + n); };
+    t = t.replace(MPW_SIZE_RES[0], (m, sys, list) => {
+      let s = /^(size|sizes|sz)$/.test(sys) ? 'UK' : sys.toUpperCase();
+      list.split(/\s?(?:\/|&|,(?!5\b)|\bor\b|\band\b|\+)\s?/).forEach(p => {
+        p = p.trim();
+        const own = p.match(/^(uk|eu|us)\s?/);
+        if (own) { s = own[1].toUpperCase(); p = p.slice(own[0].length); }
+        const r = p.match(/^(\d{1,2}(?:[.,]5)?)\s?-\s?(\d{1,2}(?:[.,]5)?)$/);
+        if (r) {
+          const a = +r[1].replace(',', '.'), b = +r[2].replace(',', '.');
+          for (let x = a; x <= b + 1e-9 && x - a < 10; x += 0.5) add(s, x);
+        } else if (/^\d{1,2}([.,]5)?$/.test(p)) add(s, p);
+      });
+      return ' ';
+    });
+    t = t.replace(MPW_SIZE_RES[1], (m, n, sys) => { add(sys.toUpperCase(), n); return ' '; });
+    t = t.replace(MPW_SIZE_RES[3], (m, w) => { out.push(MPW_LETTER[w]); return ' '; });
+    t = t.replace(MPW_SIZE_RES[2], (m, w) => { out.push(MPW_LETTER[w.toLowerCase()]); return ' '; });
+    return { sizes: [...new Set(out)], rest: t };
+  }
+  const mpwSizeKind = s => (/^[A-Z]+ /.test(s) ? s.split(' ')[0] : 'L');
+  // 'ok' they share a size, 'no' they name sizes of the same kind and none is shared, 'unknown'
+  // the listing names none (or only another kind), 'any' the buyer named none.
+  function mpwSizeFit(want, got) {
+    if (!want.length) return 'any';
+    if (!got.length) return 'unknown';
+    const g = new Set(got);
+    if (want.some(s => g.has(s))) return 'ok';
+    const kinds = new Set(want.map(mpwSizeKind));
+    return got.some(s => kinds.has(mpwSizeKind(s))) ? 'no' : 'unknown';
+  }
+  function mpwSizeLabel(sizes) {
+    if (!sizes.length) return '';
+    if (sizes.length <= 4) return sizes.join(' / ');
+    return sizes[0] + '–' + sizes[sizes.length - 1].replace(/^[A-Z]+ /, '');
+  }
+  function mpwStem(w) {
+    if (/^\d+s$/.test(w)) return w.slice(0, -1);   // "95s"
+    return w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w;
+  }
+  // Words, with the sneaker shorthands spelt out (J4 = Jordan 4, AF1 = Air Force 1, Omni9 = Omni 9)
+  // and plurals dropped, the same way for the buyer's post and the listings.
+  function mpwToks(s) {
+    const f = MP.fold(s || '').toLowerCase().replace(/[’'`]/g, '').replace(/(\d)\/(\d)/g, '$1 $2').replace(/[^a-z0-9.]+/g, ' ');
+    const out = [];
+    for (let w of f.split(/\s+/)) {
+      w = w.replace(/^\.+|\.+$/g, '');
+      if (!w) continue;
+      let m;
+      if ((m = w.match(/^a?j(\d{1,2})s?$/))) { out.push('jordan', m[1]); continue; }
+      if (w === 'af1' || w === 'af1s') { out.push('air', 'force', '1'); continue; }
+      if (w === 'airmax') { out.push('air', 'max'); continue; }
+      if (w === 'airforce') { out.push('air', 'force'); continue; }
+      if (w === 'saint' || w === 'ste') { out.push('st'); continue; }   // Goyard's "Saint Louis" / "St Louis"
+      if (w === 'gray') { out.push('grey'); continue; }
+      if ((m = w.match(/^([a-z]+)(\d{1,2})$/)) && /^(omni|kayano|nimbus|cumulus|xt|tn|max)$/.test(m[1])) { out.push(m[1], m[2]); continue; }
+      out.push(mpwStem(w));
+    }
+    return out;
+  }
+  // A watch is wanted by reference, but the dial colour changes the price: "15510ST blue" isn't
+  // answered by a white one. A listing naming another colour is left out; one naming none shows
+  // "check the dial". "Gold" and "yellow" aren't dial colours here: they're nearly always the case (yellow gold).
+  const MPW_DIALS = new Set(('black white blue green grey silver champagne pink ice red brown chocolate purple ' +
+    'orange salmon slate sundust meteorite olive mint turquoise tiffany rhodium wimbledon panda aventurine malachite').split(' '));
+  const mpwDials = text => [...new Set(mpwToks(text).filter(w => MPW_DIALS.has(w)))];
+  const MPW_FAMILY = { Jordan: 'Nike' };
+  const mpwFam = b => MPW_FAMILY[b] || b;
+  const mpwIsModel = w => !MPW_GENERIC.has(w) && /[a-z]/.test(w) && w.length >= 3;
+  const mpwLines = text => MP.cleanText(text || '').split('\n').map(x => x.trim()).filter(Boolean);
+  // What a want is called on screen: the buyer's own line, sizes and WTB words taken out (the sizes
+  // show beside it).
+  function mpwLabel(line, brand) {
+    let s = line;
+    MPW_SIZE_RES.forEach(re => { s = s.replace(re, ' '); });
+    s = s.replace(/(^|\s)(all|any)?\s*(uk|eu|us|sizes?|sz)(?=[\s,.!-]|$)/gi, ' ').replace(/\s+/g, ' ');
+    const name = (MP.itemName(s, brand) || MP.itemName(line, brand) || line).trim();
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+  const mpwPricedLine = l => MP.findPrices(l, null, null).some(p => !p.rrp);
+  function mpwWants(r) {
+    const lines = mpwLines(r.raw_text);
+    // A dealer's stock list that says "wanted" somewhere isn't someone wanting: prices on 3+ lines,
+    // or 3+ references each with an amount ("278271ng oys 139,000 N12").
+    const refPriced = lines.filter(l => MP.findRefs(l).length &&
+      /\d{1,3}(?:[,.]\d{3})+|\d\s?k\b|\d{5,}/i.test(l.replace(/\b\d{5,6}[a-z]+\b/gi, ' '))).length;
+    if (lines.filter(mpwPricedLine).length >= 3 || refPriced >= 3) return [];
+    const wants = [], seen = new Set();
+    for (const line of lines) {
+      if (/^\W*(wts|wtt|for sale|selling|also selling)\b/.test(MP.fold(line).toLowerCase())) break;
+      const refs = MP.findRefs(line).filter(x => MP.brandFromRef(x));
+      if (refs.length) {
+        refs.forEach(x => {
+          const ref = MP.refBase(x);
+          if (seen.has('ref:' + ref)) return;
+          seen.add('ref:' + ref);
+          const brand = MP.brandFromRef(x);
+          const dials = refs.length === 1 ? mpwDials(line) : [];
+          wants.push({ ref, line, brands: [brand], words: [], model: [], sizes: [], dials, label: brand + ' ' + ref + (dials.length ? ' ' + dials.join('/') : '') });
+        });
+        continue;
+      }
+      const brands = MP.findBrands(line).map(b => b.name);
+      const { sizes, rest } = mpwSizes(line);
+      const brandWords = new Set();
+      brands.forEach(b => mpwToks(b).forEach(w => brandWords.add(w)));
+      const words = [...new Set(mpwToks(rest).filter(w => !MPW_STOP.has(w) && !MPW_SLANG.has(w) && !brandWords.has(w) &&
+        !/^x\d+$|^\d+x$/.test(w) && (w.length > 1 || /\d/.test(w))))];
+      if (!words.some(mpwIsModel) && !brands.length) {
+        const last = wants[wants.length - 1];
+        if (sizes.length && last && !last.ref && !last.sizes.length) last.sizes = sizes;
+        continue;
+      }
+      const key = brands.join('|') + ':' + words.join(' ');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      wants.push({ brands, words, model: words.filter(mpwIsModel), sizes, line, label: mpwLabel(line, brands[0] || null) });
+    }
+    if (wants.length === 1 && !wants[0].ref) {
+      const w = wants[0];
+      if (!w.brands.length && r.brand) w.brands = [r.brand];
+      if (!w.sizes.length && r.size) w.sizes = mpwSizes(r.size).sizes;
+    }
+    // Enough to pick out an item: a reference; a brand and a model word ("CG Wyndham"); a brand, a
+    // kind of thing and a size ("Alo tracksuit M"); or, with no brand, two words, one of them a model
+    // word ("Navy Miler").
+    return wants.filter(w => w.ref || (w.brands.length ? (w.model.length >= 1 || (w.words.length && w.sizes.length)) : (w.words.length >= 2 && w.model.length >= 1)));
+  }
+  function mpwIndexRow(idx, r) {
+    const lines = mpwLines(r.raw_text);
+    const x = { r, lines, lt: lines.map(l => new Set(mpwToks(l))), ref: r._ref };
+    const i = idx.L.push(x) - 1;
+    const all = new Set();
+    x.lt.forEach(s => s.forEach(w => all.add(w)));
+    if (r.item) mpwToks(r.item).forEach(w => all.add(w));
+    all.forEach(w => { let a = idx.inv.get(w); if (!a) idx.inv.set(w, a = []); a.push(i); });
+    if (x.ref) { let a = idx.byRef.get(x.ref); if (!a) idx.byRef.set(x.ref, a = []); a.push(i); }
+  }
+  // The listing's lines that hold every word of the want: one line, else two in a row.
+  function mpwWindow(x, words) {
+    for (let i = 0; i < x.lt.length; i++) if (words.every(w => x.lt[i].has(w))) return [i, i];
+    for (let i = 0; i + 1 < x.lt.length; i++) if (words.every(w => x.lt[i].has(w) || x.lt[i + 1].has(w))) return [i, i + 1];
+    return null;
+  }
+  function mpwMatch(r, w) {
+    const idx = mpWtb.idx;
+    const buyers = new Set(r.sellers.map(s => s.key));
+    let cand;
+    if (w.ref) cand = idx.byRef.get(w.ref) || [];
+    else {
+      const lists = w.words.map(t => idx.inv.get(t) || []).sort((a, b) => a.length - b.length);
+      if (!lists.length) return [];
+      cand = lists[0];
+      for (const l of lists.slice(1)) { const s = new Set(l); cand = cand.filter(i => s.has(i)); if (!cand.length) break; }
+    }
+    const out = [];
+    for (const i of cand) {
+      const x = idx.L[i], l = x.r;
+      if (l.hidden) continue;
+      const sellers = l.sellers.filter(s => !buyers.has(s.key));
+      if (!sellers.length) continue;
+      let win = null, text = '';
+      if (!w.ref) {
+        win = mpwWindow(x, w.words);
+        if (!win) continue;
+        text = x.lines.slice(win[0], win[1] + 1).join('\n');
+        const named = MP.findBrands(text).map(b => mpwFam(b.name));
+        const have = named.length ? named : (l.brand ? [mpwFam(l.brand)] : []);
+        if (w.brands.length && have.length && !w.brands.some(b => have.includes(mpwFam(b)))) continue;
+        if (w.brands.length && !have.length && w.model.length < 2) continue;
+      }
+      let got = text ? mpwSizes(text).sizes : [];
+      if (!got.length && l.size) got = mpwSizes(l.size).sizes;
+      const fit = mpwSizeFit(w.sizes, got);
+      if (fit === 'no' || (!w.ref && !w.model.length && fit !== 'ok')) continue;
+      let dial = '';
+      if (w.ref && w.dials && w.dials.length) {
+        const flat = t => MP.fold(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const refLines = x.lines.filter(t => flat(t).includes(flat(w.ref)));
+        const has = mpwDials((refLines.length ? refLines : x.lines).join(' '));
+        if (has.length && !has.some(c => w.dials.includes(c))) continue;
+        dial = has.length ? has.filter(c => w.dials.includes(c)).join(' ') + ' dial' : 'check the dial';
+      }
+      // The price: the matched line's own in a post that prices several things (none on that line =
+      // no price); otherwise the cheapest of this listing's other sellers.
+      let price = null, currency = null, seller = null;
+      if (win && x.lines.length > 1 && x.lines.filter(mpwPricedLine).length >= 2) {
+        const own = MP.askingPrice(text, l.currency || 'GBP', null);
+        if (own) { price = own.amount; currency = own.currency; }
+        seller = sellers[0];
+      } else {
+        seller = sellers.slice().sort((a, b) => mpCmpPrice({ price: a.price, currency: a.currency }, { price: b.price, currency: b.currency }))[0];
+        price = seller.price != null ? seller.price : l.price;
+        currency = seller.price != null ? seller.currency : l.currency;
+      }
+      out.push({ l, fit, sizes: got, dial, price, currency, seller, others: sellers.length - 1,
+        line: win ? x.lines.slice(win[0], win[1] + 1).join(' · ') : (l.item || x.lines[0] || '') });
+    }
+    return out;
+  }
+  let mpWtb = null;           // { idx, entries, byListing } once built for the loaded rows
+  let mpWtbBuilding = null;
+  let mpWtbProblem = null;
+  const mpYield = () => new Promise(res => setTimeout(res, 0));
+  function mpWtbEnsure() {
+    if (mpWtb || !mpRows || !db) return Promise.resolve(mpWtb);
+    if (mpWtbBuilding) return mpWtbBuilding;
+    const rows = mpRows;
+    mpWtbProblem = null;
+    mpWtbBuilding = (async () => {
+      if (!mpExtra) await mpLoadExtra();
+      const idx = { L: [], inv: new Map(), byRef: new Map() };
+      for (let i = 0; i < rows.length; i++) {
+        mpwIndexRow(idx, rows[i]);
+        if (i % 1500 === 1499) await mpYield();
+      }
+      const reqs = mpExtra.filter(r => r.kind === 'request'), entries = [];
+      for (let i = 0; i < reqs.length; i++) {
+        const r = reqs[i], wants = mpwWants(r);
+        const brands = [...new Set([r.brand].concat(...wants.map(w => w.brands)).filter(Boolean))];
+        entries.push({ r, wants, brands });
+        if (i % 150 === 149) await mpYield();
+      }
+      if (rows !== mpRows) return null;   // reloaded meanwhile: that load builds its own
+      mpWtb = { idx, entries, byListing: new Map() };
+      mpWtbRematch();
+      return mpWtb;
+    })().catch(e => {
+      console.error('marketplace wtb', e);
+      mpWtbProblem = 'Couldn’t load the WTB posts: ' + (e.message || e);
+      return null;
+    }).finally(() => { mpWtbBuilding = null; });
+    return mpWtbBuilding;
+  }
+  // Again after a listing is hidden or shown (the index stays).
+  function mpWtbRematch() {
+    if (!mpWtb) return;
+    const by = new Map();
+    mpWtb.entries.forEach(e => {
+      const seen = new Set();
+      e.wants.forEach(w => {
+        w.matches = mpwMatch(e.r, w);
+        w.matches.forEach(m => {
+          seen.add(m.l.id);
+          let a = by.get(m.l.id);
+          if (!a) by.set(m.l.id, a = []);
+          if (!a.some(z => z.e === e)) a.push({ e, w });
+        });
+      });
+      e.n = seen.size;
+    });
+    mpWtb.byListing = by;
+  }
+  // Cheapest match in £ (rates arrive after the first render, so worked out when shown).
+  function mpwMatchGbp(m) { return mpGbp(m.price, m.currency); }
+  function mpwSorted(matches) {
+    const rank = m => (m.fit === 'ok' ? 0 : m.fit === 'any' ? 0 : 1);
+    return matches.slice().sort((a, b) => rank(a) - rank(b) || mpCmpPrice(a, b));
+  }
+  // The listings in the buyer's size (or every one, when none says it's their size).
+  function mpwFitting(ms) {
+    const fit = ms.filter(m => m.fit === 'ok' || m.fit === 'any');
+    return fit.length ? fit : ms;
+  }
+  function mpwMinOf(ms) {
+    let min = null;
+    ms.forEach(m => { const g = mpwMatchGbp(m); if (g != null && (min == null || g < min)) min = g; });
+    return min;
+  }
+  function mpwMin(e) {
+    if (e._mv === mpRatesVersion) return e._min;
+    let min = null;
+    e.wants.forEach(w => { const g = mpwMinOf(mpwFitting(w.matches || [])); if (g != null && (min == null || g < min)) min = g; });
+    e._mv = mpRatesVersion;
+    e._min = min;
+    return min;
+  }
+  const mpBlankWtbFilters = () => ({ show: 'matched', brand: '', group: '', seller: '', days: 'all', hidden: false });
+  mpFilters.wtb = mpBlankWtbFilters();
+  function mpWtbCounts() {
+    const c = { matched: 0, named: 0, all: 0, hidden: 0 };
+    if (!mpWtb) return c;
+    mpWtb.entries.forEach(e => {
+      if (e.r.hidden) { c.hidden++; return; }
+      c.all++;
+      if (e.wants.length) c.named++;
+      if (e.n) c.matched++;
+    });
+    return c;
+  }
+  function mpWtbFiltered() {
+    if (!mpWtb) return [];
+    const f = mpFilters.wtb;
+    const q = fold4search(el('mpSearch').value.trim());
+    const words = q ? q.split(' ') : [];
+    const since = f.days && f.days !== 'all' ? new Date(Date.now() - (+f.days) * 86400000).toISOString() : null;
+    return mpWtb.entries.filter(e => {
+      const r = e.r;
+      if (f.hidden ? !r.hidden : r.hidden) return false;
+      if (!f.hidden && f.show === 'matched' && !e.n) return false;
+      if (!f.hidden && f.show === 'named' && !e.wants.length) return false;
+      if (f.brand && !e.brands.includes(f.brand)) return false;
+      if (f.seller && !r.sellers.some(s => s.key === f.seller)) return false;
+      if (f.group && !r.groups.some(g => g.name === f.group)) return false;
+      if (since && (r.last_seen || '') < since) return false;
+      return !words.length || words.every(w => r._s.includes(w));
+    });
+  }
+  function mpWtbBuildFilters(box) {
+    const f = mpFilters.wtb, c = mpWtbCounts();
+    const entries = mpWtb ? mpWtb.entries.filter(e => !e.r.hidden) : [];
+    const select = (label, key, opts, wide, any) => {
+      const l = mpEl('label', wide ? 'mp-wide' : '', label);
+      const s = document.createElement('select');
+      if (any !== false) s.appendChild(new Option('Any', ''));
+      opts.forEach(([v, t]) => s.appendChild(new Option(t, v)));
+      s.value = f[key];
+      s.addEventListener('change', () => { f[key] = s.value; mpApply(); });
+      l.appendChild(s);
+      box.appendChild(l);
+      return s;
+    };
+    const n = x => x.toLocaleString('en-GB');
+    select('Show', 'show', [['matched', 'Someone’s selling it (' + n(c.matched) + ')'], ['named', 'Every WTB that names an item (' + n(c.named) + ')'], ['all', 'Every WTB post (' + n(c.all) + ')']], true, false);
+    select('Brand', 'brand', mpOptions([].concat(...entries.map(e => e.brands))));
+    const buyers = {};
+    entries.forEach(e => e.r.sellers.forEach(s => { if (!buyers[s.key]) buyers[s.key] = { label: mpSellerLabel(s), n: 0 }; buyers[s.key].n++; }));
+    select('Buyer', 'seller', Object.keys(buyers).sort((a, b) => buyers[b].n - buyers[a].n).map(k => [k, buyers[k].label + ' (' + buyers[k].n + ')']));
+    select('Group', 'group', mpOptions([].concat(...entries.map(e => e.r.groups.map(g => g.name)))), true);
+    select('Date', 'days', [['7', 'Last 7 days'], ['30', 'Last 30 days']]);
+    box.lastChild.querySelector('select').options[0].text = 'All';
+    const l = mpEl('label', 'mp-check mp-wide');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = !!f.hidden;
+    cb.addEventListener('change', () => { f.hidden = cb.checked; mpApply(); });
+    l.appendChild(cb);
+    l.appendChild(document.createTextNode('Show only hidden WTB posts' + (c.hidden ? ' (' + c.hidden + ')' : '')));
+    box.appendChild(l);
+    const foot = mpEl('div', 'mp-filters-foot');
+    const clear = mpEl('button', '', 'Clear filters');
+    clear.type = 'button';
+    clear.addEventListener('click', () => { mpFilters.wtb = mpBlankWtbFilters(); mpBuildFilters(); mpApply(); });
+    foot.appendChild(mpEl('span', ''));
+    foot.appendChild(clear);
+    box.appendChild(foot);
+  }
+  function mpWtbFilterCount(f) {
+    return ['brand', 'group', 'seller'].filter(k => f[k]).length + (f.days !== 'all' && f.days ? 1 : 0) + (f.show !== 'matched' ? 1 : 0) + (f.hidden ? 1 : 0);
+  }
+  function mpWtbSort(list, sort) {
+    const newest = (a, b) => (b.r.last_seen > a.r.last_seen ? 1 : b.r.last_seen < a.r.last_seen ? -1 : 0);
+    if (sort === 'sellers') list.sort((a, b) => (b.n || 0) - (a.n || 0) || newest(a, b));
+    else if (sort === 'price') list.sort((a, b) => { const x = mpwMin(a), y = mpwMin(b); return (x == null) - (y == null) || (x || 0) - (y || 0) || newest(a, b); });
+    else if (sort === 'reposted') list.sort((a, b) => (b.r.repost_count || 1) - (a.r.repost_count || 1) || newest(a, b));
+    else list.sort(newest);
+    return list;
+  }
+  function mpwBudget(r) { return r.price != null ? mpGbp(r.price, r.currency) : null; }
+  // "3 selling · from £470", counting and pricing only those in the buyer's size when any are;
+  // the rest are a second line ("+2 to check size").
+  function mpwSellText(w) {
+    const ms = w.matches || [];
+    if (!ms.length) return null;
+    const fit = ms.filter(m => m.fit === 'ok' || m.fit === 'any');
+    const use = fit.length ? fit : ms, min = mpwMinOf(use);
+    return {
+      main: use.length + ' selling' + (min != null ? ' · from £' + Math.round(min).toLocaleString('en-GB') : ''),
+      sub: fit.length ? (ms.length > fit.length ? '+' + (ms.length - fit.length) + ' to check size' : '') : (w.sizes.length ? 'check size' : '')
+    };
+  }
+  function mpWtbCard(e) {
+    const r = e.r;
+    const b = mpEl('button', 'mp-wtb');
+    b.type = 'button';
+    const top = mpEl('div', 'mp-wtb-top');
+    top.appendChild(mpEl('span', 'mp-wtb-tag', 'WTB'));
+    top.appendChild(mpEl('span', 'mp-wtb-brand', e.brands.join(' · ')));
+    top.appendChild(mpEl('span', 'mp-wtb-ago', mpAgo(r.last_seen)));
+    b.appendChild(top);
+    if (!e.wants.length) b.appendChild(mpEl('div', 'mp-wtb-raw', r.raw_text || ''));
+    // The items someone's selling first.
+    const wants = e.wants.slice().sort((x, y) => ((y.matches || []).length ? 1 : 0) - ((x.matches || []).length ? 1 : 0)).slice(0, 3);
+    wants.forEach(w => {
+      const row = mpEl('div', 'mp-wtb-want');
+      const what = mpEl('div', 'mp-wtb-what', w.label);
+      if (w.sizes.length) what.appendChild(mpEl('small', '', ' ' + mpwSizeLabel(w.sizes)));
+      row.appendChild(what);
+      const sell = mpwSellText(w);
+      const st = mpEl('div', 'mp-wtb-sell' + (sell ? ' on' : ''), sell ? sell.main : 'Nobody selling yet');
+      if (sell && sell.sub) st.appendChild(mpEl('small', '', sell.sub));
+      row.appendChild(st);
+      b.appendChild(row);
+    });
+    if (e.wants.length > 3) b.appendChild(mpEl('div', 'mp-wtb-foot', '+' + (e.wants.length - 3) + ' more'));
+    const foot = [];
+    const budget = mpwBudget(r);
+    if (budget != null) {
+      foot.push('Budget ' + mpPriceLine(r.price, r.currency));
+      const min = e.wants.length === 1 ? mpwMin(e) : null;
+      if (min != null && budget > min) foot.push('£' + Math.round(budget - min).toLocaleString('en-GB') + ' under it');
+    }
+    foot.push(r.groups.length + (r.groups.length === 1 ? ' group' : ' groups'));
+    if ((r.repost_count || 1) > 1) foot.push('asked ' + r.repost_count + '×');
+    b.appendChild(mpEl('div', 'mp-wtb-foot', foot.join(' · ')));
+    b.addEventListener('click', () => mpOpenWtb(e));
+    return b;
+  }
+  function mpWaBuyerLink(phone, item) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length < 8) return null;
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent('Hi, are you still looking for ' + (item ? 'the ' + item : 'it') + '?');
+  }
+  function mpwFitText(m) {
+    if (m.dial) return m.dial;
+    const got = mpwSizeLabel(m.sizes);
+    if (m.fit === 'ok') return (got ? got + ', ' : '') + 'their size';
+    if (m.fit === 'unknown') return got ? got + ', check size' : 'Size not given';
+    return got;
+  }
+  function mpWtbMatchRow(m, item, back) {
+    const row = mpEl('div', 'mp-seller');
+    const open = mpEl('button', 'mp-match-open');
+    open.type = 'button';
+    open.appendChild(mpEl('div', 'mp-seller-name', mpSellerLabel(m.seller) + (m.others > 0 ? ' +' + m.others : '')));
+    open.appendChild(mpEl('div', 'mp-seller-sub', m.line.slice(0, 110)));
+    open.appendChild(mpEl('div', 'mp-seller-sub', [mpwFitText(m), m.l.condition, m.l.groups.length + (m.l.groups.length === 1 ? ' group' : ' groups'), mpAgo(m.l.last_seen)].filter(Boolean).join(' · ')));
+    open.addEventListener('click', () => mpOpenListing(m.l, back));
+    row.appendChild(open);
+    const p = mpEl('div', 'mp-seller-price', mpFmtPrice(m.price, m.currency) || '—');
+    const gb = m.currency && m.currency !== 'GBP' ? mpwMatchGbp(m) : null;
+    if (gb != null) p.appendChild(mpEl('small', '', '≈ £' + Math.round(gb).toLocaleString('en-GB')));
+    row.appendChild(p);
+    const wa = mpWaLink(m.seller.phone, item);
+    if (wa) {
+      const a = mpEl('a', 'mp-wa', 'Message');
+      a.href = wa; a.target = '_blank'; a.rel = 'noopener';
+      row.appendChild(a);
+    }
+    return row;
+  }
+  function mpOpenWtb(e) {
+    const r = e.r;
+    const body = mpDetailOpen('Wanted (WTB)');
+    const back = { label: '‹ Back to the WTB post', go: () => mpOpenWtb(e) };
+    body.appendChild(mpEl('div', 'mp-d-brand', e.brands.join(' · ') || 'WTB'));
+    const title = e.wants.length === 1 ? e.wants[0].label : e.wants.length ? e.wants.length + ' items wanted' : (r.item || (r.raw_text || '').split('\n')[0] || 'WTB');
+    body.appendChild(mpEl('div', 'mp-d-item', title));
+    if (r.price != null) body.appendChild(mpEl('div', 'mp-d-price', 'Budget ' + mpPriceLine(r.price, r.currency)));
+    if (e.wants.length === 1 && e.wants[0].sizes.length) {
+      const c = mpEl('div', 'mp-chips');
+      c.appendChild(mpEl('span', '', mpwSizeLabel(e.wants[0].sizes)));
+      body.appendChild(c);
+    }
+    body.appendChild(mpEl('p', 'mp-d-reposts', 'Asked in ' + r.groups.length + (r.groups.length === 1 ? ' group' : ' groups') + ' · ' + (r.repost_count || 1) + ((r.repost_count || 1) === 1 ? ' time' : ' times')
+      + (r.first_seen ? ' · first ' + mpDay(r.first_seen) + (r.last_seen && mpDay(r.last_seen) !== mpDay(r.first_seen) ? ', latest ' + mpDay(r.last_seen) : '') : '')));
+    body.appendChild(mpEl('div', 'mp-d-h', r.sellers.length > 1 ? 'Buyers' : 'Buyer'));
+    const item = e.wants.length === 1 ? e.wants[0].label : null;
+    r.sellers.forEach(s => {
+      const row = mpEl('div', 'mp-seller');
+      const main = mpEl('div', 'mp-seller-main');
+      main.appendChild(mpEl('div', 'mp-seller-name', mpSellerLabel(s)));
+      main.appendChild(mpEl('div', 'mp-seller-sub', [s.name && s.phone ? mpPhone(s.phone) : '', (s.count || 1) + '× in ' + (s.groups || []).length + ((s.groups || []).length === 1 ? ' group' : ' groups'), mpAgo(s.last)].filter(Boolean).join(' · ')));
+      row.appendChild(main);
+      const wa = mpWaBuyerLink(s.phone, item);
+      if (wa) {
+        const a = mpEl('a', 'mp-wa', 'Message');
+        a.href = wa; a.target = '_blank'; a.rel = 'noopener';
+        row.appendChild(a);
+      }
+      body.appendChild(row);
+    });
+    if (!e.wants.length) body.appendChild(mpEl('p', 'mp-d-note', 'This post doesn’t name an item clearly enough to look for it in the listings (often a size with a photo the export didn’t keep).'));
+    e.wants.forEach(w => {
+      const ms = mpwSorted(w.matches || []);
+      body.appendChild(mpEl('div', 'mp-d-h', e.wants.length > 1 ? w.label + (w.sizes.length ? ' · ' + mpwSizeLabel(w.sizes) : '') : (ms.length ? 'Who’s selling it, ' + (w.sizes.length ? 'their size first' : 'cheapest first') : 'Who’s selling it')));
+      if (!ms.length) { body.appendChild(mpEl('p', 'mp-d-reposts', 'Nobody in your groups is selling this yet.')); return; }
+      const list = mpEl('div', '');
+      const show = k => { list.innerHTML = ''; ms.slice(0, k).forEach(m => list.appendChild(mpWtbMatchRow(m, w.label, back))); };
+      show(12);
+      body.appendChild(list);
+      if (ms.length > 12) {
+        const more = mpEl('button', 'mp-d-back mp-more', 'Show all ' + ms.length);
+        more.type = 'button';
+        more.addEventListener('click', () => { show(ms.length); more.remove(); });
+        body.appendChild(more);
+      }
+    });
+    if (e.n) body.appendChild(mpEl('p', 'mp-d-note', 'Matched on the words in their post and the size. Check the item, size and condition with the seller before you promise it.'));
+    if (r.raw_text) {
+      body.appendChild(mpEl('div', 'mp-d-h', 'Original post'));
+      body.appendChild(mpEl('div', 'mp-raw', r.raw_text));
+    }
+    const actions = mpEl('div', 'mp-detail-actions');
+    const note = mpEl('p', 'mp-d-note');
+    const top = r.sellers.find(s => mpWaBuyerLink(s.phone, item));
+    if (top) {
+      const a = mpEl('a', 'btn-primary mp-wide', 'Message buyer' + (r.sellers.length > 1 ? ' (' + mpSellerLabel(top) + ')' : ''));
+      a.href = mpWaBuyerLink(top.phone, item); a.target = '_blank'; a.rel = 'noopener';
+      actions.appendChild(a);
+    }
+    const hide = mpEl('button', 'btn-secondary mp-wide', r.hidden ? 'Unhide' : 'Hide');
+    hide.type = 'button';
+    hide.addEventListener('click', () => mpUpdate(r, { hidden: !r.hidden }, note));
+    actions.appendChild(hide);
+    body.appendChild(actions);
+    body.appendChild(note);
+  }
+  // In a listing (or a watch reference's sheet): the WTB posts it would answer.
+  function mpWantedBox(rows) {
+    if (!mpWtb) return null;
+    const found = [];
+    rows.forEach(l => (mpWtb.byListing.get(l.id) || []).forEach(z => { if (!z.e.r.hidden && !found.some(f => f.e === z.e)) found.push(z); }));
+    if (!found.length) return null;
+    found.sort((a, b) => (b.e.r.last_seen > a.e.r.last_seen ? 1 : b.e.r.last_seen < a.e.r.last_seen ? -1 : 0));
+    const box = mpEl('div', 'mp-wanted');
+    box.appendChild(mpEl('div', 'mp-wanted-h', found.length === 1 ? 'Someone wants this' : found.length + ' people want this'));
+    found.slice(0, 8).forEach(({ e, w }) => {
+      const s = e.r.sellers[0] || {};
+      const row = mpEl('div', 'mp-seller');
+      const open = mpEl('button', 'mp-match-open');
+      open.type = 'button';
+      open.appendChild(mpEl('div', 'mp-seller-name', mpSellerLabel(s)));
+      open.appendChild(mpEl('div', 'mp-seller-sub', ['Wants ' + w.label, mpwSizeLabel(w.sizes), e.r.price != null ? 'budget ' + mpPriceLine(e.r.price, e.r.currency) : '', mpAgo(e.r.last_seen)].filter(Boolean).join(' · ')));
+      open.addEventListener('click', () => mpOpenWtb(e));
+      row.appendChild(open);
+      const wa = mpWaBuyerLink(s.phone, w.label);
+      if (wa) {
+        const a = mpEl('a', 'mp-wa', 'Message');
+        a.href = wa; a.target = '_blank'; a.rel = 'noopener';
+        row.appendChild(a);
+      }
+      box.appendChild(row);
+    });
+    if (found.length > 8) box.appendChild(mpEl('p', 'mp-d-reposts', '+' + (found.length - 8) + ' more in WTB'));
+    return box;
+  }
+  function mpWtbWanted(rows) { return !!mpWtb && rows.some(l => (mpWtb.byListing.get(l.id) || []).some(z => !z.e.r.hidden)); }
+  // Once matching is done, "Wanted" goes onto the cards already on screen (re-rendering the grid
+  // would throw away how far down it's been scrolled).
+  function mpWtbBadgeCards() {
+    el('mpGrid').querySelectorAll('.mp-card').forEach(b => {
+      const rows = b._mpRows;
+      const img = b.querySelector('.mp-card-img');
+      if (!rows || !img || img.querySelector('.mp-badge-want')) return;
+      if (mpWtbWanted(rows)) img.appendChild(mpEl('span', 'mp-badge mp-badge-want', 'Wanted'));
+    });
   }
 
   // ---- Google photos for listings with none ----
@@ -12866,6 +13541,8 @@
     body.appendChild(mpEl('div', 'mp-d-ref', g.ref));
     const c = g.cheapest;
     if (c && c.price != null) body.appendChild(mpEl('div', 'mp-d-price', (g.rows.length > 1 ? 'from ' : '') + mpPriceLine(c.price, c.currency)));
+    const wanted = mpWantedBox(g.rows);
+    if (wanted) body.appendChild(wanted);
     body.appendChild(mpEl('p', 'mp-d-reposts', g.rows.length + (g.rows.length === 1 ? ' listing' : ' listings') + ' from ' + g.sellers + (g.sellers === 1 ? ' seller' : ' sellers') + ', cheapest first. Tap one for its photos and full post.'));
     g.rows.forEach(r => {
       const b = mpEl('button', 'mp-entry');
@@ -12880,18 +13557,19 @@
       const gb = r.currency && r.currency !== 'GBP' ? mpRowGbp(r) : null;
       if (gb != null) p.appendChild(mpEl('small', '', '≈ £' + Math.round(gb).toLocaleString('en-GB')));
       b.appendChild(p);
-      b.addEventListener('click', () => mpOpenListing(r, g));
+      b.addEventListener('click', () => mpOpenListing(r, { label: '‹ All ' + g.ref + ' listings', go: () => mpOpenRef(g) }));
       body.appendChild(b);
     });
   }
 
-  function mpOpenListing(r, backTo) {
+  // back: { label, go } for a "‹ back" button (a watch reference's sheet, a WTB post).
+  function mpOpenListing(r, back) {
     const body = mpDetailOpen(r.kind === 'request' ? 'Request (WTB)' : r.kind === 'listing' ? (r.section === 'watch' ? 'Watch' : 'Listing') : 'Chat');
-    if (backTo) {
-      const back = mpEl('button', 'mp-d-back', '‹ All ' + backTo.ref + ' listings');
-      back.type = 'button';
-      back.addEventListener('click', () => mpOpenRef(backTo));
-      body.appendChild(back);
+    if (back) {
+      const b = mpEl('button', 'mp-d-back', back.label);
+      b.type = 'button';
+      b.addEventListener('click', back.go);
+      body.appendChild(b);
     }
     if (r.photos.length) {
       const strip = mpEl('div', 'mp-photos');
@@ -12924,6 +13602,8 @@
     }
     body.appendChild(mpEl('p', 'mp-d-reposts', 'Posted in ' + r.groups.length + (r.groups.length === 1 ? ' group' : ' groups') + ' · ' + (r.repost_count || 1) + ((r.repost_count || 1) === 1 ? ' time' : ' times')
       + (r.first_seen ? ' · first ' + mpDay(r.first_seen) + (r.last_seen && mpDay(r.last_seen) !== mpDay(r.first_seen) ? ', latest ' + mpDay(r.last_seen) : '') : '')));
+    const wanted = r.kind === 'listing' ? mpWantedBox([r]) : null;
+    if (wanted) body.appendChild(wanted);
     body.appendChild(mpEl('div', 'mp-d-h', r.kind === 'listing' ? (r.sellers.length > 1 ? 'Sellers, cheapest first' : 'Seller') : 'Posted by'));
     r.sellers.slice().sort((a, b) => mpCmpPrice({ price: a.price, currency: a.currency }, { price: b.price, currency: b.currency })).forEach(s => {
       const row = mpEl('div', 'mp-seller');
@@ -13168,6 +13848,7 @@
     const { error } = await db.from('marketplace_posts').update(patch).eq('id', r.id);
     if (error) { note.textContent = 'Couldn’t save: ' + error.message; note.classList.add('err'); return; }
     Object.assign(r, patch);
+    if ('hidden' in patch && r.kind === 'listing') mpWtbRematch();
     mpCloseDetail();
     mpRenderAll();
   }
@@ -13329,23 +14010,51 @@
     });
   }
 
+  // The sort menu differs for WTB (what's being sold matters there, not the post's own price).
+  const MP_SORTS = {
+    wts: [['newest', 'Newest'], ['price', 'Price: low to high'], ['reposted', 'Most reposted']],
+    wtb: [['newest', 'Newest'], ['sellers', 'Most sellers'], ['price', 'Cheapest seller'], ['reposted', 'Asked most often']]
+  };
+  function mpSortMenu(kind) {
+    const s = el('mpSort');
+    if (s.dataset.kind === kind) return;
+    const keep = s.value;
+    s.innerHTML = '';
+    MP_SORTS[kind].forEach(([v, t]) => s.appendChild(new Option(t, v)));
+    s.value = MP_SORTS[kind].some(o => o[0] === keep) ? keep : 'newest';
+    s.dataset.kind = kind;
+  }
   function mpRenderAll() {
     mpRenderStats();
     mpImgRenderRow();
-    const links = mpSection === 'links';
+    const links = mpSection === 'links', wtb = mpSection === 'wtb';
+    const top = links ? 'links' : wtb ? 'wtb' : 'wts';
     el('mpListPane').hidden = links;
     el('mpLinksPane').hidden = !links;
-    el('mpSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sec === mpSection)));
+    el('mpWtsSeg').hidden = top !== 'wts';
+    el('mpWtbIntro').hidden = !wtb;
+    el('mpSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sec === top)));
+    el('mpWtsSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sub === mpWtsSub)));
     el('mpLinkSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sub === mpLinkSub)));
     if (links) { mpRenderLinks(); return; }
-    el('mpSearch').placeholder = mpSection === 'watch' ? 'Search reference, model, brand, seller…' : 'Search brand, item, seller…';
+    mpSortMenu(wtb ? 'wtb' : 'wts');
+    el('mpSearch').placeholder = wtb ? 'Search what they want, brand, buyer…' : mpSection === 'watch' ? 'Search reference, model, brand, seller…' : 'Search brand, item, seller…';
     if (!el('mpFilters').hidden) mpBuildFilters();
     mpApply();
   }
   el('mpSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-sec]');
-    if (!b || b.dataset.sec === mpSection) return;
-    mpSection = b.dataset.sec;
+    if (!b) return;
+    const next = b.dataset.sec === 'wts' ? mpWtsSub : b.dataset.sec;
+    if (next === mpSection) return;
+    mpSection = next;
+    el('mpSearch').value = '';
+    mpRenderAll();
+  });
+  el('mpWtsSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-sub]');
+    if (!b || b.dataset.sub === mpSection) return;
+    mpSection = mpWtsSub = b.dataset.sub;
     el('mpSearch').value = '';
     mpRenderAll();
   });
@@ -13623,7 +14332,7 @@
         const { error } = await db.from(table).delete().not(col, 'is', null);
         if (error && !mpMissingTable(error)) throw error;
       }
-      mpRows = null; mpExtra = null; mpLinks = null; mpLastImport = null;
+      mpRows = null; mpExtra = null; mpLinks = null; mpLastImport = null; mpWtb = null;
       if (mpImgBulk) mpImgBulk.stop = true;
       mpImgQueue.length = 0;
       mpImgs = new Map();
