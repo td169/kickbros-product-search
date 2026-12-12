@@ -6,6 +6,17 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-12 — Marketplace: Google photos saved to your own storage
+
+- **Each photo found on Google is now copied into your Supabase storage** as soon as it's found,
+  and the card uses that copy, so it doesn't disappear if Google removes its copy. Every saved
+  photo is reused for every listing of the same watch reference or item name, as before.
+- Photos found before this are copied by themselves a few seconds after the Marketplace opens.
+- About 20KB each (~55MB for every card), in the same storage the chat photos use. "Delete all
+  marketplace data" removes them too.
+
+---
+
 ## 2026-12-12 — Marketplace: WTS and WTB sections, to middleman
 
 - **The Marketplace now has WTS / WTB / Groups** at the top. WTS is what was there (Fashion and

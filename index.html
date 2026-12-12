@@ -12327,6 +12327,7 @@
           const imgs = await mpFetchAll('marketplace_images', 'key,url,full_url,source', null, 'key');
           mpImgs = new Map(imgs.map(i => [i.key, { url: i.url || '', full: i.full_url || '', source: i.source || '' }]));
           mpImgsState = 'ok';
+          setTimeout(mpImgCopyOld, 3000);
         } catch (e) {
           mpImgsState = mpMissingTable(e) ? 'missing' : 'error';
           if (mpImgsState === 'error') console.error('marketplace images', e);
@@ -13358,6 +13359,55 @@
     if (mpImgLog.length > 40) mpImgLog.splice(0, mpImgLog.length - 40);
     return hit ? { url: hit.thumbnailUrl, full: hit.imageUrl || '', source: hit.source || hit.domain || '' } : { url: '', full: '', source: '' };
   }
+  // Google can take its copy of a picture down, so each one is copied into the Marketplace bucket
+  // (g/<id>.jpg, id from the key) as it's found, and the row points at the copy (user's choice,
+  // 2026-12-12). gstatic sends CORS *, so the page reads it itself; anything not JPEG is redrawn as
+  // one (the bucket only takes JPEG). If the copy fails, Google's link is kept, as before; a failed
+  // upload (bucket or policy) stops copying for the session and says so under the stats.
+  let mpImgCopyProblem = null, mpImgCopying = false;
+  const mpOwnImg = u => !!u && u.startsWith(mpPublicUrl('g', '').replace(/\.jpg$/, ''));
+  async function mpImgCopy(key, src) {
+    if (!db || !src || mpOwnImg(src) || mpImgCopyProblem) return null;
+    try {
+      const res = await netFetch(src, {}, { timeoutMs: 15000, retries: 1 });
+      if (!res.ok) return null;
+      let blob = await res.blob();
+      if (blob.type !== 'image/jpeg') {
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(bmp, 0, 0);
+        blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+        if (!blob) return null;
+      }
+      const id = MP.hash32('gimg|' + key);
+      const up = await db.storage.from(MP_BUCKET).upload('g/' + id + '.jpg', blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+      if (up.error) { mpImgCopyProblem = up.error.message || String(up.error); console.error('marketplace photo copy', up.error); mpImgRenderRow(); return null; }
+      return mpPublicUrl('g', id);
+    } catch (e) {
+      return null;   // Google's link stays
+    }
+  }
+  // Rows saved before copying existed (or whose copy failed) are copied in the background after
+  // loading, one at a time.
+  async function mpImgCopyOld() {
+    if (mpImgCopying || !db || mpImgsState !== 'ok') return;
+    mpImgCopying = true;
+    try {
+      const todo = [...mpImgs].filter(([, v]) => v.url && !mpOwnImg(v.url)).map(([k]) => k);
+      for (const key of todo) {
+        const v = mpImgs.get(key);
+        if (!v || !v.url || mpOwnImg(v.url)) continue;
+        const own = await mpImgCopy(key, v.url);
+        if (!own) { if (mpImgCopyProblem) break; continue; }
+        const { error } = await db.from('marketplace_images').update({ url: own }).eq('key', key);
+        if (error) { console.error('marketplace_images copy', error); break; }
+        mpImgs.set(key, Object.assign({}, v, { url: own }));
+      }
+    } finally { mpImgCopying = false; }
+  }
   async function mpImgSave(job, got) {
     if (!db) return;
     const { error } = await db.from('marketplace_images').upsert({ key: job.key, query: job.query, url: got.url, full_url: got.full || null, source: got.source || null });
@@ -13402,6 +13452,8 @@
         mpImgs.set(job.key, got);
         mpImgApply(job.key);
         mpImgRenderRow();
+        const own = got.url ? await mpImgCopy(job.key, got.url) : null;
+        if (own) { got = Object.assign({}, got, { url: own }); mpImgs.set(job.key, got); }
         await mpImgSave(job, got);
       }
     } finally {
@@ -13490,6 +13542,7 @@
       return;
     }
     if (mpImgsState !== 'ok') { row.hidden = true; return; }
+    if (mpImgCopyProblem && !mpImgProblem) say('Google photos can’t be saved to your storage (' + mpImgCopyProblem + '), so they’re linked from Google. ', true);
     if (mpImgProblem) {
       say('Photo search stopped: ' + mpImgProblem + '.', true);
       button('Try again', () => { mpImgProblem = null; if (mpImgBulk) { mpImgBulk.stop = false; mpImgBulk.finished = false; } mpImgRenderRow(); mpImgPump(); mpApply(); });
@@ -14310,7 +14363,7 @@
     try {
       let photos = 0;
       const bucket = db.storage.from(MP_BUCKET);
-      for (const prefix of ['p', 't']) {
+      for (const prefix of ['p', 't', 'g']) {
         for (let guard = 0; guard < 1000; guard++) {
           const { data, error } = await bucket.list(prefix, { limit: 1000 });
           if (error) { if (/not found/i.test(error.message || '')) break; throw error; }

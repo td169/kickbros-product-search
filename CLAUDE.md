@@ -1511,6 +1511,14 @@ a fashion one needs a word of the name. Code: the `mpImg*` functions above the d
 - Saved in **`marketplace_images`** (`key` = `ref:<ref>` / `name:<folded query>`, `url` the
   thumbnail, `''` = searched and nothing usable, `full_url` the original, `source`), so nothing is
   searched twice on any device, and a re-import or `--reprocess` never touches it.
+- **The thumbnail is copied into the `marketplace-images` bucket** (`g/<hash32 of the key>.jpg`,
+  `mpImgCopy`) as soon as it's found, and `url` is the copy's public address, so a picture Google
+  takes down doesn't disappear (user's choice, 2026-12-12). gstatic sends CORS `*` and JPEG (checked
+  with curl); anything else is redrawn as JPEG, since the bucket only takes JPEG. About 20KB each,
+  so ~55MB for every card. Rows still pointing at Google (saved before this, or whose copy failed)
+  are copied in the background a few seconds after loading (`mpImgCopyOld`, one at a time). If the
+  copy fails, Google's link is kept; an upload refused (bucket or policy) stops copying for the
+  session and the photo line says so. No new SQL: it's the bucket the importer already uses.
 - **When**: cards are searched as they come near the screen (an IntersectionObserver; a card that
   scrolls away before its turn is dropped from the queue, an opened listing goes first), one at a
   time and only while no other Serper request is waiting (see the Serper section). The line under
@@ -1531,8 +1539,8 @@ a fashion one needs a word of the name. Code: the `mpImg*` functions above the d
   table looked empty (the photo search ran once per page load before its save failed). With
   `marketplace_images` missing, the line says to run its SQL and offers to copy it.
 
-**Settings → "Delete all marketplace data"** (confirm first) removes every photo under `p/` and
-`t/` (an empty answer from `remove()` means the delete policy is missing, and it says so), then
+**Settings → "Delete all marketplace data"** (confirm first) removes every photo under `p/`,
+`t/` and `g/` (the Google photo copies) (an empty answer from `remove()` means the delete policy is missing, and it says so), then
 all rows of the Marketplace tables, `marketplace_images` included.
 
 **Tested** (2026-12-12) with synthetic exports only (made-up names, Ofcom drama numbers,
