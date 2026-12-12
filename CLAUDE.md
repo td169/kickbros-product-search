@@ -1408,14 +1408,20 @@ the relay (`mpLookupLinkNames`, 25 a call, once per session, the answer saved wi
 spammers** = duplicate posts + links per sender.
 
 **Download with logo** (listing detail, under the photos; `mpLogoDownloadRow`, `mpStampPhoto`):
-every photo of the listing at full size (800px) with the KICK BROS logo-with-text, **top centre**
-or **bottom left** (choice kept in `kickbros_mp_logo_pos`). The logo is `MP_LOGO_PNG`, the
-user's white logo file cropped to 360px with 16 alpha levels (8KB), so the canvas is never
-tainted; Supabase Storage sends `Access-Control-Allow-Origin: *`, so the photo is loaded with
-`crossOrigin`. White unless more than 12% of the logo's pixels would sit on a patch with under 2:1
-contrast (`mpPickLogoColour`); then the brand's other colours, black `#0a0a0a`, blue `#00b0ff`
-or grey `#7d7d7d`, whichever clashes least (the user's KB files in those colours have no text,
-so the logo-with-text is tinted instead: user instruction "the logowtext should be the main one").
+every photo of the listing with the KICK BROS logo-with-text, **top centre** or **bottom left**
+(choice kept in `kickbros_mp_logo_pos`). **The logo is vector** (`MP_LOGO_PATH`, outlines traced
+from the user's 2000px white logo file with potrace, 99.4% pixel match, in a 745x792 box), filled as
+a `Path2D` at the size it's drawn, so it's sharp at any scale (user report: the first version, a
+360px PNG with 16 alpha levels on an 800px photo, was blurry). The output is at least 1600px on its
+long side (`MP_LOGO_OUT`; the stored photos are 800px, scaled up with `imageSmoothingQuality:
+'high'`), JPEG 95%, so the logo stays crisp when the picture is zoomed. No image file is loaded for
+the logo, so nothing can taint the canvas; Supabase Storage sends `Access-Control-Allow-Origin: *`,
+so the photo is loaded with `crossOrigin`. White unless more than 12% of the logo's pixels would
+sit on a patch with under 2:1 contrast (`mpPickLogoColour`); then the brand's other colours, black
+`#0a0a0a`, blue `#00b0ff` or grey `#7d7d7d`, whichever clashes least (the user's KB files in those
+colours have no text, so the logo-with-text is filled in that colour instead: user instruction
+"the logowtext should be the main one"). To redo the outlines from a new logo file, trace its alpha
+(inverted: potrace fills the dark side) and keep the path's 745x792 box or update `MP_LOGO_W/H`.
 The note under the button says when a colour other than white was used. Phones get the share
 sheet (all photos at once), desktops a download per photo.
 
