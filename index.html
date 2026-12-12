@@ -11374,13 +11374,18 @@
     const NUM_SUFFIX = '(\\d{1,3}(?:[,. ]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
     // Hong Kong dollars are written every way in the dealers' lists: HKD, HK$, "HKD $", and typos
     // "hk399k", "hkdd320k", "HKaD469K", "KD395K" (a lone "kd" only straight before the number).
-    const CUR_PRE = "(\\$\\s?(?:hkd|usdt|usd)|hk\\s?\\$|hk[a-z]?[dk]{1,2}\\s?\\$?|hk(?=\\d)|kd(?=\\d)|usdt?\\s?\\$|£|€|\\$|gbp|eur|usdt|usd|aed|chf)";
-    const CUR_POST = "(\\$\\s?hkd|\\$\\s?usdt|\\$\\s?usd|hk\\$|£|€|\\$|gbp|eur|euros?|usdt|usd|hkd{1,2}|aed|chf|pounds?)";
+    // Spaces only, never a line break: "278000hkd⏎5226g …" is HK$278,000 and then a reference.
+    const CUR_PRE = "(\\$[ \\t]?(?:hkd|usdt|usd)|hk[ \\t]?\\$|hk[a-z]?[dk]{1,2}[ \\t]?\\$?|hk(?=\\d)|kd(?=\\d)|usdt?[ \\t]?\\$|£|€|\\$|gbp|eur|usdt|usd|aed|chf)";
+    const CUR_POST = "(\\$[ \\t]?hkd|\\$[ \\t]?usdt|\\$[ \\t]?usd|hk\\$|£|€|\\$|gbp|eur|euros?|usdt|usd|hkd{1,2}|aed|chf|pounds?)";
     // A thousands "k" may be doubled ("581kk") or run into the card date ("385kN2", "117kw11").
-    const K_SUFFIX = '(\\s?[km](?=$|[^a-z0-9]|k|[nw]\\d))';
-    const PRICE_PRE_RE = new RegExp(CUR_PRE + '\\s*[:：=\\-~≈]?\\s*' + NUM + K_SUFFIX + '?', 'gi');
+    const K_SUFFIX = '([ \\t]?[km](?=$|[^a-z0-9]|k|[nw]\\d))';
+    const PRICE_PRE_RE = new RegExp(CUR_PRE + '[ \\t]*[:：=\\-~≈]?[ \\t]*' + NUM + K_SUFFIX + '?', 'gi');
     // The number must start a word: "n7/2026 170k usdt" is 170k, not 26,170k.
-    const PRICE_POST_RE = new RegExp('(^|[^0-9a-z.,/])' + NUM_SUFFIX + '(\\s?[km])?\\s?' + CUR_POST + '(?![a-z])', 'gi');
+    const PRICE_POST_RE = new RegExp('(^|[^0-9a-z.,/])' + NUM_SUFFIX + '([ \\t]?[km])?[ \\t]?' + CUR_POST + '(?![a-z])', 'gi');
+    // A year or a date is never the price: "2880000 hkd 2025-10", "1200000 HKD 8/25",
+    // "135000 HKD 2025", "2025 HKD2.2M".
+    const YEAR_RE = /^(19|20)\d\d$/;
+    const DATE_AFTER_RE = /^[\/\-]\d{1,4}(?!\d)/;
     // "673K" with no currency in a dealer's list: priced in whatever currency the rest of the list uses.
     const PRICE_K_RE = /(?:^|[^A-Za-z0-9.\/\-])(\d{1,4}(?:[.,]\d{1,3})?)\s?([kKmM])(?=$|[^A-Za-z0-9]|[kK](?![A-Za-z0-9])|[nNwW]\d)/g;
     function curOf(word) {
@@ -11450,7 +11455,12 @@
       for (const m of t.matchAll(PRICE_PRE_RE)) {
         if (/^[a-z]/i.test(m[1]) && !/^hk/i.test(m[1]) && letterBefore(m.index)) continue;   // "eur" in a word, "kid 500"
         // "4.6m usd   2024": the "usd" belongs to the number before it, not to the year after.
-        if (/^[a-z]/i.test(m[1]) && /\d\s?[km]\s*$|\d[,.]\d{3}\s*$/i.test(t.slice(Math.max(0, m.index - 12), m.index))) continue;
+        const before = t.slice(Math.max(0, m.index - 12), m.index);
+        const attached = /^\d/.test(m[0].slice(m[1].length));   // "hkd2.118m": the currency is this number's
+        if (/^[a-z]/i.test(m[1]) && !attached && /\d[ \t]?[km][ \t]*$|\d[,.]\d{3}[ \t]*$/i.test(before)) continue;
+        const after = t.slice(m.index + m[0].length, m.index + m[0].length + 4);
+        if (!m[3] && (YEAR_RE.test(m[2]) || +m[2] <= 31) && DATE_AFTER_RE.test(after)) continue;   // a date
+        if (!m[3] && YEAR_RE.test(m[2]) && /^[a-z]/i.test(m[1]) && /\d[ \t]*$/.test(before)) continue;   // "135000 HKD 2025"
         let cur = curOf(m[1]);
         if (m[1] === '$') {
           // "$1,700,000hkd", "$595k N10/26 HKD", "$450,000.00 Usdt": the line says which dollar.
@@ -11466,6 +11476,10 @@
         if (letterBefore(at)) continue;   // "N10 usdt": a card date, not 10 USDT
         // "2026 170k usdt": French "1 090 €" grouping never comes with a k.
         if (m[3] && /\s/.test(num)) { const last = num.split(/\s/).pop(); at += num.length - last.length; num = last; }
+        // "2025 HKD2.2M": a year before a currency that has its own number after it.
+        if (!m[3] && YEAR_RE.test(num) && /^[ \t]?\d/.test(t.slice(m.index + m[0].length, m.index + m[0].length + 2))) continue;
+        // "4947R 2018 HKD": nothing sells for HK$2,018 or 2,018 USDT in these lists; it's the year.
+        if (!m[3] && YEAR_RE.test(num) && /hk|kd|usdt/i.test(m[4])) continue;
         let cur = curOf(m[4]);
         if (m[4] === '$') cur = dollar || 'USD';
         add(m, at, m.index + m[0].length - at, num, kOf(m[3]), cur);
@@ -11740,8 +11754,8 @@
       const ask = askingPrice(text, o.currency || (isWatch ? o.chatCurrency || null : 'GBP'), o.dollar);
       let price = ask ? ask.amount : null;
       // No watch sells for HK$348: a dealer who writes "hkd348" in a list of "hkd61k"s dropped the k
-      // (the same for "116769TBR 512 usdt").
-      if (isWatch && ask && (ask.currency === 'HKD' || ask.currency === 'USDT') && price < 1000) price *= 1000;
+      // (the same for "116769TBR 512 usdt"), and "hkd1.38k" for a 5980/1R is HK$1.38m.
+      if (isWatch && ask && ((ask.currency === 'HKD' && price < 10000) || (ask.currency === 'USDT' && price < 1000))) price *= 1000;
       if (isWatch && price != null && price < 100) price = null;
       const out = {
         brand, section: isWatch ? 'watch' : 'fashion',

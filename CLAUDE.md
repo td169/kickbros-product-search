@@ -1354,8 +1354,14 @@ importers change; bump `RULES_VERSION`. Pieces:
   "k" can be doubled or run into the card date (`581kk`, `💲385kN2`, `117kw11`); 💲/＄ are `$`;
   `usdt~545k` allows `~`/`≈`. A suffix number must start a word ("n7/2026 170k usdt" is 170k, not
   26,170k; "N10 usdt" is a card date) and a letter-currency right after a k/m number belongs to it
-  ("4.6m usd 2024" is US$4.6m). In watches an HKD or USDT amount under 1,000 has lost its k
-  ("hkd348" → 348,000) and anything under 100 isn't a price. In the export this moved US$ watch
+  ("4.6m usd 2024" is US$4.6m). In watches an HKD amount under 10,000 or a USDT one under
+  1,000 has lost its k or m ("hkd348" → 348,000, "hkd1.38k" on a 5980/1R → 1.38m) and anything
+  under 100 isn't a price. **A currency and its number never span a line break** ("278000hkd⏎5226g"
+  read as HK$5,226 on the first live run), and a date or year is never the price: "hkd 2025-10",
+  "HKD 8/25", "hkd 05/2026" (a number ≤ 31 or a year followed by `/`/`-` digits), "135000 HKD 2025"
+  (a year after a letter-currency that follows another number, unless attached: "19k hkd2.118m"
+  is 2.118m), "2025 HKD2.2M", and a bare year before HKD/USDT. Seller typos like "HKD1 45M" (1.45m)
+  or "HKD10k" (100k) are left as written. In the export this moved US$ watch
   listings from 2,799 to 54 (they were HK$) and priced the "hk399k"-style ones.
 - **Duplicates** (`addItem`): same seller + same or ≥85% similar text (prices taken out), or same
   seller + photo within 8 bits (dHash, 9x8 from a 144x128 copy; not if the prices differ by over
