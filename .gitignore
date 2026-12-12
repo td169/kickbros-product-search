@@ -1,0 +1,13 @@
+# WhatsApp chat exports: other people's names, numbers and photos. Never in this public repo.
+WAExport_*/
+Whatsapp GCs/
+WhatsApp Chat*/
+_chat.txt
+*.zip
+# The Marketplace import script's working files (shrunk photos, hashes, progress).
+.kickbros-marketplace-cache/
+marketplace-cache/
+mpcache/
+*.mp-out/
+node_modules/
+.DS_Store

@@ -59,7 +59,7 @@ Catalog, Clients, Trips). It holds the "KICKBROS HUB" heading, the trip widget, 
 per row (`.home-tile`, `data-go` = the view to open via `switchTab`) and a full-width Settings
 strip. Settings has **no tab of its own**: it's still in the `views` map and `switchTab('settings')`
 still works (the "add your token" prompts use it), but `switchTab` highlights Home while it's open,
-and `#settingsBack` returns there. Prices keeps its own "Prices" heading and pitch copy.
+and `#settingsBack` returns there. The Marketplace tile works the same way (`#mpBack`). Prices keeps its own "Prices" heading and pitch copy.
 
 ### Two independent data-acquisition paths, chosen per brand
 
@@ -1288,6 +1288,184 @@ than pattern-matching sheet names — the workbook has draft/duplicate/unrelated
 don't match the trip-sheet column layout or would double-import real data. Run
 `--dry-run` first — it prints per-trip row/status counts and every row where brand inference
 failed, without writing anything.
+
+### Marketplace (WhatsApp group exports → listings; Home tile, `#marketplaceView`)
+
+Listings from the WhatsApp WTB/WTS groups the business is in. A **tile on Home** (`data-go=
+"marketplace"`), no sixth tab: like Settings it's in the `views` map and `switchTab` keeps Home
+highlighted. Two ways in, **one set of rules**:
+
+- **`scripts/import_whatsapp.mjs`** (Node, no npm, macOS only: photos go through `sips`) for the
+  first big load from the laptop. Reads a folder of exports (the Mac export tool's per-chat
+  `<name>/<name>.html` + `media/`, WhatsApp's own `_chat.txt`/`WhatsApp Chat with …txt` unzipped
+  with its photos, or CSV), never copies anything into the repo, and keeps its working files in
+  `~/.kickbros-marketplace-cache` (`--cache`). Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`. **Always
+  `--dry-run` first**: it uploads nothing and prints chats, posts, listings after de-dup, photos
+  and MB against the free plan's 1 GB storage / 500 MB database. Resumable: stop it any time.
+- **"Import chats"** in the app for top-ups: several .zip/.txt/.csv at once, zips read with
+  **JSZip 3.10.1** (cdnjs, SRI, loaded on first use). A zip's `_chat.txt` takes the zip's name.
+
+**The rules live in index.html between `// @mp-rules-start` and `// @mp-rules-end`** (`const MP`),
+and the script runs that exact text (`new Function(block + 'return MP')`). So the block must stay
+self-contained: no DOM, no outer helpers, nothing but plain JS. Change a rule there and both
+importers change; bump `RULES_VERSION`. Pieces:
+
+- **Parsing**: the HTML export (`window.CHAT_MESSAGES_HTML`, date dividers `YYYY/M/D`, `message-row
+  other|me`, `media-container image|video`, `revoked-msg`), iPhone `[dd/mm/yyyy, hh:mm:ss] Name:` and
+  Android `dd/mm/yyyy, hh:mm - Name:` lines (UK, US or year-first order worked out from the dates
+  themselves, am/pm, `<attached: …>`, `… (file attached)`, `<Media omitted>`/`image omitted`,
+  "This message was deleted", system lines incl. iPhone's long encryption notice), invisible
+  characters stripped. Senders: `~ Name +44 …` → name + phone; key `p<digits>` or `n:<name>`.
+- **Message hash** (re-import never duplicates): `hash32('m1|' + groupKey + '|' + minute + '|' +
+  text + '|' + n)`, n = how many identical (minute, text) came before in that chat. Not the sender
+  (exports name the same person differently). An export from another time zone shifts every time,
+  so a post counts as imported under ±1h/±2h too (`hashVariants`). Hashes are taken under the
+  chat's own name, before the script's "(2)" for two chats with one name.
+- **Posts**: one sender's messages each within 3 minutes are one post, except two captions are two
+  posts and photos after a "photos then caption" post start the next.
+- **Items**: a dealer's list is one item per line (`splitItems`): watch lists by reference, with
+  header lines ("AP used fullset", "Patek box & papers") carried down and a bare "329k" in the
+  list's currency; reseller lists where every line has a brand and a price. Kinds: listing,
+  request (WTB/pwtb/ISO/"anyone got"…), chat, link; spam (IPTV, clone cards, forex…) is chat.
+- **Extraction**: brand incl. slang (LV, CC, B23/B30, AF1, St Louis, AP, RM…), price (£1,450,
+  1450£, €, $, HKD/HK$, USDT, 1.4k, 1.25m, "shipped"; RRP/retail marked so the asking price wins;
+  "-26%" and "18k gold"/"4K" never a price; "DM for price" = no price; a bare "1.4k" is £ in a
+  fashion post), size, condition (Worn once / Like new / New / Used), item name (first real line,
+  price and condition words removed). Watches: reference (`findRefs`, `refBase`, the maker from its
+  pattern in `brandFromRef`), model, year, set (`full_set` / `box_papers` / `watch_only`). A post
+  is a watch on a watch brand, the word watch, HKD/USDT, or one reference that can only be a
+  watch (`strongRef`: 126610LN, 15510ST, 5711/1A).
+- **Duplicates** (`addItem`): same seller + same or ≥85% similar text (prices taken out), or same
+  seller + photo within 8 bits (dHash, 9x8 from a 144x128 copy; not if the prices differ by over
+  30%); a different seller + photo within 5 bits, or the same long text (≥8 words). Merged rows keep
+  every occurrence (`occurrences`: post key, seller, group, time, price), and sellers/groups/
+  repost_count/first_seen/last_seen/price are recomputed from them (`refreshDerived`, sellers
+  cheapest first). A row's id is `uuidFrom(first post key)`, so merging the same post twice does
+  nothing.
+- **Photos**: a listing's photos are from its **first post that has any**, at most 4 (a repost or
+  another seller's copy adds none). Stored as `p/<id>.jpg` (800px, JPEG 75%) plus `t/<id>.jpg` for
+  the first (360px, 70%) in bucket `marketplace-images`; id = the first 32 hex of the original
+  file's SHA-256, the same in the script and the app. Requests and chat get no photos.
+- **Group links**: every chat.whatsapp.com code, one row per code (`addLink`), with who posted it
+  where and when.
+
+**What's written**: rows go through `MP.dbRow` / `MP.dbLinkRow`, which **never send `hidden`**,
+and `section` is always the stored row's, so Hide and a hand move (`section_set_by_user`) survive
+every re-import. Message hashes are written **last**, so an import that stops part-way is simply
+redone next time.
+
+**The screen** loads listings only (`is_listing = true`) with a slim column list, in parallel
+pages of 1,000; requests/chat load when "Show requests / chat" is ticked. Chat text only ever goes
+in through `textContent`. Fashion / Watches / Links switch with counts. Fashion is a grid
+(48 cards at a time, more on scroll via an IntersectionObserver), Watches is **one card per
+reference** (`refBase`) with every seller inside, cheapest first. Prices in other currencies show
+"≈ £" from Frankfurter (`kickbros_mp_rates`, 12h; AED by the USD peg), which is also what the
+price filter and sort compare. Filters per section (brand, model, set, year, size, seller, group,
+£ range, date, requests, hidden-only). The detail sheet: photos (swipe), sellers cheapest first
+with a wa.me "Message" each, groups, the original post, **Check price** (fashion listings),
+**Message seller** (cheapest seller with a number), Move to Watches/Fashion, Hide/Unhide. Links
+pane: invite links newest first; **Top spammers** = duplicate posts + links per sender.
+
+**Check price**: the brand must be one `knownBrandsForRetail()` knows; the item name is cleaned
+(`mpNameForSearch`) and must name a model (`nameHasModelWord`); then `findBrandPageByName` (the
+`site:` search that `runRetailerCheck` uses, factored out) finds the brand's page and
+`startCheckFromUrl(link, { foundFrom: 'Marketplace', marketplace: { price, currency, gbp, seller } })`
+runs the normal check. The card says "Found from a Marketplace listing (seller)" and shows
+**Seller's price** and **Margin vs seller's price** (`#mpSellerRow`/`#mpMarginRow`: your sale price
+minus their price in £, in `recalc()`). `current.marketplace` is cleared by any other check.
+
+**Settings → "Delete all marketplace data"** (confirm first) removes every photo under `p/` and
+`t/` (an empty answer from `remove()` means the delete policy is missing, and it says so), then
+all rows of the three tables.
+
+**Tested** (2026-12-12) with synthetic exports only (made-up names, Ofcom drama numbers,
+generated photos): an iPhone zip, an Android zip in US date order, Android .txt files, a CSV; the
+script against a fake PostgREST/Storage server (dry run, real run, the same again adding nothing,
+hide/move surviving a re-import) and the app in headless Chromium (import, every count, filters,
+watch grouping, detail, wa.me links, Hide/Move after a reload, re-import, Check price to the card's
+margin, Delete all), then the script followed by the app on the same exports (0 new) and a top-up
+whose photo, hashed in the browser, joined the script's listing. **Not yet run against the real
+Supabase.** The real export (86 chats) was only dry-run: see UPDATE.md for its numbers.
+
+SQL, once (Supabase SQL editor; the anon key can't run DDL):
+```sql
+create table if not exists marketplace_posts (
+  id uuid primary key,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  kind text not null default 'listing' check (kind in ('listing', 'request', 'chat', 'link')),
+  is_listing boolean not null default true,
+  section text not null default 'fashion' check (section in ('fashion', 'watch')),
+  section_set_by_user boolean not null default false,
+  hidden boolean not null default false,
+  brand text,
+  item text,
+  price numeric,
+  currency text,
+  size text,
+  condition text,
+  raw_text text,
+  photos text[] default '{}',
+  photo_hashes text[] default '{}',
+  text_key text,
+  sellers jsonb default '[]'::jsonb,
+  groups jsonb default '[]'::jsonb,
+  occurrences jsonb default '[]'::jsonb,
+  repost_count int default 1,
+  first_seen timestamptz,
+  last_seen timestamptz,
+  watch_ref text,
+  watch_model text,
+  watch_year text,
+  watch_set text check (watch_set in ('full_set', 'box_papers', 'watch_only'))
+);
+create index if not exists marketplace_posts_is_listing on marketplace_posts (is_listing);
+alter table marketplace_posts enable row level security;
+create policy "allow all" on marketplace_posts for all using (true) with check (true);
+
+create table if not exists marketplace_messages (
+  hash text primary key,
+  post_id uuid,
+  group_name text,
+  created_at timestamptz default now()
+);
+create index if not exists marketplace_messages_created_at on marketplace_messages (created_at desc);
+alter table marketplace_messages enable row level security;
+create policy "allow all" on marketplace_messages for all using (true) with check (true);
+
+create table if not exists marketplace_group_links (
+  code text primary key,
+  url text not null,
+  group_name text,
+  occurrences jsonb default '[]'::jsonb,
+  post_count int default 1,
+  chat_count int default 1,
+  first_seen timestamptz,
+  last_seen timestamptz,
+  updated_at timestamptz default now()
+);
+alter table marketplace_group_links enable row level security;
+create policy "allow all" on marketplace_group_links for all using (true) with check (true);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('marketplace-images', 'marketplace-images', true, 2097152, array['image/jpeg'])
+on conflict (id) do nothing;
+create policy "marketplace-images anon upload" on storage.objects
+  for insert to anon with check (bucket_id = 'marketplace-images');
+create policy "marketplace-images anon update" on storage.objects
+  for update to anon using (bucket_id = 'marketplace-images') with check (bucket_id = 'marketplace-images');
+create policy "marketplace-images anon read" on storage.objects
+  for select to anon using (bucket_id = 'marketplace-images');
+create policy "marketplace-images anon delete" on storage.objects
+  for delete to anon using (bucket_id = 'marketplace-images');
+```
+The update policy is for re-uploads (`x-upsert`); read is needed for listing and deleting. Until
+the tables exist the screen says to run this SQL; the script stops with the same message.
+
+**Privacy**: chat exports hold other people's names, numbers and photos and this repo is public.
+They live only in Supabase and on the laptop. `.gitignore` covers `WAExport_*/`, `*.zip`,
+`_chat.txt` and the cache folders; check `git status` before every commit. Tests use synthetic
+files only.
 
 ### Works the same in any country (and on a slow phone connection)
 

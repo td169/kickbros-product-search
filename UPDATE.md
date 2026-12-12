@@ -6,6 +6,36 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-12 — Marketplace: the WhatsApp groups as one list
+
+- A new **Marketplace** tile on Home. It turns exported WhatsApp WTB/WTS group chats into listings:
+  brand, item, price, size, condition, seller, which groups, and when.
+- **The same item posted again and again shows once**: "Posted in 7 groups · 23 times", with the
+  first and latest date. The same photo from different sellers is one listing with every seller,
+  cheapest first.
+- **Watches have their own section**, one card per reference (e.g. 126610LN) with every seller's
+  price inside, plus model, year and full set / box & papers / watch only. Prices in HK$, $ or €
+  also show roughly in £. Anything in the wrong section can be moved, and stays moved.
+- **Filters**: brand, price, group, seller, size (fashion), model, set, year (watches), date
+  (7/30 days), search, and sort by newest, price or most reposted. Requests (WTB) and chat stay
+  hidden unless "Show requests / chat" is ticked.
+- **On a listing**: Check price (finds the item on the brand's own site and opens the normal price
+  card, which now also shows the seller's price and your margin against it), Message seller
+  (WhatsApp), Hide (stays hidden after later imports).
+- **Links**: every WhatsApp group invite posted in the chats, newest first, with how often and
+  where. **Top spammers**: who reposts most.
+- **Loading the chats**: the big first load runs from the laptop
+  (`scripts/import_whatsapp.mjs`, dry run first). "Import chats" in the app adds newer exports
+  later, several files at once. Importing the same chat again never doubles anything.
+- **Photos**: only for kept listings, at most 4 each, shrunk to 800px. The current export (86 chats)
+  needs about 209 MB of the free plan's 1 GB.
+- **Privacy**: the chats are other people's names, numbers and photos, so they're never in the
+  code. They're only in Supabase, and **Settings → "Delete all marketplace data"** removes the lot.
+- **Needs setting up once**: three tables and a photo bucket. The SQL is in CLAUDE.md under
+  "Marketplace". Until then the screen says the tables are missing.
+
+---
+
 ## 2026-12-10 — Set up a computer, not just a phone
 
 - Settings → "Set up another device" now has two choices: **Phone (QR code)**, as before, and

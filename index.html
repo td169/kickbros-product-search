@@ -532,6 +532,7 @@
   body.hide-sensitive #pmDiscountVal,
   body.hide-sensitive #pmTotalProfitVal,
   body.hide-sensitive #pmTotalSpendVal,
+  body.hide-sensitive #mpMarginVal,
   body.hide-sensitive .catalog-sale,
   body.hide-sensitive .catalog-profit,
   body.hide-sensitive .trip-figure{
@@ -1570,6 +1571,101 @@
     #splashScreen{animation-duration:.4s;}
     #splashLogo{animation:none;opacity:1;}
   }
+
+  /* ---- Marketplace (WhatsApp group exports → listings; see "Marketplace" in CLAUDE.md) ---- */
+  .home-tile[data-go="marketplace"]{--tile-accent:#c9a7ff;}
+  .mp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px;}
+  .mp-head h1{margin:0;}
+  .mp-import-btn{flex:none;height:38px;padding:0 16px;}
+  .mp-stats{margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--muted);}
+  .mp-msg{margin:0 0 12px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);font-size:13px;line-height:1.5;}
+  .mp-msg.err{color:var(--danger);}
+  .mp-msg[hidden],.mp-progress[hidden],.mp-pane[hidden],.mp-filters[hidden],.mp-empty[hidden],.ledger-row[hidden],.mp-detail-actions button[hidden]{display:none;}
+  .mp-progress{margin:0 0 14px;}
+  .mp-progress-bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;}
+  .mp-progress-bar span{display:block;height:100%;width:0;background:var(--ink);transition:width .2s;}
+  .mp-progress-text{margin-top:6px;font-size:12px;color:var(--muted);}
+  .mp-seg{margin:0 0 12px;}
+  .mp-seg button .mp-n{font-weight:500;color:var(--muted);}
+  .mp-search-row{display:flex;gap:8px;margin-bottom:10px;}
+  .mp-search-row .catalog-search{margin:0;flex:1;min-width:0;}
+  .mp-filter-btn{flex:none;height:44px;padding:0 14px;border:none;border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  .mp-filter-btn.on{background:var(--ink);color:var(--on-ink);}
+  .mp-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:0 0 12px;padding:12px;border-radius:var(--radius-md);background:var(--surface);}
+  .mp-filters label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:var(--muted);min-width:0;}
+  .mp-filters select,.mp-filters input[type="number"],.mp-filters input[type="text"]{
+    height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--field-bg);color:var(--ink);font:inherit;font-size:13px;min-width:0;width:100%;
+  }
+  .mp-filters .mp-wide{grid-column:1/-1;}
+  .mp-price-pair{display:flex;gap:6px;align-items:center;}
+  .mp-check{flex-direction:row !important;align-items:center;gap:8px !important;font-size:13px !important;color:var(--ink) !important;font-weight:500 !important;}
+  .mp-filters-foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;}
+  .mp-filters-foot button{border:none;background:none;color:var(--ink);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:0;}
+  .mp-count-row{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:12px;color:var(--muted);}
+  .mp-count-row select{border:none;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;}
+  .mp-card{
+    display:flex;flex-direction:column;min-width:0;padding:0;border:none;border-radius:var(--radius-md);overflow:hidden;
+    background:var(--card-bg);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mp-card:active{transform:scale(.98);}
+  .mp-card-img{position:relative;aspect-ratio:1/1;background:var(--surface);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .mp-card-img img{width:100%;height:100%;object-fit:cover;display:block;}
+  .mp-card-ph{padding:12px;font-size:12px;line-height:1.35;color:var(--muted);text-align:center;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;}
+  .mp-card-ref-ph{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:19px;font-weight:700;color:var(--ink);letter-spacing:-.01em;padding:10px;text-align:center;word-break:break-all;}
+  .mp-badge{position:absolute;top:7px;left:7px;padding:3px 7px;border-radius:var(--radius-pill);background:rgba(0,0,0,.66);color:#fff;font-size:10.5px;font-weight:700;}
+  .mp-card-body{padding:9px 10px 11px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .mp-card-brand{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mp-card-item{font-size:13px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .mp-card-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:800;letter-spacing:-.01em;}
+  .mp-card-price{margin-top:3px;font-size:18px;font-weight:800;letter-spacing:-.02em;}
+  .mp-card-price small{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0;}
+  .mp-card-meta,.mp-card-seller{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mp-empty{color:var(--muted);font-size:13.5px;text-align:center;padding:50px 20px;line-height:1.6;}
+  #mpSentinel{height:40px;}
+  .mp-list-row{display:block;padding:12px 2px;border-bottom:1px solid var(--line);}
+  .mp-list-row:last-child{border-bottom:none;}
+  .mp-list-title{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;}
+  .mp-list-title a{color:var(--ink);}
+  .mp-list-sub{margin-top:3px;font-size:12px;line-height:1.45;color:var(--muted);word-break:break-word;}
+  .mp-rank{flex:none;font-weight:800;color:var(--muted);}
+  /* listing detail */
+  .mp-detail{max-width:560px;}
+  .mp-photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:6px;margin:0 -20px 12px;padding:0 20px;scrollbar-width:none;}
+  .mp-photos::-webkit-scrollbar{display:none;}
+  .mp-photos img{flex:0 0 100%;width:100%;max-height:52vh;object-fit:contain;border-radius:var(--radius-md);background:var(--surface);scroll-snap-align:center;}
+  .mp-photo-dots{text-align:center;font-size:11px;color:var(--muted);margin:-6px 0 10px;}
+  .mp-d-brand{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+  .mp-d-item{margin:2px 0 4px;font-size:18px;font-weight:800;line-height:1.3;}
+  .mp-d-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;font-weight:800;letter-spacing:-.01em;}
+  .mp-d-price{font-size:28px;font-weight:800;letter-spacing:-.02em;}
+  .mp-d-price small{font-size:13px;font-weight:600;color:var(--muted);}
+  .mp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+  .mp-chips span{padding:4px 9px;border-radius:var(--radius-pill);background:var(--surface);font-size:12px;font-weight:600;}
+  .mp-d-reposts{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 12px;}
+  .mp-d-h{margin:14px 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);}
+  .mp-seller{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);}
+  .mp-seller:last-child{border-bottom:none;}
+  .mp-seller-main{flex:1;min-width:0;}
+  .mp-seller-name{font-size:13.5px;font-weight:700;}
+  .mp-seller-sub{font-size:11.5px;color:var(--muted);line-height:1.4;}
+  .mp-seller-price{flex:none;text-align:right;font-size:15px;font-weight:800;}
+  .mp-seller-price small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);}
+  .mp-wa{flex:none;height:32px;padding:0 12px;border-radius:var(--radius-pill);background:#25D366;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;text-decoration:none;}
+  .mp-entry{display:flex;width:100%;align-items:center;gap:10px;padding:10px 0;border:none;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+  .mp-raw{margin:6px 0 0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;}
+  .mp-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;}
+  .mp-detail-actions .mp-wide{grid-column:1/-1;}
+  .mp-detail-actions a.btn-primary{display:flex;align-items:center;justify-content:center;text-decoration:none;}
+  .mp-d-back{border:none;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:0;margin:0 0 10px;cursor:pointer;}
+  .mp-d-note{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);}
+  .mp-d-note.err{color:var(--danger);}
+  .mp-delete-out{margin-top:8px;}
+  #mpDeleteOverlay{z-index:41;}
+  /* the seller's price on the Prices card, for a product checked from the Marketplace */
+  .mp-margin.pos{color:var(--profit);}
+  .mp-margin.neg{color:var(--danger);}
 </style>
 </head>
 <body class="dock-open" data-tab="home">
@@ -1609,6 +1705,10 @@
       <button type="button" class="home-tile" data-go="trips">
         <span class="home-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
         <span><span class="home-tile-name">Trips</span><span class="home-tile-sub">Calendar &amp; costs</span></span>
+      </button>
+      <button type="button" class="home-tile" data-go="marketplace">
+        <span class="home-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+        <span><span class="home-tile-name">Marketplace</span><span class="home-tile-sub">WhatsApp groups</span></span>
       </button>
       <button type="button" class="home-tile wide" data-go="settings">
         <span class="home-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
@@ -1729,6 +1829,14 @@
         <div class="ledger-row sub">
           <div class="label">vs UK RRP</div>
           <div class="val"><span class="discount-tag good" id="discountVal">—</span><span class="cap-badge" id="capBadge">tier cap</span></div>
+        </div>
+        <div class="ledger-row" id="mpSellerRow" hidden>
+          <div class="label">Seller's price <span class="hint" id="mpSellerWho"></span></div>
+          <div class="val" id="mpSellerVal">—</div>
+        </div>
+        <div class="ledger-row sub" id="mpMarginRow" hidden title="Your sale price minus the seller's price: what you'd make buying from this seller and selling at your price.">
+          <div class="label">Margin vs seller's price</div>
+          <div class="val mp-margin" id="mpMarginVal">—</div>
         </div>
 
         <div class="ledger-row">
@@ -2331,6 +2439,30 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="mpDetailOverlay">
+    <div class="modal mp-detail" id="mpDetailModal">
+      <div class="modal-header">
+        <h3 id="mpDetailTitle">Listing</h3>
+        <button type="button" class="modal-close" id="mpDetailClose" aria-label="Close">×</button>
+      </div>
+      <div id="mpDetailBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="mpDeleteOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Delete all marketplace data?</h3>
+        <button type="button" class="modal-close" id="mpDeleteClose" aria-label="Close">×</button>
+      </div>
+      <p class="modal-text">Every imported listing, message record, group link and uploaded photo goes from your Supabase for good. To get them back you'd import the chats again.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="mpDeleteCancel">Cancel</button>
+        <button type="button" class="btn-danger" id="mpDeleteConfirm">Delete everything</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="setupOverlay">
     <div class="modal">
       <div class="modal-header">
@@ -2471,6 +2603,55 @@
     </div>
   </div>
 
+  <main class="view" id="marketplaceView">
+    <button type="button" class="td-back" id="mpBack">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Home
+    </button>
+    <div class="mp-head">
+      <h1>Marketplace</h1>
+      <button type="button" class="btn-primary mp-import-btn" id="mpImportBtn">Import chats</button>
+    </div>
+    <input type="file" id="mpFile" multiple accept=".zip,.txt,.csv,.html,.htm,application/zip,text/plain,text/csv,text/html" hidden>
+    <p class="mp-stats" id="mpStats">Loading…</p>
+    <div class="mp-progress" id="mpProgress" hidden>
+      <div class="mp-progress-bar"><span id="mpProgressFill"></span></div>
+      <div class="mp-progress-text" id="mpProgressText"></div>
+    </div>
+    <p class="mp-msg" id="mpMsg" hidden></p>
+    <div class="seg mp-seg" id="mpSeg" role="radiogroup" aria-label="Section">
+      <button type="button" role="radio" data-sec="fashion" aria-checked="true">Fashion <span class="mp-n" id="mpNFashion"></span></button>
+      <button type="button" role="radio" data-sec="watch" aria-checked="false">Watches <span class="mp-n" id="mpNWatch"></span></button>
+      <button type="button" role="radio" data-sec="links" aria-checked="false">Links <span class="mp-n" id="mpNLinks"></span></button>
+    </div>
+    <div class="mp-pane" id="mpListPane">
+      <div class="mp-search-row">
+        <input type="search" class="catalog-search" id="mpSearch" placeholder="Search brand, item, seller…" autocomplete="off">
+        <button type="button" class="mp-filter-btn" id="mpFiltersBtn" aria-expanded="false">Filters</button>
+      </div>
+      <div class="mp-filters" id="mpFilters" hidden></div>
+      <div class="mp-count-row">
+        <span id="mpResultCount"></span>
+        <select id="mpSort" aria-label="Sort">
+          <option value="newest">Newest</option>
+          <option value="price">Price: low to high</option>
+          <option value="reposted">Most reposted</option>
+        </select>
+      </div>
+      <div class="mp-grid" id="mpGrid"></div>
+      <div id="mpSentinel"></div>
+      <p class="mp-empty" id="mpEmpty" hidden></p>
+    </div>
+    <div class="mp-pane" id="mpLinksPane" hidden>
+      <div class="seg mp-seg" id="mpLinkSeg" role="radiogroup" aria-label="Links">
+        <button type="button" role="radio" data-sub="links" aria-checked="true">Group links</button>
+        <button type="button" role="radio" data-sub="spammers" aria-checked="false">Top spammers</button>
+      </div>
+      <div id="mpLinkList"></div>
+      <p class="mp-empty" id="mpLinksEmpty" hidden></p>
+    </div>
+  </main>
+
   <main class="view" id="settingsView">
     <button type="button" class="td-back" id="settingsBack">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -2523,6 +2704,13 @@
       <div class="field">
         <label>Reseller discount <span class="hint">off sale price</span></label>
         <input type="number" id="setReseller" step="0.01" value="3.04">
+      </div>
+
+      <h3>Marketplace</h3>
+      <div class="field">
+        <button type="button" class="btn-secondary setup-btn" id="mpDeleteAllBtn">Delete all marketplace data</button>
+        <div class="settings-note">Removes every imported listing, message record, group link and photo from your Supabase. Your chat exports aren't touched.</div>
+        <div class="settings-note mp-delete-out" id="mpDeleteOut"></div>
       </div>
 
       <h3>Another device</h3>
@@ -6865,7 +7053,7 @@
   el('requestLinkSearch').addEventListener('input', () => renderRequestLinkList(el('requestLinkSearch').value));
 
   // ---- tabs ----
-  const views = { home: el('homeView'), prices: el('pricesView'), catalog: el('catalogView'), clients: el('clientsView'), trips: el('tripsView'), settings: el('settingsView') };
+  const views = { home: el('homeView'), prices: el('pricesView'), catalog: el('catalogView'), clients: el('clientsView'), trips: el('tripsView'), settings: el('settingsView'), marketplace: el('marketplaceView') };
   const tabButtons = document.querySelectorAll('.tab-btn');
   function switchTab(name) {
     Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
@@ -6873,8 +7061,9 @@
     sfStopWatch();  // the store map's location tracking only runs on a trip page
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
-    // Settings has no tab of its own (it's a tile on Home), so Home stays highlighted there.
-    const tabName = name === 'settings' ? 'home' : name;
+    // Settings and Marketplace have no tab of their own (they're tiles on Home), so Home stays
+    // highlighted there.
+    const tabName = name === 'settings' || name === 'marketplace' ? 'home' : name;
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
     document.body.dataset.tab = name;
     filterPanel.classList.remove('open');
@@ -6889,6 +7078,7 @@
     if (name === 'clients') renderClients();
     if (name === 'trips') renderTripsCalendar();
     if (name === 'home') renderTripWidget();
+    if (name === 'marketplace') mpOpen();
     // Settings → Searching on mobile data: the Supabase link for this project, and the relay's
     // code fetched now so "copy its code" can write it straight from the tap (Safari's rule).
     // Deferred: Settings can be opened during start-up, before those lines have run.
@@ -7601,6 +7791,8 @@
       if (!saleOverridden) el('saleVal').value = '';
       el('discountVal').textContent = '—';
       el('capBadge').classList.remove('show');
+      el('mpMarginVal').textContent = '—';
+      el('mpMarginVal').classList.remove('pos', 'neg');
       current.computed = null;
       scheduleCatalogSync();
       return;
@@ -7646,6 +7838,12 @@
     el('totalSpendVal').textContent = fmtGBP(totalSpend);
     el('discountVal').textContent = discount == null ? '—' : (discount*100).toFixed(1) + '% below RRP · ' + fmtGBP(saveAmount) + ' saved';
     el('capBadge').classList.toggle('show', capApplied);
+    // Buying from the Marketplace seller at their price and selling at this sale price.
+    const mpGbpPrice = current.marketplace ? current.marketplace.gbp : null;
+    const mpMargin = mpGbpPrice != null ? salePrice - mpGbpPrice : null;
+    el('mpMarginVal').textContent = mpMargin == null ? '—' : fmtGBP(mpMargin) + (salePrice > 0 ? ' · ' + (mpMargin / salePrice * 100).toFixed(0) + '% of your price' : '');
+    el('mpMarginVal').classList.toggle('pos', mpMargin != null && mpMargin > 0);
+    el('mpMarginVal').classList.toggle('neg', mpMargin != null && mpMargin < 0);
 
     current.computed = { costEUR, costGBP, salePrice, resellerPrice, profitSale, quantity: qty, totalProfit, totalSpend };
     scheduleCatalogSync();
@@ -7720,7 +7918,16 @@
     setPriceStore('frPrice', null);
     setPriceStore('ukPrice', null);
     el('foundFrom').hidden = !current.foundFrom;
-    el('foundFrom').textContent = current.foundFrom ? 'Found from ' + current.foundFrom + ' link' : '';
+    el('foundFrom').textContent = !current.foundFrom ? ''
+      : current.marketplace ? 'Found from a Marketplace listing' + (current.marketplace.seller ? ' (' + current.marketplace.seller + ')' : '')
+      : 'Found from ' + current.foundFrom + ' link';
+    // Checked from a Marketplace post: that seller's price, and the margin against it (recalc).
+    const mpx = current.marketplace;
+    el('mpSellerRow').hidden = !(mpx && mpx.price != null);
+    el('mpMarginRow').hidden = !(mpx && mpx.gbp != null);
+    el('mpSellerWho').textContent = mpx && mpx.seller ? '(' + mpx.seller + ')' : '';
+    el('mpSellerVal').textContent = mpx && mpx.price != null
+      ? mpFmtPrice(mpx.price, mpx.currency) + (mpx.currency && mpx.currency !== 'GBP' && mpx.gbp != null ? ' ≈ ' + fmtGBP(mpx.gbp) : '') : '—';
     hideLookupRetry();
     el('keyWarn').hidden = true;
     el('brandName').textContent = brandLabel || 'Unrecognised brand';
@@ -8957,6 +9164,7 @@
     if (!raw) return;
     if (!(ctx && ctx.keepLog)) serperLog.length = 0;
     current.foundFrom = (ctx && ctx.foundFrom) || null;
+    current.marketplace = (ctx && ctx.marketplace) || null;
     let url;
     try { url = new URL(raw); } catch(e) { setStatus('Not a valid URL.', true); return; }
     const brandKey = Object.keys(BRANDS).find(k => BRANDS[k].test(url.hostname));
@@ -9614,6 +9822,23 @@
     const l = detectLocaleGeneric(clean);
     return l ? { locale: l.locale, use: clean } : null;
   }
+  // The brand's own product page for an item known only by name (a retailer link's words, a
+  // Marketplace post): `site:<brand site> <name>`, UK first; if Google only has the French page,
+  // that works too (the check finds the UK one). Only a page whose title is this product counts
+  // (titleIsProduct), fewest extra descriptive words first. Returns the link to check, or null.
+  async function findBrandPageByName(b, name, token, logKind) {
+    for (const side of ['uk', 'fr']) {
+      const results = await serperOrganicSearch('site:' + b.site + ' ' + name, token, side === 'fr', 10).catch(() => []);
+      const rank = l => (l === 'uk' ? 0 : (l === 'fr' ? 1 : 2));
+      const scored = results.map((r, i) => ({ r, i, page: r.link ? brandPageLocale(r.link, b) : null, share: nameShare(r.title, name, b.name) }))
+        .filter(x => x.page && titleIsProduct(x.r.title, name, b.name))
+        .sort((x, y) => titleExtraWords(x.r.title, name, b.name) - titleExtraWords(y.r.title, name, b.name) ||
+          y.share - x.share || rank(x.page.locale) - rank(y.page.locale) || x.i - y.i);
+      serperLog.push({ kind: logKind + ' (' + side.toUpperCase() + ' search)', candidates: scored.map(x => ({ link: x.r.link, title: x.r.title, locale: x.page.locale, share: Math.round(x.share * 100) + '%' })) });
+      if (scored.length) return scored[0].page.use;
+    }
+    return null;
+  }
   async function runRetailerCheck(raw, retailer) {
     serperLog.length = 0;
     const parsed = retailerParse(raw);
@@ -9643,18 +9868,7 @@
         return;
       }
     }
-    let best = null;
-    // UK first; if Google only has the French page, that works too (the check finds the UK one).
-    for (const side of ['uk', 'fr']) {
-      const results = await serperOrganicSearch('site:' + b.site + ' ' + parsed.name, token, side === 'fr', 10).catch(() => []);
-      const rank = l => (l === 'uk' ? 0 : (l === 'fr' ? 1 : 2));
-      const scored = results.map((r, i) => ({ r, i, page: r.link ? brandPageLocale(r.link, b) : null, share: nameShare(r.title, parsed.name, b.name) }))
-        .filter(x => x.page && titleIsProduct(x.r.title, parsed.name, b.name))
-        .sort((x, y) => titleExtraWords(x.r.title, parsed.name, b.name) - titleExtraWords(y.r.title, parsed.name, b.name) ||
-          y.share - x.share || rank(x.page.locale) - rank(y.page.locale) || x.i - y.i);
-      serperLog.push({ kind: 'retailer → brand page (' + side.toUpperCase() + ' search)', candidates: scored.map(x => ({ link: x.r.link, title: x.r.title, locale: x.page.locale, share: Math.round(x.share * 100) + '%' })) });
-      if (scored.length) { best = scored[0].page.use; break; }
-    }
+    const best = await findBrandPageByName(b, parsed.name, token, 'retailer → brand page');
     if (!best) {
       setStatus('Found ' + b.name + ' “' + parsed.name + '” on ' + retailer.name + ', but not on ' + b.name + '’s own site. Paste the brand’s link to price it.', true);
       return;
@@ -9671,6 +9885,7 @@
     if (!uk || !fr) { setStatus('Add both a UK and FR link first.', true); return; }
     serperLog.length = 0;
     current.foundFrom = null;
+    current.marketplace = null;
     let brandLabel = 'Manual entry', scrapeBlocked = false, brandKey = null;
     try { const h = new URL(uk).hostname; const bk = Object.keys(BRANDS).find(k => BRANDS[k].test(h)); if (bk) { brandLabel = BRANDS[bk].name; scrapeBlocked = !!BRANDS[bk].scrapeBlocked; brandKey = bk; } else brandLabel = genericBrandName(h).name; } catch(e){}
     if (scrapeBlocked) showManualMode(uk, fr, brandLabel, brandKey, brandKey === 'lv' ? guessLvName(uk) : null);
@@ -10624,6 +10839,2102 @@
     current.nameSource = 'user';
     recalc();
     syncSkuCache();
+  });
+
+  // @mp-rules-start
+  // ---- Marketplace rules: WhatsApp chat exports → listings (see "Marketplace" in CLAUDE.md) ----
+  // Everything between @mp-rules-start and @mp-rules-end is shared, byte for byte, with
+  // scripts/import_whatsapp.mjs, which reads this block out of index.html and runs it under Node.
+  // So it must stay self-contained: no DOM, no fetch, nothing from the rest of this script.
+  // Same parsing, grouping, extraction, message hashes, photo hashes and merging in both places,
+  // so an in-app import of one chat never re-adds what the laptop script already loaded.
+  const MP = (function () {
+    const RULES_VERSION = 2;
+
+    // ---------- text ----------
+    // Exports are full of invisible direction marks and joiners (U+200E before every attachment,
+    // U+2060 inside bullets). They're removed before anything else looks at the text.
+    const INVISIBLE_RE = /[­͏؜ᅟᅠ឴឵᠎​-‏‪-‮⁠-⁤⁦-⁩ㅤ﻿ﾠ]/g;
+    function cleanText(s) {
+      return String(s == null ? '' : s).normalize('NFC').replace(INVISIBLE_RE, '').replace(/\r\n?/g, '\n')
+        .replace(/[     ]/g, ' ').split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n').trim();
+    }
+    function decodeEntities(s) {
+      return String(s || '').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e) => {
+        const l = e.toLowerCase();
+        if (l[0] === '#') {
+          const n = l[1] === 'x' ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10);
+          try { return String.fromCodePoint(n); } catch (x) { return m; }
+        }
+        return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }[l];
+      });
+    }
+    // Lower case, no accents, for matching words.
+    function fold(s) {
+      return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’‘`´]/g, "'");
+    }
+    const EMOJI_RE = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\u{1F1E6}-\u{1F1FF}️⃣‍]/gu;
+    // Letters and digits only, one space apart: what "near-identical text" compares.
+    function textKey(s) {
+      return fold(s).replace(EMOJI_RE, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/[^\p{L}\p{N}£€$]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function tokens(s) { return textKey(s).split(' ').filter(Boolean); }
+    function jaccard(a, b) {
+      const A = new Set(a), B = new Set(b);
+      if (!A.size || !B.size) return 0;
+      let inter = 0;
+      A.forEach(x => { if (B.has(x)) inter++; });
+      return inter / (A.size + B.size - inter);
+    }
+
+    // ---------- SHA-256 (strings only; synchronous so the same code runs in Node and the browser) ----------
+    const K256 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+    function sha256Hex(str) {
+      const bytes = [];
+      const s = unescape(encodeURIComponent(String(str)));
+      for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+      const bitLen = bytes.length * 8;
+      bytes.push(0x80);
+      while (bytes.length % 64 !== 56) bytes.push(0);
+      for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bitLen >>> (i * 8)) & 0xff);
+      const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+      const W = new Array(64);
+      for (let off = 0; off < bytes.length; off += 64) {
+        for (let i = 0; i < 16; i++) W[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+        for (let i = 16; i < 64; i++) {
+          const a = W[i - 15], b = W[i - 2];
+          const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+          const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+          const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K256[i] + W[i]) | 0;
+          const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+          const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+        H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+      }
+      return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+    const hash32 = s => sha256Hex(s).slice(0, 32);
+    // A listing's row id comes from its first post, so writing the same listing twice (a run that
+    // stopped halfway and was started again) updates one row instead of adding a second.
+    function uuidFrom(s) {
+      const h = sha256Hex('uuid|' + s);
+      return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-' + ((parseInt(h[16], 16) & 3) | 8).toString(16) + h.slice(17, 20) + '-' + h.slice(20, 32);
+    }
+
+    // ---------- photo hash (dHash, 64 bits as 16 hex) ----------
+    // Each side decodes the photo to a small RGBA/RGB grid (the browser via canvas, the laptop
+    // script via macOS sips, both at PHOTO_HASH_W x PHOTO_HASH_H), then this does the rest: grey,
+    // averaged into 9x8 cells, one bit per neighbouring pair. Forwarded photos are re-compressed,
+    // so photos are compared by how many bits differ (hamming), never by exact value.
+    const PHOTO_HASH_W = 144, PHOTO_HASH_H = 128;
+    function dhash(pixels, w, h, channels, bgr) {
+      const cols = 9, rows = 8, sum = new Float64Array(72), cnt = new Float64Array(72);
+      for (let y = 0; y < h; y++) {
+        const cy = Math.min(rows - 1, Math.floor(y * rows / h));
+        for (let x = 0; x < w; x++) {
+          const cx = Math.min(cols - 1, Math.floor(x * cols / w));
+          const i = (y * w + x) * channels;
+          let r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+          if (bgr) { const t = r; r = b; b = t; }
+          if (channels === 4) { const a = pixels[i + 3] / 255; r = r * a + 255 * (1 - a); g = g * a + 255 * (1 - a); b = b * a + 255 * (1 - a); }
+          sum[cy * cols + cx] += 0.299 * r + 0.587 * g + 0.114 * b;
+          cnt[cy * cols + cx]++;
+        }
+      }
+      const avg = Array.from(sum, (v, i) => v / (cnt[i] || 1));
+      const mean = avg.reduce((a, b) => a + b, 0) / avg.length;
+      const sd = Math.sqrt(avg.reduce((a, b) => a + (b - mean) * (b - mean), 0) / avg.length);
+      if (sd < 3) return null;   // a blank or flat image matches everything, so it gets no hash
+      let hex = '';
+      for (let r = 0; r < rows; r++) {
+        let byte = 0;
+        for (let c = 0; c < 8; c++) byte = (byte << 1) | (avg[r * cols + c] > avg[r * cols + c + 1] ? 1 : 0);
+        hex += byte.toString(16).padStart(2, '0');
+      }
+      return hex;
+    }
+    const POP4 = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
+    function hamming(a, b) {
+      if (!a || !b || a.length !== b.length) return 64;
+      let d = 0;
+      for (let i = 0; i < a.length; i++) d += POP4[parseInt(a[i], 16) ^ parseInt(b[i], 16)];
+      return d;
+    }
+    const SAME_SELLER_PHOTO = 8;    // bits out of 64
+    const CROSS_SELLER_PHOTO = 5;   // stricter: two sellers' photos must really be the same photo
+
+    // ---------- reading exports ----------
+    function groupFromFileName(name) {
+      return cleanText(String(name || '').split(/[\\/]/).pop().replace(/\.(zip|txt|csv|html?)$/i, '')
+        .replace(/^WhatsApp Chat\s*(with|-|–)\s*/i, '').replace(/^Chat WhatsApp\s*(avec|-)\s*/i, '').replace(/'s Chat History$/i, '')
+        .replace(/\s*\(\d+\)$/, ''));
+    }
+    // "LV/DIOR - WTB/WTS" (the name) and "LV_DIOR - WTB_WTS" (a file name) are the same group.
+    function groupKey(name) {
+      const k = fold(name).replace(/[^a-z0-9]+/g, '');
+      return k || 'g' + hash32(String(name)).slice(0, 12);
+    }
+    // "~ Ava +44 7700 900111" → name "Ava", phone "+447700900111". The phone, when there is
+    // one, identifies the seller (the same person shows as "~ Name +44…" or just "+44…").
+    function parseSender(raw) {
+      let s = cleanText(decodeEntities(raw)).replace(/^~\s*/, '');
+      let name = s, phone = null;
+      const m = s.match(/(\+?\d[\d\s().\-]{5,}\d)\s*$/);
+      if (m) {
+        let digits = m[1].replace(/\D/g, '');
+        if (/^0\d{10}$/.test(digits)) digits = '44' + digits.slice(1);   // a UK number written 07…
+        if (digits.length >= 8) { phone = '+' + digits; name = s.slice(0, m.index).trim(); }
+      }
+      name = name.replace(/^~\s*/, '').trim() || null;
+      const key = phone ? 'p' + phone.slice(1) : (name ? 'n:' + fold(name).replace(/[^a-z0-9]+/g, '') : 'unknown');
+      return { name, phone, key };
+    }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function mediaKind(file) {
+      const ext = String(file || '').toLowerCase().split('.').pop();
+      if (/^(jpe?g|png|heic|heif|gif)$/.test(ext)) return 'image';
+      if (ext === 'webp') return 'sticker';
+      if (/^(mp4|mov|3gp|m4v)$/.test(ext)) return 'video';
+      if (/^(opus|m4a|mp3|aac|ogg|wav)$/.test(ext)) return 'audio';
+      return 'file';
+    }
+    function makeMsg(o) {
+      const sender = o.self ? { name: 'You', phone: null, key: 'me' } : parseSender(o.sender || '');
+      return {
+        ts: o.date + 'T' + o.time,
+        name: sender.name, phone: sender.phone, skey: sender.key, self: !!o.self,
+        text: cleanText(o.text || ''), media: o.media || [], deleted: !!o.deleted, system: !!o.system
+      };
+    }
+
+    // The HTML export on the laptop (one folder per chat: <name>.html, media/). Each message is
+    // one entry of window.CHAT_MESSAGES_HTML, sometimes after a date divider ("2026/12/5").
+    function parseHtmlExport(html, fileName) {
+      const tm = html.match(/<title>([\s\S]*?)<\/title>/i);
+      const name = tm ? cleanText(decodeEntities(tm[1])).replace(/\s*'s Chat History\s*$/i, '').trim() : groupFromFileName(fileName);
+      let items = null;
+      const am = html.match(/CHAT_MESSAGES_HTML\s*=\s*(\[[\s\S]*?\]);\s*\n/);
+      if (am) { try { items = JSON.parse(am[1]); } catch (e) { items = null; } }
+      if (!items) items = html.split(/(?=<div class="date-divider")|(?=<div class="message-row)/);
+      const messages = [];
+      let date = null;
+      for (const raw of items) {
+        for (const part of String(raw).split(/(?=<div class="message-row)/)) {
+          const dd = part.match(/class="date-divider"[^>]*>\s*<span>(\d{4})\/(\d{1,2})\/(\d{1,2})</);
+          if (dd) date = dd[1] + '-' + pad2(dd[2]) + '-' + pad2(dd[3]);
+          const row = part.match(/class="message-row (\w+)/);
+          if (!row || !date) continue;
+          const t = part.match(/class="time">(\d{1,2}):(\d{2})/);
+          if (!t) continue;
+          const sm = part.match(/class="sender-name">([^<]*)</);
+          const txt = part.match(/<div class="text-content">([\s\S]*?)<\/div>/);
+          const media = [];
+          for (const mm of part.matchAll(/class="media-container (\w+)"[^>]*>\s*<img src="\.?\/?(media\/[^"]+)"/g)) {
+            media.push({ file: decodeEntities(mm[2]), kind: mm[1] === 'image' ? mediaKind(mm[2]) : (mm[1] === 'video' ? 'video' : mm[1]) });
+          }
+          for (const mm of part.matchAll(/class="media-preview (\w+)"/g)) media.push({ file: null, kind: mm[1] === 'image' ? 'unknown' : mm[1] });
+          messages.push(makeMsg({
+            date, time: pad2(t[1]) + ':' + t[2], self: row[1] === 'me', sender: sm ? sm[1] : '',
+            text: txt ? decodeEntities(txt[1].replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')) : '',
+            media, deleted: /class="revoked-msg"/.test(part)
+          }));
+        }
+      }
+      return [{ name, messages }];
+    }
+
+    // WhatsApp's own .txt export, iPhone ("[04/12/2026, 21:58:03] Name: text") or Android
+    // ("04/12/2026, 21:58 - Name: text"), UK or US date order, 24h or am/pm.
+    const IOS_LINE = /^\[(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s?m\.?)?\]\s?([\s\S]*)$/i;
+    const ANDROID_LINE = /^(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s?m\.?)?\s+[-–]\s([\s\S]*)$/i;
+    const SYSTEM_RE = /^(messages (and calls )?(to this (group|chat) )?are (now )?(end-to-end encrypted|secured with end-to-end encryption).{0,200}|.{0,80}?\b(joined using (this|a) group'?s invite link|joined using a group link|joined from the community|left|was removed|were added|was added|added .{1,80}|removed .{1,80}|changed (the subject|the group name|this group'?s icon|the group description|the group settings|their phone number|to )|created (group|this group|the group)|deleted this group'?s icon|pinned a message|turned (on|off) disappearing messages|is no longer an admin|is now an admin|requested to join|reset this group'?s invite link)\b.{0,80}|.{0,60}security code .{0,40}changed.{0,40}|you('re| are) now an admin|this group (was|has been) added to the community.{0,60}|.{0,40}disappearing messages.{0,60})\.?$/i;
+    const OMITTED_RE = /^<?(media omitted|image omitted|video omitted|audio omitted|sticker omitted|gif omitted|document omitted|contact card omitted|video note omitted|missed (voice|video) call|null)>?$/i;
+    const DELETED_RE = /^(this message was deleted|you deleted this message)\.?$/i;
+    function parseTxtExport(text, fileName) {
+      const lines = cleanText(text).split('\n');
+      const heads = [];
+      let ios = 0, android = 0;
+      lines.forEach(l => { if (IOS_LINE.test(l)) ios++; else if (ANDROID_LINE.test(l)) android++; });
+      const RE = ios >= android ? IOS_LINE : ANDROID_LINE;
+      const raw = [];
+      for (const line of lines) {
+        const m = line.match(RE);
+        if (m) { raw.push({ m, body: m[8] }); heads.push(m); }
+        else if (raw.length) raw[raw.length - 1].body += '\n' + line;
+      }
+      // Date order: a first number over 12 means day first, a second one over 12 means month
+      // first; a four-digit first number means year first. Otherwise UK order.
+      let order = 'DMY';
+      if (heads.some(m => m[1].length === 4)) order = 'YMD';
+      else if (heads.some(m => +m[1] > 12)) order = 'DMY';
+      else if (heads.some(m => +m[2] > 12)) order = 'MDY';
+      const fileGroup = groupFromFileName(fileName);
+      let name = /^_?chat$/i.test(fileGroup) || /^whatsapp chat$/i.test(fileGroup) ? '' : fileGroup;
+      const messages = [];
+      for (const r of raw) {
+        const m = r.m;
+        let y, mo, d;
+        if (order === 'YMD') { y = m[1]; mo = m[2]; d = m[3]; } else if (order === 'MDY') { mo = m[1]; d = m[2]; y = m[3]; } else { d = m[1]; mo = m[2]; y = m[3]; }
+        if (y.length === 2) y = '20' + y;
+        let hh = +m[4];
+        const ap = (m[7] || '').toLowerCase().replace(/[^ap]/g, '');
+        if (ap === 'p' && hh < 12) hh += 12;
+        if (ap === 'a' && hh === 12) hh = 0;
+        const date = y + '-' + pad2(mo) + '-' + pad2(d), time = pad2(hh) + ':' + m[5];
+        let body = r.body, sender = null;
+        const colon = body.indexOf(': ');
+        if (colon > 0 && colon < 120) { sender = body.slice(0, colon); body = body.slice(colon + 2); }
+        else if (/:$/.test(body) && body.length < 120) { sender = body.slice(0, -1); body = ''; }
+        body = cleanText(body);
+        // iPhone writes system lines under the group's own name; the first one names the group.
+        if (sender && !name && SYSTEM_RE.test(body) && !/^[+~\d]/.test(sender)) name = cleanText(sender);
+        const system = !sender || (name && cleanText(sender) === name && SYSTEM_RE.test(body)) || (SYSTEM_RE.test(body) && body.length < 160 && !/[£€$]/.test(body));
+        if (system) { messages.push(makeMsg({ date, time, sender: sender || '', text: body, system: true })); continue; }
+        const media = [];
+        body = body.replace(/<attached:\s*([^>]+)>/gi, (x, f) => { media.push({ file: f.trim(), kind: mediaKind(f.trim()) }); return ''; });
+        body = body.replace(/^(.+?\.[a-z0-9]{2,4}) \(file attached\)$/gim, (x, f) => { media.push({ file: f.trim(), kind: mediaKind(f.trim()) }); return ''; });
+        body = body.replace(/<this message was edited>/gi, '');
+        const lines2 = cleanText(body).split('\n');
+        const kept = [];
+        lines2.forEach(l => {
+          const t = l.trim();
+          if (OMITTED_RE.test(t)) { const k = fold(t); media.push({ file: null, kind: /image|media/.test(k) ? 'unknown' : (/video|gif/.test(k) ? 'video' : (/sticker/.test(k) ? 'sticker' : 'file')) }); }
+          else kept.push(l);
+        });
+        body = cleanText(kept.join('\n'));
+        messages.push(makeMsg({ date, time, sender, text: DELETED_RE.test(body) ? '' : body, media, deleted: DELETED_RE.test(body) }));
+      }
+      return [{ name: name || fileGroup || 'WhatsApp chat', messages }];
+    }
+
+    // An iMazing-style CSV: columns differ between versions, so they're found by their headers.
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [], field = '', q = false;
+      const s = String(text).replace(/^﻿/, '');
+      for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (q) {
+          if (c === '"') { if (s[i + 1] === '"') { field += '"'; i++; } else q = false; } else field += c;
+        } else if (c === '"') q = true;
+        else if (c === ',') { row.push(field); field = ''; }
+        else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; row.push(field); rows.push(row); row = []; field = ''; }
+        else field += c;
+      }
+      if (field || row.length) { row.push(field); rows.push(row); }
+      return rows.filter(r => r.some(x => x.trim()));
+    }
+    function parseLooseDate(s) {
+      const v = String(s || '').trim();
+      let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T\s]+(\d{1,2}):(\d{2})/);
+      if (m) return { date: m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]), time: pad2(m[4]) + ':' + m[5] };
+      m = v.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?m\.?)?/i);
+      if (m) {
+        let d = +m[1], mo = +m[2];
+        if (mo > 12 && d <= 12) { const t = d; d = mo; mo = t; }
+        let hh = +m[4];
+        const ap = (m[6] || '').toLowerCase()[0];
+        if (ap === 'p' && hh < 12) hh += 12;
+        if (ap === 'a' && hh === 12) hh = 0;
+        return { date: (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + pad2(mo) + '-' + pad2(d), time: pad2(hh) + ':' + m[5] };
+      }
+      return null;
+    }
+    function parseCsvExport(text, fileName) {
+      const rows = parseCsvRows(text);
+      if (rows.length < 2) return [];
+      const head = rows[0].map(h => fold(h).trim());
+      const col = res => { for (const re of res) { const i = head.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
+      const cDate = col([/^message date$/, /^date$/, /date/, /^time(stamp)?$/]);
+      const cName = col([/^sender name$/, /^sender$/, /^from$/, /^author$/, /^name$/, /contact/]);
+      const cId = col([/^sender id$/, /phone|number|jid/]);
+      const cText = col([/^text$/, /^message$/, /^body$/, /^content$/, /text/]);
+      const cAtt = col([/^attachment$/, /attachment( file| name)?$/, /^media$/, /^file(name)?$/]);
+      const cType = col([/^type$/, /direction/]);
+      const cChat = col([/^chat session$/, /^chat$/, /conversation|group/]);
+      if (cDate < 0 || cText < 0) return [];
+      const chats = new Map();
+      const fileGroup = groupFromFileName(fileName);
+      for (const r of rows.slice(1)) {
+        const when = parseLooseDate(r[cDate]);
+        if (!when) continue;
+        const chat = (cChat >= 0 && cleanText(r[cChat])) || fileGroup || 'WhatsApp chat';
+        if (!chats.has(chat)) chats.set(chat, []);
+        const type = cType >= 0 ? fold(r[cType]) : '';
+        const att = cAtt >= 0 ? cleanText(r[cAtt]) : '';
+        const name = cName >= 0 ? cleanText(r[cName]) : '', id = cId >= 0 ? cleanText(r[cId]) : '';
+        const sender = name && id && !name.includes(id) ? name + ' ' + id : (name || id);
+        let body = cText >= 0 ? cleanText(r[cText]) : '';
+        const deleted = DELETED_RE.test(body);
+        chats.get(chat).push(makeMsg({
+          date: when.date, time: when.time, self: /outgoing|sent/.test(type), sender,
+          text: deleted ? '' : body, deleted, system: /notification|system/.test(type),
+          media: att ? att.split(/[;|]/).map(f => f.trim()).filter(Boolean).map(f => ({ file: f, kind: mediaKind(f) })) : []
+        }));
+      }
+      return [...chats.entries()].map(([name, messages]) => ({ name, messages }));
+    }
+    // Which parser a file needs, from its name and first few kilobytes.
+    function parseExport(content, fileName) {
+      const head = String(content).slice(0, 4000);
+      if (/CHAT_MESSAGES_HTML|class="message-row/.test(content) || /\.html?$/i.test(fileName)) return parseHtmlExport(content, fileName);
+      if (/\.csv$/i.test(fileName)) return parseCsvExport(content, fileName);
+      if (IOS_LINE.test(cleanText(head).split('\n')[0]) || ANDROID_LINE.test(cleanText(head).split('\n')[0]) || /\.txt$/i.test(fileName)) return parseTxtExport(content, fileName);
+      return [];
+    }
+
+    // ---------- message hashes ----------
+    // group + time (to the minute: Android exports have no seconds) + text, plus a counter for
+    // identical ones in the same minute (four photos sent at 21:58 with no caption). The sender
+    // is left out on purpose: the same person shows as "~ Name +44…", "+44…" or a saved name in
+    // different exports, and the counter already keeps two people's identical messages apart.
+    function hashText(t) { return cleanText(t).replace(/\s+/g, ' ').toLowerCase(); }
+    function shiftTs(ts, minutes) {
+      if (!minutes) return ts;
+      const d = new Date(ts + ':00Z');
+      d.setUTCMinutes(d.getUTCMinutes() + minutes);
+      return d.toISOString().slice(0, 16);
+    }
+    function assignHashes(chat) {
+      const gk = groupKey(chat.name);
+      const seen = {};
+      for (const m of chat.messages) {
+        if (m.system) continue;
+        const base = m.ts + '|' + hashText(m.text);
+        const n = seen[base] = (seen[base] || 0) + 1;
+        m.hparts = { gk, ts: m.ts, t: hashText(m.text), n };
+        m.hash = hash32('m1|' + gk + '|' + base + '|' + n);
+      }
+    }
+    // An export made in another time zone (on a trip) has every time moved by the same amount;
+    // a message counts as already imported under any of these shifts.
+    const HASH_SHIFTS = [0, -60, 60, -120, 120];
+    function hashVariants(m) {
+      if (!m.hparts) return [];
+      const p = m.hparts;
+      return HASH_SHIFTS.map(s => hash32('m1|' + p.gk + '|' + shiftTs(p.ts, s) + '|' + p.t + '|' + p.n));
+    }
+
+    // ---------- grouping messages into posts ----------
+    // Sellers send photos and the caption as separate messages, or one photo with the caption
+    // and more photos after it. Consecutive messages from one sender, each within 3 minutes of
+    // the last, are one post, except that two captions are two posts (a seller posting five
+    // items, each a photo with its own caption, is five posts), and photos after a "photos then
+    // caption" post start the next one.
+    const POST_GAP_MIN = 3;
+    function minutesBetween(a, b) { return (Date.parse(b + ':00Z') - Date.parse(a + ':00Z')) / 60000; }
+    function buildPosts(chat) {
+      const posts = [];
+      let cur = null;
+      for (const m of chat.messages) {
+        if (m.system || m.deleted) continue;
+        const pics = m.media.filter(x => x.kind !== 'sticker' && x.kind !== 'audio');
+        const hasText = !!m.text, hasMedia = pics.length > 0;
+        if (!hasText && !hasMedia) continue;   // a sticker or voice note on its own
+        let join = false;
+        if (cur && cur.skey === m.skey && minutesBetween(cur.lastTs, m.ts) <= POST_GAP_MIN && minutesBetween(cur.lastTs, m.ts) >= 0) {
+          if (hasMedia && !hasText) join = !cur.closed;
+          else if (hasText && !hasMedia) { join = cur.hasMedia && !cur.hasText; }
+          else join = cur.hasMedia && !cur.hasText;
+        }
+        if (!join) {
+          cur = { key: m.hash, chat: chat.name, skey: m.skey, name: m.name, phone: m.phone, self: m.self, ts: m.ts, lastTs: m.ts, texts: [], media: [], hashes: [], msgs: [], hasText: false, hasMedia: false, closed: false };
+          posts.push(cur);
+        } else if (hasText && !hasMedia) cur.closed = true;
+        if (hasText) { cur.texts.push(m.text); cur.hasText = true; }
+        if (hasMedia) { pics.forEach(x => cur.media.push(x)); cur.hasMedia = true; }
+        cur.lastTs = m.ts;
+        cur.hashes.push(m.hash);
+        cur.msgs.push(m);
+      }
+      posts.forEach(p => { p.text = p.texts.join('\n'); delete p.texts; });
+      return posts;
+    }
+
+    // ---------- brands ----------
+    // [name, aliases (folded, regex source), watch brand?]. The brands the app prices (BRANDS)
+    // come first, then a wider list with the slang used in these groups.
+    const BRAND_LIST = [
+      ['Louis Vuitton', "louis vuitton|vuitton|lv|neverfull|speedy|keepall|onthego|on the go|pochette metis|lv trainer|lv skate"],
+      ['Dior', "dior|christian dior|b22|b23|b27|b30|b33|b57|lady dior|saddle bag|book tote"],
+      ['Chanel', "chanel|cc|classic flap|boy bag"],
+      ['Hermès', "hermes|birkin|kelly|constance|picotin|evelyne|lindy|oran|chypre|izmir|bolide|herbag|garden party|clic clac|h belt"],
+      ['Goyard', "goyard|st louis|saint louis|artois|belvedere|anjou|saigon|rouette|jouvence|senat|cap vert|capvert|cap-vert|plumet|varenne|matignon|hardy pm|boheme hobo"],
+      ['Gucci', "gucci|jackie 1961|marmont|horsebit"],
+      ['Moncler', "moncler|maya 70|montgenevre|montgenvre|grenoble"],
+      ['Balenciaga', "balenciaga|triple s|le cagole|cagole|3xl sneaker"],
+      ['Prada', "prada|re-nylon|re nylon"],
+      ['Loro Piana', "loro piana|summer walk|open walk"],
+      ['Burberry', "burberry"],
+      ['Christian Louboutin', "louboutin|christian louboutin|red bottoms"],
+      ['Celine', "celine|triomphe"],
+      ['Saint Laurent', "saint laurent|ysl|le 5 a 7"],
+      ['Bottega Veneta', "bottega veneta|bottega|jodie|andiamo"],
+      ['Fendi', "fendi|baguette|peekaboo"],
+      ['Loewe', "loewe|puzzle bag"],
+      ['Miu Miu', "miu miu|miumiu"],
+      ['Valentino', "valentino|rockstud"],
+      ['Balmain', "balmain"],
+      ['Givenchy', "givenchy"],
+      ['Bape', "bape|a bathing ape|bapesta"],
+      ['Chrome Hearts', "chrome hearts|chromehearts"],
+      ['Jordan', "air jordan|jordan|aj\\s?\\d{1,2}"],
+      ['Nike', "nike|air force|af1|af-1|dunk|air max|airmax|vapormax|tech fleece|nocta|tn"],
+      ['Adidas', "adidas|yeezy|samba|gazelle|spezial"],
+      ['New Balance', "new balance|nb\\s?\\d{3,4}|9060|2002r|1906r"],
+      ['Asics', "asics|gel-?\\s?(nyc|kayano|1130|venture|lyte)"],
+      ['Salomon', "salomon|xt-6|xt6"],
+      ['Canada Goose', "canada goose|cg|wyndham|macmillan|crofton|chilliwack|langford|shelburne|chateau parka|expedition parka|lodge"],
+      ['Stone Island', "stone island"],
+      ['C.P. Company', "c\\.?p\\.? company|cp company"],
+      ['Off-White', "off-white|off white"],
+      ['Amiri', "amiri"],
+      ['Rick Owens', "rick owens|drkshdw|ramones"],
+      ['Maison Margiela', "margiela|maison margiela|tabi"],
+      ['Golden Goose', "golden goose|ggdb"],
+      ['Alexander McQueen', "mcqueen"],
+      ['Versace', "versace"],
+      ['Dolce & Gabbana', "dolce|d&g|dolce & gabbana"],
+      ['Ralph Lauren', "ralph lauren|polo ralph"],
+      ['Lululemon', "lululemon|lulu lemon|pace breaker|define jacket|scuba hoodie|abc pants?"],
+      ['Alo', "alo|alo yoga"],
+      ["Arc'teryx", "arc'?teryx|arcteryx|beta lt|alpha sv"],
+      ['The North Face', "north face|tnf|nuptse"],
+      ['Corteiz', "corteiz|crtz"],
+      ['Trapstar', "trapstar"],
+      ['Fear of God Essentials', "fear of god|fog essentials|essentials hoodie"],
+      ['Supreme', "supreme"],
+      ['Palm Angels', "palm angels"],
+      ['Represent', "represent clo|represent"],
+      ['Hellstar', "hellstar"],
+      ['Sp5der', "sp5der|spider worldwide"],
+      ['Denim Tears', "denim tears"],
+      ['Gallery Dept', "gallery dept"],
+      ['Vivienne Westwood', "vivienne westwood|westwood"],
+      ['Van Cleef & Arpels', "van cleef|vca|alhambra"],
+      ['Tiffany & Co.', "tiffany"],
+      ['Bulgari', "bulgari|bvlgari"],
+      ['Messika', "messika"],
+      ['Ugg', "ugg|uggs|tasman"],
+      ['Saucony', "saucony"],
+      ['Hoka', "hoka"],
+      ['Ray-Ban', "ray ?ban|rayban"],
+      ['Apple', "iphone|airpods?|macbook|ipad"],
+      ['PlayStation', "ps5|playstation"],
+      ['Dyson', "dyson|airwrap"],
+      ['Rolex', "rolex|submariner|daytona|datejust|gmt[- ]?master|day-?date|sky-?dweller|yacht-?master|oyster perpetual", true],
+      ['Audemars Piguet', "audemars piguet|audemars|ap|royal oak", true],
+      ['Patek Philippe', "patek philippe|patek|nautilus|aquanaut", true],
+      ['Richard Mille', "richard mille|rm\\s?-?\\d{2,3}", true],
+      ['Omega', "omega|speedmaster|seamaster|moonwatch", true],
+      ['Hublot', "hublot|big bang", true],
+      ['Tudor', "tudor|black bay|pelagos", true],
+      ['Breitling', "breitling|navitimer", true],
+      ['IWC', "iwc|portugieser", true],
+      ['Vacheron Constantin', "vacheron constantin|vacheron", true],
+      ['Panerai', "panerai|luminor", true],
+      ['Jaeger-LeCoultre', "jaeger|jlc|reverso", true],
+      ['A. Lange & Söhne', "a\\.? lange|lange", true],
+      ['Cartier', "cartier|santos|ballon bleu|panthere|love bracelet|juste un clou", true],
+      ['Chopard', "chopard", true],
+      ['TAG Heuer', "tag heuer", true],
+      ['Zenith', "zenith", true],
+      ['Grand Seiko', "grand seiko", true],
+      ['F.P. Journe', "f\\.?p\\.? journe", true],
+      ['Breguet', "breguet", true],
+      ['Swatch', "moonswatch|swatch", true]
+    ];
+    const BRAND_RES = BRAND_LIST.map(([name, alias, watch]) => ({ name, watch: !!watch, re: new RegExp('(?:^|[^\\p{L}\\p{N}])(?:' + alias + ')(?![\\p{L}\\p{N}])', 'iu') }));
+    // Jewellery and fashion from watch houses: Cartier's Love bracelet isn't a watch.
+    const NOT_WATCH_FOR = { 'Cartier': /\b(love bracelet|juste un clou|clash|trinity|bracelet|ring|necklace|earrings?|pendant)\b/i, 'Chopard': /\b(necklace|earrings?|ring|pendant)\b/i };
+    function findBrands(text) {
+      const f = fold(text).replace(EMOJI_RE, ' ');
+      const hits = [];
+      BRAND_RES.forEach(b => { const m = f.match(b.re); if (m) hits.push({ name: b.name, watch: b.watch, at: m.index }); });
+      return hits.sort((a, b) => a.at - b.at);
+    }
+
+    // ---------- prices ----------
+    const CUR_WORDS = { '£': 'GBP', 'gbp': 'GBP', 'pounds': 'GBP', 'pound': 'GBP', '€': 'EUR', 'eur': 'EUR', 'euro': 'EUR', 'euros': 'EUR', '$': 'USD', 'usd': 'USD', 'usdt': 'USDT', 'hkd': 'HKD', 'hk$': 'HKD', '$hkd': 'HKD', '$usdt': 'USDT', '$usd': 'USD', 'aed': 'AED', 'chf': 'CHF' };
+    const NUM = '(\\d{1,3}(?:[,.]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+    const NUM_SUFFIX = '(\\d{1,3}(?:[,. ]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+    const CUR_PRE = "(hk\\$|£|€|\\$|gbp|eur|usdt|usd|hkd|aed|chf)";
+    const CUR_POST = "(\\$\\s?hkd|\\$\\s?usdt|\\$\\s?usd|hk\\$|£|€|\\$|gbp|eur|euros?|usdt|usd|hkd|aed|chf|pounds?)";
+    const PRICE_PRE_RE = new RegExp(CUR_PRE + '\\s*[:：=\\-]?\\s*' + NUM + '(\\s?[km]\\b)?', 'gi');
+    const PRICE_POST_RE = new RegExp(NUM_SUFFIX + '(\\s?[km])?\\s?' + CUR_POST + '(?![a-z])', 'gi');
+    // "673K" with no currency in a dealer's list: priced in whatever currency the rest of the list uses.
+    const PRICE_K_RE = /(?:^|[^A-Za-z0-9.\/\-])(\d{1,4}(?:[.,]\d{1,3})?)\s?([kKmM])(?![A-Za-z0-9])/g;
+    // "18k gold" / "18k wg" is the metal, not £18,000.
+    const KARAT_AFTER_RE = /^\s*(gold|gld|rose|yellow|white|wg|yg|rg|pg|solid|carat|ct|karat|kt)\b/i;
+    const SCREEN_RE = /\b(u?hd|hdr|tv|iptv|stream(ing)?|resolution|fps|firestick|netflix|channels?|video|camera|monitor|display)\b/i;
+    function isKarat(num, after) { return /^(9|10|14|18|22|24)$/.test(num) || KARAT_AFTER_RE.test(after || ''); }
+    const BARE_K_RE = /(^|[^A-Za-z0-9.\/\-£€$])(\d{1,4}(?:[.,]\d{1,3})?)\s?[kK](?![A-Za-z0-9])/g;
+    function withoutBareK(t) { return t.replace(BARE_K_RE, (x, pre, num, at, all) => (isKarat(num, all.slice(at + x.length, at + x.length + 14)) ? x : pre + ' ')); }
+    const PRICE_BARE_RE = /(?:(?:my |our |selling |asking |sale )?price|selling for|asking|for)\s*[:：=\-]?\s*(\d{2,6}(?:[.,]\d{1,2})?)(\s?k\b)?(?!\s*(?:%|ml|mm|cm|gb|tb|kg|x\b|pairs?|pcs|units))|(\d{2,6}(?:[.,]\d{1,2})?)(\s?k)?\s*(?:\+\s*)?(?:shipped|ship\b|delivered|posted|postage|\+\s*label|label|incl|ono|obo|each)/gi;
+    function parseAmount(numStr, k) {
+      const mult = k === 'm' || k === 'M' ? 1000000 : (k ? 1000 : 1);
+      let s = String(numStr).replace(/\s/g, '');
+      const lastSep = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+      if (lastSep >= 0) {
+        const after = s.length - lastSep - 1;
+        if (after === 3 && !k) s = s.replace(/[,.]/g, '');
+        else s = s.slice(0, lastSep).replace(/[,.]/g, '') + '.' + s.slice(lastSep + 1);
+      }
+      let v = parseFloat(s);
+      if (!isFinite(v)) return null;
+      v *= mult;
+      return Math.round(v * 100) / 100;
+    }
+    const RRP_BEFORE = /(rrp|retail(s|ing)?|resell(s|ing)?|resale|store price|in store|original(ly)?|was|worth|market|value|cost me|paid)\s*(price)?\s*[:=\-–(]?\s*$/i;
+    const ASK_BEFORE = /(my|our|sale|selling|asking|special|today'?s?)\s*price\s*[:=\-–]?\s*$|only\s*$|now\s*$|selling (for|at)\s*$/i;
+    function findPrices(text, defaultCurrency) {
+      const t = cleanText(text).replace(/：/g, ':');
+      const out = [];
+      const taken = [];
+      const overlaps = (a, b) => taken.some(([x, y]) => a < y && b > x);
+      const add = (m, at, len, amountStr, k, cur, assumed) => {
+        if (overlaps(at, at + len)) return;
+        if (/^\s*%/.test(t.slice(at + len, at + len + 3))) return;   // "-26%" is a discount, not a price
+        const amount = parseAmount(amountStr, k);
+        if (amount == null || amount < 5 || amount > 500000000) return;
+        const lineStart = t.lastIndexOf('\n', at) + 1;
+        const before = t.slice(Math.max(lineStart, at - 22), at);
+        const rrp = RRP_BEFORE.test(before) || /^\s*\)?\s*(rrp|retail)\b(?!\s*[:=\-]?\s*[£€$]?\s*\d)/i.test(t.slice(at + len, at + len + 20));
+        const ask = ASK_BEFORE.test(before);
+        taken.push([at, at + len]);
+        out.push({ amount, currency: cur, rrp: rrp && !ask, ask, at, assumed: !!assumed, shipped: /ship|deliver|post/i.test(t.slice(at + len, at + len + 14)) });
+      };
+      const kOf = x => (x ? x.trim() : '');
+      for (const m of t.matchAll(PRICE_PRE_RE)) add(m, m.index, m[0].length, m[2], kOf(m[3]), CUR_WORDS[m[1].toLowerCase()]);
+      for (const m of t.matchAll(PRICE_POST_RE)) add(m, m.index, m[0].length, m[1], kOf(m[2]), CUR_WORDS[m[3].toLowerCase().replace(/\s/g, '')]);
+      if (!out.length && defaultCurrency) {
+        for (const m of t.matchAll(PRICE_K_RE)) {
+          if (isKarat(m[1], t.slice(m.index + m[0].length, m.index + m[0].length + 14))) continue;
+          if (/^[48]$/.test(m[1]) && SCREEN_RE.test(t)) continue;   // "4K" is a picture, not £4,000
+          add(m, m.index + m[0].indexOf(m[1]), m[0].length - m[0].indexOf(m[1]), m[1], m[2], defaultCurrency, true);
+        }
+      }
+      if (!out.length) {
+        for (const m of t.matchAll(PRICE_BARE_RE)) {
+          const num = m[1] || m[3], k = kOf(m[2] || m[4]);
+          add(m, m.index, m[0].length, num, k, 'GBP', true);
+        }
+      }
+      return out.sort((a, b) => a.at - b.at);
+    }
+    function askingPrice(text, defaultCurrency) {
+      const ps = findPrices(text, defaultCurrency);
+      const ask = ps.find(p => p.ask) || ps.find(p => !p.rrp);
+      if (ask) return ask;
+      return null;
+    }
+    function mainCurrency(text) {
+      const n = {};
+      findPrices(text).forEach(p => { if (!p.assumed) n[p.currency] = (n[p.currency] || 0) + 1; });
+      const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+      return best || null;
+    }
+    // Text with the prices taken out: a seller re-posting the same item at a new price is still
+    // the same listing.
+    function withoutPrices(text) {
+      const t = cleanText(text).replace(/：/g, ':');
+      return withoutBareK(t.replace(PRICE_PRE_RE, ' ').replace(PRICE_POST_RE, ' ')).replace(/(?:^|\s)-?\d{1,2}%/g, ' ');
+    }
+    const DM_PRICE_RE = /\b(dm|pm|message|msg|inbox|whatsapp)( me)? (for|4) (the )?(price|pricing|prices|pp)\b|\bprice on request\b|\bpoa\b|\bdm for price\b/i;
+
+    // ---------- size, condition, item name ----------
+    const SIZE_WORD = { 'small': 'S', 'medium': 'M', 'large': 'L', 'x-large': 'XL', 'xlarge': 'XL', 'extra large': 'XL', 'extra small': 'XS', 'x-small': 'XS' };
+    function findSize(text) {
+      const f = fold(text);
+      let m = f.match(/(?:^|[^a-z0-9])(uk|eu|us|lv|it|fr)\s?(\d{1,2}(?:[.,]5)?)((?:\s?(?:\/|&|,|-|or)\s?(?:uk\s?)?\d{1,2}(?:[.,]5)?)*)(?![0-9a-z])/i);
+      if (m) return (m[1].toUpperCase() + ' ' + m[2] + (m[3] || '').replace(/\s+/g, '').replace(/uk/gi, '')).replace(',', '.');
+      m = f.match(/(?:^|[^a-z])(?:sizes|size|sz)(?![a-z])\s*[:\-]?\s*((?:extra small|extra large|x-?small|x-?large|xxxl|xxl|xl|xs|xxs|small|medium|large|one size|os|[sml]|\d{1,2}(?:[.,]5)?)(?:\s?(?:\/|&|,|-)\s?(?:xxxl|xxl|xl|xs|small|medium|large|[sml]|\d{1,2}(?:[.,]5)?))*)(?![a-z0-9])/i);
+      if (m) {
+        const v = m[1].trim();
+        if (SIZE_WORD[v]) return SIZE_WORD[v];
+        if (/^\d/.test(v)) return 'Size ' + v.replace(',', '.');
+        return v.toUpperCase().replace(/\s+/g, '');
+      }
+      m = f.match(/(?:^|[^a-z0-9])(xxxl|xxl|2xl|3xl|xl|xs|xxs)(?![a-z0-9])/i);
+      if (m) return m[1].toUpperCase();
+      m = f.match(/(?:^|[^a-z0-9])w(2[4-9]|3[0-9]|4[0-4])(?![0-9a-z])/i);
+      if (m) return 'W' + m[1];
+      m = f.match(/(?:^|\n)\s*(small|medium|large|extra small|extra large)\s*(?:\n|$)/i);
+      if (m) return SIZE_WORD[m[1].toLowerCase()];
+      return null;
+    }
+    function findCondition(text, watch) {
+      const f = fold(text);
+      if (/\b(worn|used) once\b|\bworn 1x\b|\bworn twice\b/.test(f)) return 'Worn once';
+      if (/\blike new\b|\bimmaculate\b|\bpristine\b|\bvnds\b|\bnear new\b|\bmint\b|\b(9\.5|10)\s?\/\s?10\b/.test(f)) return 'Like new';
+      if (/\bbrand new\b|\bbnwt\b|\bbnib\b|\bbnwb\b|\bbnwot\b|\bdeadstock\b|\bds\b|\bnew with tags?\b|\bnew in box\b|\bunworn\b|\bnever worn\b|\bnos\b|🆕/.test(f) || (watch && /\bn\d{1,2}\b|\b\d{2}\s?new\b|\bnew\b/.test(f))) return 'New';
+      if (/\bused\b|\bpre-?loved\b|\bpre-?owned\b|\bworn\b|\bgood condition\b|\bvgc\b|\bsigns? of wear\b|\b[5-9](\.5)?\s?\/\s?10\b|\bpre owned\b/.test(f)) return 'Used';
+      if (/(^|[^a-z])new([^a-z]|$)/.test(f) && !/new (landing|drop|stock|arrivals?|in|season|week|month|year|group|link|number)/.test(f)) return 'New';
+      return null;
+    }
+    const NAME_NOISE_RE = /^(wts|wtb|wtt|wts\/wtb|in hand|available|available now|for sale|selling|dm|pm|dm me|pm me|open to offers|offers|ono|new|brand new|used|pre-?owned|price|rrp|shipped|instock|in stock|stock|now|fs)$/i;
+    function titleCaseIfShouting(s) {
+      const letters = s.replace(/[^A-Za-z]/g, '');
+      if (letters.length < 4 || letters.replace(/[^A-Z]/g, '').length / letters.length < 0.75) return s;
+      return s.split(/(\s+)/).map(w => {
+        if (/\d/.test(w) || /^(UK|EU|US|LV|PM|MM|GM|BB|XS|XL|XXL|DS|CG|AP|RM|B\d\d|AF1|NB|ALO|BV|GG|CC|TNF|CP|PS5|II|III)$/i.test(w.replace(/[^A-Za-z0-9]/g, ''))) return w;
+        return w.charAt(0) + w.slice(1).toLowerCase();
+      }).join('');
+    }
+    function cleanNameLine(line) {
+      let s = line.replace(EMOJI_RE, ' ').replace(/[*_`~]/g, ' ').replace(/^[\s\-–•·>➢⭐️●▪︎◾️✓✔︎]+/, '');
+      s = s.replace(/https?:\/\/\S+/g, ' ');
+      s = s.replace(/\b(wts|wtb|wtt|pwtb|ltb)\b\s*[:\-–]?\s*/gi, ' ').replace(/^\s*(iso|ntq)\b\s*[:\-–]?\s*/i, ' ').replace(/\b(in hand|available now|available|instock|in stock|for sale)\b/gi, ' ');
+      s = s.replace(new RegExp(CUR_PRE + '\\s*[:：=\\-]?\\s*' + NUM + '(\\s?k\\b)?', 'gi'), ' ').replace(new RegExp(NUM + '(\\s?k)?\\s?' + CUR_POST + '(?![a-z])', 'gi'), ' ');
+      s = s.replace(/\b(rrp|retail|my price|our price|price|shipped|ship|ono|obo|each)\b\s*[:\-–]?/gi, ' ');
+      s = withoutBareK(s);
+      for (let i = 0; i < 3; i++) s = s.replace(/[\s,;\-–]+(like new|worn once|used once|brand new|bnwt|bnib|bnwb|deadstock|used|pre-?owned|pre-?loved|immaculate|vnds|budget)[\s.!,]*$/i, '');
+      s = s.replace(/[()\[\]]\s*[)\]]/g, ' ').replace(/\s*[|｜]\s*$/, '').replace(/\s+/g, ' ').replace(/^[\s,.;:\-–/|]+|[\s,.;:\-–/|(]+$/g, '').trim();
+      return s;
+    }
+    function itemName(text, brand) {
+      const lines = cleanText(text).split('\n');
+      for (const raw of lines) {
+        const s = cleanNameLine(raw);
+        if (!s || !/[A-Za-z]{2}/.test(s) || NAME_NOISE_RE.test(s)) continue;
+        if (/^(size|sz|uk|eu|condition|colou?r|ref|reference|year|box|papers|full set|dm|pm|message|contact|collection|delivery|postage|payment|bank|paypal)\b/i.test(s) && lines.length > 1) continue;
+        if (brand && fold(s).replace(/[^a-z0-9]/g, '') === fold(brand).replace(/[^a-z0-9]/g, '') && lines.length > 1) continue;
+        let out = titleCaseIfShouting(s);
+        if (out.length > 80) out = out.slice(0, 80).replace(/\s+\S*$/, '') + '…';
+        return out;
+      }
+      return null;
+    }
+
+    // ---------- watches ----------
+    const WATCH_WORDS_RE = /(^|[^a-z])(watch(es)?|full ?set|box (and|&|\+) papers|b ?& ?p|naked|watch only|only watch|head only|no papers|warranty card|complete set|bezel|dial|bracelet links|full links|oyster|jubilee|chrono(graph)?)([^a-z]|$)/i;
+    const NOT_WATCH_RE = /apple watch|smart ?watch|watch this space|watch out|watch party|galaxy watch/i;
+    const REF_CANDIDATE_RE = /(?:^|[^A-Za-z0-9.\/\-])((?:RM\s?-?\d{2,3}(?:-\d{2})?)|(?:(?:CR)?W[A-Z0-9]{2,3}\d{4})|(?:[A-Z]{0,2}\d{3,6}[A-Z]{0,5}(?:[-.\/][A-Z0-9]{1,6}){0,5}))(?![A-Za-z0-9])/gi;
+    const NOT_REF_SUFFIX = /^(gb|tb|mb|ml|mm|cm|kg|g|k|y|yr|yrs|pcs|pc|hz|mah|w|m|ct|ctw|kt|ft|x|am|pm)$/i;
+    function findRefs(line) {
+      const t = cleanText(line).replace(/\+?\d[\d ()\-]{8,}\d/g, ' ').replace(/https?:\/\/\S+/g, ' ');
+      const refs = [];
+      for (const m of t.matchAll(REF_CANDIDATE_RE)) {
+        const ref = m[1];
+        const at = m.index + m[0].indexOf(ref);
+        const digits = ref.replace(/\D/g, '');
+        const isRm = /^RM/i.test(ref);
+        if (!isRm && digits.length < 4) continue;
+        if (/^(CR)?W[A-Z0-9]{2,3}\d{4}$/i.test(ref) && !/\d{4}$/.test(ref)) continue;
+        if (digits.length > 14) continue;
+        const letters = (ref.match(/^\d+([A-Z]+)$/i) || [])[1];
+        if (letters && NOT_REF_SUFFIX.test(letters)) continue;
+        if (/^(19[5-9]\d|20[0-4]\d)(y|yr|yrs)?$/i.test(ref)) continue;          // a year
+        if (/^\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4}$/.test(ref)) continue;             // a date
+        if (/^\d{7,}$/.test(ref)) continue;                                       // a phone, an amount
+        if (/^\d+$/.test(ref) && (/000$/.test(ref) || digits.length < 5)) continue;  // 30000 is a price
+        if (/^\d+[.,]\d{1,2}$/.test(ref)) continue;                              // 12.50
+        const before = t.slice(Math.max(0, at - 6), at), after = t.slice(at + ref.length, at + ref.length + 6);
+        if (/(hk\$|£|€|\$|gbp|eur|usdt?|hkd|aed)\s*[:：]?\s*$/i.test(before)) continue;
+        if (/^\s?(k\b|hkd|usdt?|\$|£|€|aed|eur|gbp)/i.test(after)) continue;
+        refs.push(ref.toUpperCase().replace(/\s+/g, ''));
+      }
+      return [...new Set(refs)];
+    }
+    // The same reference written several ways ("15400st", "15400ST.OO.1220ST.01", "5167A-001",
+    // "5167a") is one reference for comparing sellers.
+    function refBase(ref) {
+      let r = String(ref || '').toUpperCase().replace(/\s+/g, '');
+      r = r.replace(/^(\d{5}[A-Z]{2})\..*$/, '$1').replace(/-\d{3}$/, '').replace(/^RM-?(\d)/, 'RM$1');
+      return r;
+    }
+    // A reference that can only be a watch: a maker's pattern plus its model letters or slash
+    // (126610LN, 15510ST, 5711/1A, RM011), not a bare number that could be anything.
+    function strongRef(ref) {
+      const b = refBase(ref);
+      return !!brandFromRef(ref) && (/^RM\d/.test(b) || /\//.test(b) || /\d[A-Z]{1,4}$/.test(b));
+    }
+    function brandFromRef(ref) {
+      const r = refBase(ref);
+      if (/^RM\d/.test(r)) return 'Richard Mille';
+      if (/^(1[456]|2[56]|6[78]|7[67])\d{3}[A-Z]{2}$/.test(r) || /^\d{5}(ST|OR|BA|BC|OO|CE|QT|SK|TI|IO|PT|SR|OI|BL|OP|IP|BR|CB|OG|NB)$/.test(r)) return 'Audemars Piguet';
+      if (/^\d{4,5}[A-Z]\/\d{3}[A-Z]-[A-Z0-9]{4}$/.test(r) || /^\d{4}[VEH]\/\d{3}[A-Z]/.test(r) || /^\d{4}V$/.test(r)) return 'Vacheron Constantin';
+      if (/^[3-7]\d{3}(\/\d{1,3})?[AGRPJ]{1,2}$/.test(r) || /^[3-7]\d{3}\/\d{3}[A-Z]?$/.test(r)) return 'Patek Philippe';
+      if (/^(1[0-3]|2[1-8]|3[2-4]|5[0-2]|8[0-6])\d{4}[A-Z]*$/.test(r)) return 'Rolex';
+      if (/^\d{3}\.\d{2}\.\d{2}\.\d{2}\.\d{2}\.\d{3}$/.test(r)) return 'Omega';
+      if (/^\d{3}\.\d{3}$/.test(r)) return 'A. Lange & Söhne';
+      if (/^\d{3}\.[A-Z]{2}\.\d{4}\.[A-Z]{2}/.test(r)) return 'Hublot';
+      if (/^M?7\d{4}[A-Z]{1,3}(-\d{4})?$/.test(r)) return 'Tudor';
+      if (/^(CR)?W[A-Z0-9]{2}[A-Z]\d{4}$/.test(r)) return 'Cartier';
+      return null;
+    }
+    const MODEL_WORDS = [
+      ['Submariner', /\bsub(mariner)?\b|\bhulk\b|\bkermit\b|\bstarbucks\b/], ['Daytona', /\bdaytona\b|\bpanda\b|\bpaul newman\b/], ['GMT-Master II', /\bgmt\b|\bpepsi\b|\bbatman\b|\bsprite\b|\broot ?beer\b|\bbruce wayne\b/],
+      ['Datejust', /\bdatejust\b|\bdj\s?(36|41|31)?\b|\bwimbledon\b/], ['Day-Date', /\bday-?date\b|\bpresident\b/], ['Sky-Dweller', /\bsky-?dweller\b/], ['Yacht-Master', /\byacht-?master\b/],
+      ['Explorer', /\bexplorer\b/], ['Sea-Dweller', /\bsea-?dweller\b|\bdeepsea\b/], ['Oyster Perpetual', /\boyster perpetual\b|\bop\s?(36|41|31)\b/], ['Air-King', /\bair-?king\b/],
+      ['Royal Oak Offshore', /\b(royal oak )?offshore\b|\broo\b/], ['Royal Oak', /\broyal oak\b|\bro\s?(37|39|41|34)\b|\bjumbo\b/], ['Code 11.59', /\bcode 11\.?59\b/],
+      ['Nautilus', /\bnautilus\b/], ['Aquanaut', /\baquanaut\b/], ['Calatrava', /\bcalatrava\b/],
+      ['Santos', /\bsantos\b/], ['Tank', /\btank\b/], ['Ballon Bleu', /\bballon bleu\b/], ['Panthère', /\bpanthere\b/], ['Pasha', /\bpasha\b/],
+      ['Speedmaster', /\bspeedmaster\b|\bmoonwatch\b/], ['Seamaster', /\bseamaster\b/], ['Big Bang', /\bbig bang\b/], ['Classic Fusion', /\bclassic fusion\b/],
+      ['Overseas', /\boverseas\b/], ['Luminor', /\bluminor\b/], ['Black Bay', /\bblack bay\b/], ['Pelagos', /\bpelagos\b/], ['Navitimer', /\bnavitimer\b/],
+      ['Portugieser', /\bportugieser\b/], ['Reverso', /\breverso\b/], ['Lange 1', /\blange 1\b/], ['Alpine Eagle', /\balpine eagle\b/]
+    ];
+    function modelFromRef(ref) {
+      const r = refBase(ref);
+      const six = r.match(/^(\d{6})/);
+      if (six) {
+        const d = six[1];
+        if (/^(1266(1|1)|1166(1)|12406|11406)\d$/.test(d) || /^(126610|126613|126618|126619|116610|116613|116618|116619|124060|114060)$/.test(d)) return 'Submariner';
+        if (/^(1165|1265)\d\d$/.test(d)) return 'Daytona';
+        if (/^(1267|1167)\d\d$/.test(d)) return 'GMT-Master II';
+        if (/^(12662|12665|22662|22665|1686\d)\d$/.test(d)) return 'Yacht-Master';
+        if (/^(12660|13666|11666)\d$/.test(d)) return 'Sea-Dweller';
+        if (/^(3269|3369)\d\d$/.test(d)) return 'Sky-Dweller';
+        if (/^(1282|2282|1182|2182)\d\d$/.test(d)) return 'Day-Date';
+        if (/^(1262|1263|1162|1233|2782|2783|2793|1264)\d\d$/.test(d)) return 'Datejust';
+        if (/^(1242|2265|2142|2165)\d\d$/.test(d)) return 'Explorer';
+        if (/^(1243|1260|2770|2762|1340)\d\d$/.test(d)) return 'Oyster Perpetual';
+        if (/^1269\d\d$/.test(d)) return 'Air-King';
+      }
+      const ap = r.match(/^(\d{5})[A-Z]{2}$/);
+      if (ap) {
+        const d = ap[1];
+        if (/^(157|264)\d\d$/.test(d) || d === '26238') return 'Royal Oak Offshore';
+        if (/^(15|16|26|77|67)\d{3}$/.test(d)) return 'Royal Oak';
+      }
+      const pp = r.match(/^(\d{4})/);
+      if (pp && brandFromRef(r) === 'Patek Philippe') {
+        if (/^(5711|5712|5811|5726|5980|5990|7118|5740)$/.test(pp[1])) return 'Nautilus';
+        if (/^(5167|5168|5164|5968|5066|5065|5267|5261|5269)$/.test(pp[1])) return 'Aquanaut';
+        if (/^(6007|5227|5196|6119|5226)$/.test(pp[1])) return 'Calatrava';
+      }
+      if (/^\d{4}V\//.test(r) || /^(4500|4520|4600|5500|5520|2000|7900|6000|4605)[VE]/.test(r)) return 'Overseas';
+      if (/^4200H/.test(r)) return 'Historiques 222';
+      if (/^RM/.test(r)) return 'RM ' + r.slice(2).replace(/^-/, '');
+      return null;
+    }
+    function findModel(text, ref) {
+      const f = fold(text);
+      for (const [name, re] of MODEL_WORDS) if (re.test(f)) return name;
+      return ref ? modelFromRef(ref) : null;
+    }
+    function findWatchYear(text, seenYear) {
+      const f = fold(text);
+      let m = f.match(/(?:^|[^0-9])(19[5-9]\d|20[0-3]\d)\s?(?:y|yr|year)?(?![0-9])/);
+      if (m) return m[1];
+      m = f.match(/(?:^|[^0-9])(\d{2})\s?(?:y|yr)(?![a-z0-9])/);
+      if (m && +m[1] <= 40) return '20' + m[1];
+      m = f.match(/(?:^|[^0-9a-z])(?:n\s?)?(\d{1,2})\/(\d{2})(?![0-9\/])/);
+      if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 10 && +m[2] <= 40) return '20' + m[2];
+      m = f.match(/(?:^|[^0-9])(\d{2})\s?new\b/);
+      if (m && +m[1] >= 10 && +m[1] <= 40) return '20' + m[1];
+      if (/(?:^|[^a-z0-9])n\d{1,2}(?![0-9])/.test(f) && seenYear) return seenYear;
+      return null;
+    }
+    function findWatchSet(text) {
+      const f = fold(text);
+      if (/full ?set|fullset|complete set|full kit|\bfs\b/.test(f)) return 'full_set';
+      if (/box (and|&|\+|\/) ?papers?|\bb ?& ?p\b|\bb\+p\b|with papers|box,? papers|papers? (and|&) box|\bcard\b/.test(f)) return 'box_papers';
+      if (/\bnaked\b|watch only|only watch|head only|no box|no papers|watch alone/.test(f)) return 'watch_only';
+      return null;
+    }
+
+    // ---------- what kind of post ----------
+    const WTS_RE = /(^|[^a-z])(wts|wtt|for sale|selling|available now|in hand|in stock|instock|my price|our price|special price|price drop)([^a-z]|$)/i;
+    const WTB_RE = /(^|[^a-z])(wtb|pwtb|ntq|iso|looking for|anyone (got|have|has|selling|sell|know|able|got any)|any ?1 (got|have)|who (has|got|can|sells?|is selling|sorts?)|can (any ?one|someone|anybody) (sort|get|source|find)|does anyone|in search of|taking cheapest|pay(ment)? ready|send (me )?(your |any |all )?(options|pics|stock|offers)|send [^\n]{1,40} options|pm (me )?(with|w\/|your) (price|prices|pics|stock)|who can sort|wanted)([^a-z]|$)|^need\b/i;
+    const LINK_RE = /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{10,40})/g;
+    // Not things for sale in a designer group: TV boxes, card fraud, money schemes. They go with
+    // the chat (behind "Show requests / chat"), never the listings.
+    const SPAM_RE = /\b(iptv|firestick|fire stick|smart tv|live tv|tv channels?|clone[ds]? cards?|cloned|low balance cards?|bank logs?|fullz|cash ?app flip|money flip|flip your money|forex|crypto signals?|trading signals?|investment (plan|opportunity)|double your|loan offer|onlyfans)\b/i;
+    function postKind(text, hasPhoto, hasPrice) {
+      const f = fold(text);
+      if (SPAM_RE.test(f)) return 'chat';
+      const w = f.match(WTB_RE), s = f.match(WTS_RE);
+      const wAt = w ? w.index : Infinity, sAt = s ? s.index : Infinity;
+      if (w && wAt <= sAt) return 'request';
+      LINK_RE.lastIndex = 0;
+      if (LINK_RE.test(text) && !hasPrice) return 'link';
+      if (hasPhoto || hasPrice) return 'listing';
+      return 'chat';
+    }
+
+    // ---------- turning a post into one or more items ----------
+    function analyseText(text, opts) {
+      const o = opts || {};
+      const brands = findBrands(text);
+      const watchBrand = brands.find(b => b.watch && !(NOT_WATCH_FOR[b.name] && NOT_WATCH_FOR[b.name].test(text) && !/watch/i.test(text)));
+      const refs = findRefs(text);
+      const refBrands = refs.map(brandFromRef).filter(Boolean);
+      const f = fold(text);
+      let isWatch = o.section === 'watch';
+      if (!isWatch && !NOT_WATCH_RE.test(f)) {
+        if (watchBrand) isWatch = true;
+        else if (/(^|[^a-z])watch(es)?([^a-z]|$)/.test(f)) isWatch = true;
+        else if (refBrands.length && (refBrands.length >= 2 || WATCH_WORDS_RE.test(f) || /hkd|usdt|\bn\d{1,2}\b|\d{2}y\b/i.test(f))) isWatch = true;
+        else if (/(^|[^a-z])(hkd|usdt)([^a-z]|$)|hk\$/i.test(f)) isWatch = true;   // UK fashion resellers don't price in HK dollars
+        else if (refs.some(strongRef)) isWatch = true;   // "wtb 15510st blue", "126610LN 2022"
+      }
+      const brand = (isWatch ? (watchBrand && watchBrand.name) || refBrands[0] || o.brand : null) || (brands[0] && brands[0].name) || refBrands[0] || o.brand || null;
+      // A bare "1.4k" is pounds in a fashion post; in a watch list it takes the list's currency.
+      const ask = askingPrice(text, o.currency || (isWatch ? null : 'GBP'));
+      const out = {
+        brand, section: isWatch ? 'watch' : 'fashion',
+        price: ask ? ask.amount : null, currency: ask ? ask.currency : null, priceAssumed: ask ? ask.assumed : false,
+        dmForPrice: !ask && DM_PRICE_RE.test(f),
+        size: isWatch ? null : findSize(text),
+        condition: findCondition(text, isWatch) || o.condition || null,
+        item: null, watch_ref: null, watch_model: null, watch_year: null, watch_set: null
+      };
+      if (isWatch) {
+        out.watch_ref = refs[0] || null;
+        out.watch_model = findModel(text, refs[0]);
+        out.watch_year = findWatchYear(text, o.year);
+        out.watch_set = findWatchSet(text) || o.set || null;
+      }
+      const refShown = out.watch_ref && !(out.watch_model && fold(out.watch_model).replace(/[^a-z0-9]/g, '') === fold(out.watch_ref).replace(/[^a-z0-9]/g, ''));
+      out.item = isWatch ? ([out.watch_model, refShown ? out.watch_ref : null].filter(Boolean).join(' ') || itemName(text, brand)) : itemName(text, brand);
+      return out;
+    }
+    // A watch dealer's list ("15400st blue 2013 hkd329k" a line, under "AP Used fullset") and a
+    // reseller's list ("- Goyard Jouvence MM £850" a line) are one item per line, so each
+    // reference or item can be compared and de-duplicated on its own.
+    function splitItems(text) {
+      const lines = cleanText(text).split('\n');
+      const refLines = lines.filter(l => findRefs(l).length && (findRefs(l).some(brandFromRef) || findBrands(l).some(b => b.watch)));
+      const allText = fold(text);
+      const watchy = refLines.length >= 2 && !NOT_WATCH_RE.test(allText);
+      if (watchy) {
+        const items = [];
+        let ctx = { brand: null, condition: null, set: null }, cur = null;
+        for (const line of lines) {
+          const refs = findRefs(line);
+          if (refs.length) {
+            if (cur) items.push(cur);
+            cur = { lines: [line], ctx: Object.assign({}, ctx) };
+            continue;
+          }
+          const b = findBrands(line).find(x => x.watch);
+          const c = findCondition(line, true), s = findWatchSet(line);
+          const isHeader = (b || c || s) && !findPrices(line).length;
+          if (isHeader) {
+            if (cur) { items.push(cur); cur = null; }
+            if (b) ctx.brand = b.name;
+            if (c) ctx.condition = c;
+            if (s) ctx.set = s;
+          } else if (cur && line.trim()) cur.lines.push(line);
+        }
+        if (cur) items.push(cur);
+        const currency = mainCurrency(text);
+        return items.map(it => ({ text: it.lines.join('\n'), ctx: Object.assign(it.ctx, { section: 'watch', currency }) }));
+      }
+      const itemLines = lines.filter(l => findBrands(l).length && findPrices(l).length);
+      if (itemLines.length >= 2) return itemLines.map(l => ({ text: l, ctx: { currency: mainCurrency(text) } }));
+      return null;
+    }
+    function analysePost(post) {
+      const photos = post.media.filter(x => x.kind === 'image' || x.kind === 'unknown');
+      const hasPhoto = photos.length > 0 || post.media.some(x => x.kind === 'video');
+      const prices = findPrices(post.text);
+      const kind = postKind(post.text, hasPhoto, prices.some(p => !p.rrp));
+      const links = [];
+      LINK_RE.lastIndex = 0;
+      for (const m of post.text.matchAll(LINK_RE)) links.push(m[1]);
+      const year = post.ts.slice(0, 4);
+      const parts = kind === 'listing' ? splitItems(post.text) : null;
+      const base = { kind, chat: post.chat, skey: post.skey, name: post.name, phone: post.phone, ts: post.ts, hashes: post.hashes, links, rawPost: post.text };
+      if (parts && parts.length >= 2) {
+        return parts.map((p, i) => Object.assign({}, base, analyseText(p.text, Object.assign({ year }, p.ctx)), {
+          key: post.key + '#' + i, raw_text: p.text, photos: [], textKey: textKey(withoutPrices(p.text)), split: true
+        }));
+      }
+      return [Object.assign({}, base, analyseText(post.text, { year }), {
+        key: post.key, raw_text: post.text, photos: kind === 'listing' || kind === 'request' ? photos.filter(x => x.file) : [], textKey: textKey(withoutPrices(post.text)), split: false
+      })];
+    }
+
+    // ---------- group links ----------
+    // Every chat.whatsapp.com invite in every message, with the group's name when the message
+    // gives one (the first line that isn't the link or "join my group").
+    function linksFromMessages(chat) {
+      const out = [];
+      for (const m of chat.messages) {
+        if (m.system || !m.text) continue;
+        LINK_RE.lastIndex = 0;
+        const codes = [...m.text.matchAll(LINK_RE)].map(x => x[1]);
+        if (!codes.length) continue;
+        const lines = m.text.split('\n').map(l => cleanNameLine(l.replace(/https?:\/\/chat\.whatsapp\.com\/\S*/g, ' ')))
+          .filter(l => l && /[A-Za-z]{3}/.test(l) && !/^(join|click|tap|open|use) (this|the|my|our|link|here)|^(join|link|group|whatsapp group|community)$|join my whatsapp (group|community)|link to join/i.test(l));
+        const label = lines[0] ? titleCaseIfShouting(lines[0]).slice(0, 70) : null;
+        [...new Set(codes)].forEach(code => out.push({ code, url: 'https://chat.whatsapp.com/' + code, name: label, occ: { k: m.hash + ':' + code, s: m.skey, n: m.name, ph: m.phone, g: chat.name, t: m.ts } }));
+      }
+      return out;
+    }
+
+    // ---------- merging into listings ----------
+    function isoOf(ts) { return ts.length === 16 ? ts + ':00Z' : ts; }
+    function occOf(item) {
+      return { k: item.key, s: item.skey, n: item.name || null, ph: item.phone || null, g: item.chat, t: isoOf(item.ts), p: item.price, c: item.currency };
+    }
+    const CUR_ORDER = { GBP: 0, EUR: 1, USD: 2, USDT: 2, HKD: 3, AED: 4, CHF: 5 };
+    function refreshDerived(row) {
+      const occ = row.occurrences.slice().sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+      row.occurrences = occ;
+      const sellers = new Map(), groups = new Map();
+      occ.forEach(o => {
+        let s = sellers.get(o.s);
+        if (!s) { s = { key: o.s, name: o.n, phone: o.ph, price: null, currency: null, count: 0, groups: [], first: o.t, last: o.t }; sellers.set(o.s, s); }
+        s.count++; s.last = o.t;
+        if (o.n) s.name = o.n;
+        if (o.ph) s.phone = o.ph;
+        if (o.p != null) { s.price = o.p; s.currency = o.c; }
+        if (!s.groups.includes(o.g)) s.groups.push(o.g);
+        let g = groups.get(o.g);
+        if (!g) { g = { name: o.g, count: 0, first: o.t, last: o.t }; groups.set(o.g, g); }
+        g.count++; g.last = o.t;
+      });
+      const sl = [...sellers.values()].sort((a, b) => {
+        if (a.price == null) return b.price == null ? 0 : 1;
+        if (b.price == null) return -1;
+        if (a.currency !== b.currency) return (CUR_ORDER[a.currency] ?? 9) - (CUR_ORDER[b.currency] ?? 9);
+        return a.price - b.price;
+      });
+      row.sellers = sl;
+      row.groups = [...groups.values()].sort((a, b) => b.count - a.count);
+      row.repost_count = occ.length;
+      row.first_seen = occ.length ? occ[0].t : null;
+      row.last_seen = occ.length ? occ[occ.length - 1].t : null;
+      const best = sl.find(s => s.price != null);
+      row.price = best ? best.price : null;
+      row.currency = best ? best.currency : null;
+      return row;
+    }
+    function newRow(item) {
+      const row = {
+        id: uuidFrom(item.key), kind: item.kind, is_listing: item.kind === 'listing', section: item.section,
+        section_set_by_user: false, brand: item.brand, item: item.item, price: item.price, currency: item.currency,
+        size: item.size, condition: item.condition, raw_text: item.raw_text, photos: [],
+        photo_hashes: (item.photoHashes || []).filter(Boolean).slice(0, 16), text_key: item.textKey,
+        sellers: [], groups: [], occurrences: [occOf(item)], repost_count: 1, first_seen: null, last_seen: null,
+        watch_ref: item.watch_ref, watch_model: item.watch_model, watch_year: item.watch_year, watch_set: item.watch_set
+      };
+      return refreshDerived(row);
+    }
+    function createStore(rows) {
+      const st = { rows: new Map(), occ: new Map(), bySeller: new Map(), bands: Array.from({ length: 8 }, () => new Map()), byText: new Map() };
+      (rows || []).forEach(r => {
+        r.occurrences = Array.isArray(r.occurrences) ? r.occurrences : [];
+        r.photo_hashes = Array.isArray(r.photo_hashes) ? r.photo_hashes : [];
+        r.photos = Array.isArray(r.photos) ? r.photos : [];
+        indexRow(st, r);
+      });
+      return st;
+    }
+    function indexRow(st, r) {
+      st.rows.set(r.id, r);
+      r.occurrences.forEach(o => {
+        st.occ.set(o.k, r.id);
+        if (!st.bySeller.has(o.s)) st.bySeller.set(o.s, new Set());
+        st.bySeller.get(o.s).add(r.id);
+      });
+      r.photo_hashes.forEach(h => { if (h) for (let b = 0; b < 8; b++) { const k = h.slice(b * 2, b * 2 + 2); const m = st.bands[b]; if (!m.has(k)) m.set(k, new Set()); m.get(k).add(r.id); } });
+      if (r.text_key && tokens(r.text_key).length >= 8) { if (!st.byText.has(r.text_key)) st.byText.set(r.text_key, new Set()); st.byText.get(r.text_key).add(r.id); }
+    }
+    function photoCandidates(st, hashes) {
+      const ids = new Set();
+      hashes.forEach(h => { if (h) for (let b = 0; b < 8; b++) { const s = st.bands[b].get(h.slice(b * 2, b * 2 + 2)); if (s) s.forEach(id => ids.add(id)); } });
+      return ids;
+    }
+    function minPhotoDistance(a, b) {
+      let best = 64;
+      a.forEach(x => b.forEach(y => { if (x && y) best = Math.min(best, hamming(x, y)); }));
+      return best;
+    }
+    const sameClass = (a, b) => (a === 'listing') === (b === 'listing');
+    function priceConflict(row, item) {
+      if (row.price == null || item.price == null || row.currency !== item.currency) return false;
+      const lo = Math.min(row.price, item.price), hi = Math.max(row.price, item.price);
+      return hi > lo * 1.3;
+    }
+    // Same listing = the same seller with near-identical text or a near-identical photo, or
+    // another seller with the same photo (resellers repost a supplier's photos) or the same long
+    // copy-pasted text. Returns { row, action: 'new' | 'merged' | 'already' }.
+    function addItem(st, item) {
+      const known = st.occ.get(item.key);
+      if (known) return { row: st.rows.get(known), action: 'already' };
+      const hashes = (item.photoHashes || []).filter(Boolean);
+      const toks = tokens(item.textKey || '');
+      let match = null;
+      const mine = st.bySeller.get(item.skey);
+      if (mine) {
+        for (const id of mine) {
+          const r = st.rows.get(id);
+          if (!sameClass(r.kind, item.kind)) continue;
+          if (item.textKey && r.text_key === item.textKey) { match = r; break; }
+          if (toks.length >= 4 && jaccard(toks, tokens(r.text_key || '')) >= 0.85) { match = r; break; }
+          if (hashes.length && r.photo_hashes.length && minPhotoDistance(hashes, r.photo_hashes) <= SAME_SELLER_PHOTO && !priceConflict(r, item)) { match = r; break; }
+        }
+      }
+      if (!match && item.kind === 'listing' && hashes.length) {
+        for (const id of photoCandidates(st, hashes)) {
+          const r = st.rows.get(id);
+          if (r.kind !== 'listing') continue;
+          if (minPhotoDistance(hashes, r.photo_hashes) <= CROSS_SELLER_PHOTO) { match = r; break; }
+        }
+      }
+      if (!match && item.kind === 'listing' && toks.length >= 8 && st.byText.has(item.textKey)) {
+        for (const id of st.byText.get(item.textKey)) { const r = st.rows.get(id); if (r.kind === 'listing') { match = r; break; } }
+      }
+      if (!match) {
+        const row = newRow(item);
+        indexRow(st, row);
+        return { row, action: 'new' };
+      }
+      match.occurrences.push(occOf(item));
+      ['brand', 'item', 'size', 'condition', 'watch_ref', 'watch_model', 'watch_year', 'watch_set'].forEach(k => { if (match[k] == null && item[k] != null) match[k] = item[k]; });
+      hashes.forEach(h => { if (match.photo_hashes.length < 16 && !match.photo_hashes.some(x => hamming(x, h) <= 2)) match.photo_hashes.push(h); });
+      refreshDerived(match);
+      indexRow(st, match);
+      return { row: match, action: 'merged' };
+    }
+    function createLinkStore(rows) {
+      const st = new Map();
+      (rows || []).forEach(r => { r.occurrences = Array.isArray(r.occurrences) ? r.occurrences : []; st.set(r.code, r); });
+      return st;
+    }
+    function addLink(st, l) {
+      let r = st.get(l.code);
+      if (!r) { r = { code: l.code, url: l.url, group_name: l.name, occurrences: [] }; st.set(l.code, r); }
+      if (r.occurrences.some(o => o.k === l.occ.k)) return { row: r, action: 'already' };
+      r.occurrences.push(Object.assign({}, l.occ, { t: isoOf(l.occ.t) }));
+      if (!r.group_name && l.name) r.group_name = l.name;
+      r.occurrences.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+      r.post_count = r.occurrences.length;
+      r.chat_count = new Set(r.occurrences.map(o => o.g)).size;
+      r.first_seen = r.occurrences[0].t;
+      r.last_seen = r.occurrences[r.occurrences.length - 1].t;
+      return { row: r, action: r.occurrences.length === 1 ? 'new' : 'merged' };
+    }
+
+    // Whole chat → posts → items, with message hashes; photoHash(file) fills item.photoHashes.
+    function prepareChat(chat, opts) {
+      const o = opts || {};
+      assignHashes(chat);   // under the chat's own name, before any "(2)" added for the screen
+      if (o.display) chat.name = o.display;
+      if (o.since) chat.messages = chat.messages.filter(m => m.ts >= o.since);
+      const posts = buildPosts(chat);
+      const items = [];
+      posts.forEach(p => analysePost(p).forEach(it => items.push(it)));
+      return { posts, items, links: linksFromMessages(chat) };
+    }
+
+    // The columns a listing is saved with. `hidden` is never sent, so a listing hidden in the app
+    // stays hidden; a listing moved to Watches/Fashion by hand keeps its section
+    // (section_set_by_user), because rows are always merged from what's already stored.
+    function dbRow(r) {
+      return {
+        id: r.id, kind: r.kind, is_listing: r.is_listing, section: r.section, section_set_by_user: !!r.section_set_by_user,
+        brand: r.brand, item: r.item, price: r.price, currency: r.currency, size: r.size, condition: r.condition,
+        raw_text: r.raw_text, photos: r.photos || [], photo_hashes: r.photo_hashes || [], text_key: r.text_key,
+        sellers: r.sellers, groups: r.groups, occurrences: r.occurrences, repost_count: r.repost_count,
+        first_seen: r.first_seen, last_seen: r.last_seen, watch_ref: r.watch_ref, watch_model: r.watch_model,
+        watch_year: r.watch_year, watch_set: r.watch_set, updated_at: new Date().toISOString()
+      };
+    }
+    function dbLinkRow(l) {
+      return { code: l.code, url: l.url, group_name: l.group_name, occurrences: l.occurrences, post_count: l.post_count, chat_count: l.chat_count, first_seen: l.first_seen, last_seen: l.last_seen, updated_at: new Date().toISOString() };
+    }
+
+    return {
+      RULES_VERSION, PHOTO_HASH_W, PHOTO_HASH_H, SAME_SELLER_PHOTO, CROSS_SELLER_PHOTO, HASH_SHIFTS,
+      cleanText, decodeEntities, fold, textKey, sha256Hex, hash32, uuidFrom, dhash, hamming,
+      groupFromFileName, groupKey, parseSender, mediaKind, parseHtmlExport, parseTxtExport, parseCsvExport, parseCsvRows, parseExport,
+      assignHashes, hashVariants, buildPosts, findBrands, findPrices, askingPrice, findSize, findCondition, itemName,
+      findRefs, refBase, brandFromRef, mainCurrency, withoutPrices, findModel, findWatchYear, findWatchSet, postKind, analyseText, splitItems, analysePost,
+      linksFromMessages, refreshDerived, createStore, addItem, createLinkStore, addLink, prepareChat, isoOf, dbRow, dbLinkRow
+    };
+  })();
+  // @mp-rules-end
+
+  // ---- Marketplace screen (see "Marketplace" in CLAUDE.md) ----
+  // Listings come from WhatsApp group exports: the laptop script (scripts/import_whatsapp.mjs)
+  // for the first big load, "Import chats" here for top-ups. Both run the MP rules above.
+  // Chat text is other people's: it only ever reaches the page through textContent.
+  const MP_BUCKET = 'marketplace-images';
+  const MP_RENDER_STEP = 48;
+  const MP_SLIM = 'id,kind,is_listing,section,section_set_by_user,hidden,brand,item,price,currency,size,condition,raw_text,photos,sellers,groups,repost_count,first_seen,last_seen,watch_ref,watch_model,watch_year,watch_set';
+  const MP_MAX_PHOTOS = 4, MP_PHOTO_SIDE = 800, MP_THUMB_SIDE = 360;
+  const MP_SET_LABEL = { full_set: 'Full set', box_papers: 'Box & papers', watch_only: 'Watch only' };
+  const JSZIP_JS = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+  const JSZIP_SRI = 'sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==';
+  let mpRows = null;          // listings (is_listing), slim columns, loaded when the screen opens
+  let mpExtra = null;         // requests and chat, loaded only when "Show requests / chat" is on
+  let mpLinks = null;
+  let mpLastImport = null;
+  let mpLoading = null;
+  let mpBusy = false;
+  let mpSection = 'fashion', mpLinkSub = 'links';
+  let mpCards = [], mpShown = 0;
+  let mpRates = null;         // GBP per unit of each currency
+  let mpRatesVersion = 0;
+  const mpBlankFilters = () => ({ brand: '', model: '', group: '', seller: '', size: '', set: '', year: '', min: '', max: '', days: 'all', requests: false, hidden: false });
+  const mpFilters = { fashion: mpBlankFilters(), watch: mpBlankFilters() };
+
+  function mpEl(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function mpPublicUrl(kind, id) {
+    const base = (localStorage.getItem(SUPA_URL_KEY) || '').replace(/\/+$/, '');
+    return base + '/storage/v1/object/public/' + MP_BUCKET + '/' + kind + '/' + id + '.jpg';
+  }
+  function mpMissingTable(err) { return !!err && /PGRST205|42P01|does not exist|Could not find the table/i.test((err.code || '') + ' ' + (err.message || '')); }
+  const MP_SQL_HINT = 'The Marketplace tables aren’t set up in Supabase yet: run the SQL under “Marketplace” in CLAUDE.md once.';
+
+  // ---- money ----
+  function mpFmtPrice(p, c) {
+    if (p == null || isNaN(p)) return '';
+    const n = Math.round(p).toLocaleString('en-GB');
+    switch (c) {
+      case 'GBP': return '£' + n;
+      case 'EUR': return '€' + n;
+      case 'USD': return '$' + n;
+      case 'HKD': return 'HK$' + n;
+      case 'USDT': return n + ' USDT';
+      default: return (c ? c + ' ' : '') + n;
+    }
+  }
+  function mpGbp(p, c) {
+    if (p == null || isNaN(p)) return null;
+    if (!c || c === 'GBP') return p;
+    return mpRates && mpRates[c] ? p * mpRates[c] : null;
+  }
+  async function mpLoadRates() {
+    try {
+      const cached = JSON.parse(localStorage.getItem('kickbros_mp_rates') || 'null');
+      if (cached && Date.now() - cached.at < 12 * 3600000) { mpRates = cached.r; mpRatesVersion++; return; }
+    } catch (e) { /* refetch */ }
+    try {
+      const res = await netFetch('https://api.frankfurter.dev/v1/latest?from=GBP&to=EUR,USD,HKD,CHF', {}, { timeoutMs: 15000, retries: 1 });
+      if (!res.ok) return;
+      const d = await res.json();
+      const r = { GBP: 1 };
+      Object.keys(d.rates || {}).forEach(c => { r[c] = 1 / d.rates[c]; });
+      if (r.USD) { r.USDT = r.USD; r.AED = r.USD / AED_PER_USD; }
+      mpRates = r;
+      mpRatesVersion++;
+      localStorage.setItem('kickbros_mp_rates', JSON.stringify({ at: Date.now(), r }));
+    } catch (e) { /* prices still show in their own currency; only sorting across currencies waits */ }
+  }
+  function mpRowGbp(r) {
+    if (r._gv !== mpRatesVersion) { r._g = mpGbp(r.price, r.currency); r._gv = mpRatesVersion; }
+    return r._g;
+  }
+  function mpPriceLine(p, c) {
+    const s = mpFmtPrice(p, c);
+    if (!s) return '';
+    const g = c && c !== 'GBP' ? mpGbp(p, c) : null;
+    return g != null ? s + ' ≈ £' + Math.round(g).toLocaleString('en-GB') : s;
+  }
+
+  // ---- dates (stored as the export's own clock time) ----
+  // Calendar days, London date against the post's own date (its clock time is the exporter's).
+  function mpAgo(iso) {
+    if (!iso) return '';
+    const days = Math.round((Date.parse(londonToday()) - Date.parse(iso.slice(0, 10))) / 86400000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 14) return days + ' days ago';
+    if (days < 60) return Math.round(days / 7) + ' weeks ago';
+    return mpDay(iso);
+  }
+  function mpDay(iso) {
+    return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+  }
+  // "+447700900222" → "+44 7700 900222"; other countries: country code, then the rest in fours.
+  function mpPhone(p) {
+    const d = String(p || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (/^44\d{10}$/.test(d)) return '+44 ' + d.slice(2, 6) + ' ' + d.slice(6);
+    const cc = /^(1|7|2[07]|3[0-469]|4[0-9]|5[1-8]|6[0-6]|8[1246]|9[0-58])/.exec(d);
+    const head = cc ? cc[1] : d.slice(0, 3), rest = d.slice(head.length);
+    return '+' + head + ' ' + rest.replace(/(\d{4})(?=\d)/g, '$1 ');
+  }
+  function mpSellerLabel(s) { return (s && (s.name || mpPhone(s.phone))) || 'Unknown seller'; }
+  function mpWaLink(phone, item) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length < 8) return null;
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent('Hi, is ' + (item ? 'the ' + item : 'this') + ' still available?');
+  }
+
+  // ---- loading ----
+  async function mpFetchAll(table, select, filter, orderCol) {
+    const f = filter || (q => q);
+    const head = await f(db.from(table).select('*', { count: 'exact', head: true }));
+    if (head.error) throw head.error;
+    const total = head.count || 0, pages = [];
+    for (let from = 0; from < total; from += 1000) pages.push(from);
+    const out = new Array(pages.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < pages.length) {
+        const i = next++;
+        const { data, error } = await f(db.from(table).select(select)).order(orderCol || 'id').range(pages[i], pages[i] + 999);
+        if (error) throw error;
+        out[i] = data || [];
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    return [].concat(...out);
+  }
+  function mpPrepRow(r) {
+    r.sellers = Array.isArray(r.sellers) ? r.sellers : [];
+    r.groups = Array.isArray(r.groups) ? r.groups : [];
+    r.photos = Array.isArray(r.photos) ? r.photos : [];
+    r._s = fold4search([r.brand, r.item, r.raw_text, r.watch_ref, r.watch_model, r.size, r.condition,
+      r.sellers.map(s => (s.name || '') + ' ' + (s.phone || '')).join(' '), r.groups.map(g => g.name).join(' ')].join(' '));
+    r._ref = r.watch_ref ? MP.refBase(r.watch_ref) : null;
+    return r;
+  }
+  function fold4search(s) { return MP.fold(s).replace(/\s+/g, ' '); }
+  function mpSay(text, isErr) {
+    const m = el('mpMsg');
+    m.textContent = text || '';
+    m.classList.toggle('err', !!isErr);
+    m.hidden = !text;
+  }
+  function mpOpen() {
+    if (!db) {
+      el('mpStats').textContent = 'Add your Supabase details in Settings to use the Marketplace.';
+      mpRows = null;
+      mpRenderAll();
+      return;
+    }
+    if (!mpRows) mpLoad();
+    else mpRenderAll();
+  }
+  function mpLoad() {
+    if (!db) return Promise.resolve();
+    if (mpLoading) return mpLoading;
+    el('mpStats').textContent = 'Loading listings…';
+    mpLoading = (async () => {
+      mpLoadRates().then(() => { if (mpRows) mpRenderAll(); });
+      try {
+        const rows = await mpFetchAll('marketplace_posts', MP_SLIM, q => q.eq('is_listing', true), 'id');
+        mpRows = rows.map(mpPrepRow);
+        mpExtra = null;
+        try { mpLinks = await mpFetchAll('marketplace_group_links', '*', null, 'code'); } catch (e) { mpLinks = []; }
+        const last = await db.from('marketplace_messages').select('created_at').order('created_at', { ascending: false }).limit(1);
+        mpLastImport = last.data && last.data[0] ? last.data[0].created_at : null;
+        if (mpFilters.fashion.requests || mpFilters.watch.requests) await mpLoadExtra();
+      } catch (e) {
+        console.error('marketplace load', e);
+        mpRows = [];
+        mpLinks = [];
+        mpSay(mpMissingTable(e) ? MP_SQL_HINT : 'Couldn’t load the Marketplace: ' + (e.message || e), true);
+      }
+      mpRenderAll();
+    })().finally(() => { mpLoading = null; });
+    return mpLoading;
+  }
+  async function mpLoadExtra() {
+    if (mpExtra || !db) return;
+    const rows = await mpFetchAll('marketplace_posts', MP_SLIM, q => q.eq('is_listing', false), 'id');
+    mpExtra = rows.map(mpPrepRow);
+  }
+
+  // ---- stats and filters ----
+  function mpRenderStats() {
+    if (!db) return;
+    if (!mpRows) return;
+    const posts = mpRows.reduce((a, r) => a + (r.repost_count || 1), 0);
+    const groups = new Set();
+    mpRows.forEach(r => r.groups.forEach(g => groups.add(g.name)));
+    const last = mpLastImport ? 'Last import ' + new Date(mpLastImport).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '. ' : 'Nothing imported yet. ';
+    el('mpStats').textContent = last + (mpRows.length
+      ? posts.toLocaleString('en-GB') + (posts === 1 ? ' post' : ' posts') + ' from ' + groups.size + (groups.size === 1 ? ' group, ' : ' groups, ') + mpRows.length.toLocaleString('en-GB') + ' after removing duplicates.'
+      : 'Export a WhatsApp group (Export chat, with media) and tap Import chats.');
+    const vis = sec => mpRows.filter(r => r.section === sec && !r.hidden).length;
+    el('mpNFashion').textContent = vis('fashion').toLocaleString('en-GB');
+    el('mpNWatch').textContent = vis('watch').toLocaleString('en-GB');
+    el('mpNLinks').textContent = mpLinks ? mpLinks.length.toLocaleString('en-GB') : '';
+  }
+  function mpSectionRows(sec) {
+    const f = mpFilters[sec];
+    let rows = (mpRows || []).filter(r => r.section === sec);
+    if (f.requests && mpExtra) rows = rows.concat(mpExtra.filter(r => r.section === sec));
+    return rows;
+  }
+  function mpOptions(values) {
+    const n = {};
+    values.forEach(v => { if (v) n[v] = (n[v] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).map(v => [v, v + ' (' + n[v] + ')']);
+  }
+  function mpBuildFilters() {
+    const box = el('mpFilters');
+    box.innerHTML = '';
+    if (mpSection === 'links') return;
+    const sec = mpSection, f = mpFilters[sec], rows = mpSectionRows(sec).filter(r => !r.hidden);
+    const select = (label, key, opts, wide) => {
+      const l = mpEl('label', wide ? 'mp-wide' : '', label);
+      const s = document.createElement('select');
+      s.appendChild(new Option('Any', ''));
+      opts.forEach(([v, t]) => s.appendChild(new Option(t, v)));
+      s.value = f[key];
+      if (s.value !== f[key]) { s.appendChild(new Option(f[key], f[key])); s.value = f[key]; }
+      s.addEventListener('change', () => { f[key] = s.value; mpApply(); });
+      l.appendChild(s);
+      box.appendChild(l);
+    };
+    select('Brand', 'brand', mpOptions(rows.map(r => r.brand)));
+    if (sec === 'watch') {
+      select('Model', 'model', mpOptions(rows.map(r => r.watch_model)));
+      select('Set', 'set', Object.keys(MP_SET_LABEL).map(k => [k, MP_SET_LABEL[k]]));
+      select('Year', 'year', mpOptions(rows.map(r => r.watch_year)).sort((a, b) => b[0].localeCompare(a[0])));
+    } else {
+      select('Size', 'size', mpOptions(rows.map(r => r.size)));
+    }
+    const sellerOpts = {};
+    rows.forEach(r => r.sellers.forEach(s => { if (!sellerOpts[s.key]) sellerOpts[s.key] = { label: mpSellerLabel(s), n: 0 }; sellerOpts[s.key].n++; }));
+    select('Seller', 'seller', Object.keys(sellerOpts).sort((a, b) => sellerOpts[b].n - sellerOpts[a].n).map(k => [k, sellerOpts[k].label + ' (' + sellerOpts[k].n + ')']));
+    select('Group', 'group', mpOptions([].concat(...rows.map(r => r.groups.map(g => g.name)))), sec !== 'watch');
+    const price = mpEl('label', '', 'Price (£)');
+    const pair = mpEl('div', 'mp-price-pair');
+    ['min', 'max'].forEach(k => {
+      const i = document.createElement('input');
+      i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.placeholder = k === 'min' ? 'Min' : 'Max'; i.value = f[k];
+      i.addEventListener('input', () => { f[k] = i.value; mpApply(); });
+      pair.appendChild(i);
+    });
+    price.appendChild(pair);
+    box.appendChild(price);
+    select('Date', 'days', [['7', 'Last 7 days'], ['30', 'Last 30 days']]);
+    box.lastChild.querySelector('select').options[0].text = 'All';
+    const check = (label, key, onChange) => {
+      const l = mpEl('label', 'mp-check mp-wide');
+      const c = document.createElement('input');
+      c.type = 'checkbox'; c.checked = !!f[key];
+      c.addEventListener('change', async () => { f[key] = c.checked; if (onChange) await onChange(); mpApply(); });
+      l.appendChild(c);
+      l.appendChild(document.createTextNode(label));
+      box.appendChild(l);
+    };
+    check('Show requests / chat', 'requests', async () => {
+      if (f.requests && !mpExtra) {
+        el('mpResultCount').textContent = 'Loading requests…';
+        try { await mpLoadExtra(); } catch (e) { mpSay('Couldn’t load requests: ' + (e.message || e), true); }
+      }
+    });
+    const hiddenN = rows.length ? (mpSectionRows(sec).filter(r => r.hidden).length) : 0;
+    check('Show only hidden listings' + (hiddenN ? ' (' + hiddenN + ')' : ''), 'hidden');
+    const foot = mpEl('div', 'mp-filters-foot');
+    const clear = mpEl('button', '', 'Clear filters');
+    clear.type = 'button';
+    clear.addEventListener('click', () => { mpFilters[sec] = mpBlankFilters(); mpBuildFilters(); mpApply(); });
+    foot.appendChild(mpEl('span', ''));
+    foot.appendChild(clear);
+    box.appendChild(foot);
+  }
+  function mpActiveFilterCount(f) {
+    return ['brand', 'model', 'group', 'seller', 'size', 'set', 'year', 'min', 'max'].filter(k => f[k]).length + (f.days !== 'all' && f.days ? 1 : 0) + (f.requests ? 1 : 0) + (f.hidden ? 1 : 0);
+  }
+  function mpFiltered(sec) {
+    const f = mpFilters[sec];
+    const q = fold4search(el('mpSearch').value.trim());
+    const words = q ? q.split(' ') : [];
+    const min = f.min === '' ? null : +f.min, max = f.max === '' ? null : +f.max;
+    const since = f.days && f.days !== 'all' ? new Date(Date.now() - (+f.days) * 86400000).toISOString() : null;
+    return mpSectionRows(sec).filter(r => {
+      if (f.hidden ? !r.hidden : r.hidden) return false;
+      if (f.brand && r.brand !== f.brand) return false;
+      if (f.model && r.watch_model !== f.model) return false;
+      if (f.set && r.watch_set !== f.set) return false;
+      if (f.year && r.watch_year !== f.year) return false;
+      if (f.size && r.size !== f.size) return false;
+      if (f.seller && !r.sellers.some(s => s.key === f.seller)) return false;
+      if (f.group && !r.groups.some(g => g.name === f.group)) return false;
+      if (since && (r.last_seen || '') < since) return false;
+      if (min != null || max != null) {
+        const g = mpRowGbp(r);
+        if (g == null) return false;
+        if (min != null && g < min) return false;
+        if (max != null && g > max) return false;
+      }
+      return !words.length || words.every(w => r._s.includes(w));
+    });
+  }
+  // Watches: every listing of the same reference is one card, every seller and price inside,
+  // cheapest first (comparing one reference across sellers is what this section is for).
+  function mpWatchGroups(rows) {
+    const m = new Map();
+    rows.forEach(r => {
+      const k = r._ref || 'id:' + r.id;
+      let g = m.get(k);
+      if (!g) { g = { key: k, ref: r._ref, rows: [] }; m.set(k, g); }
+      g.rows.push(r);
+    });
+    const out = [...m.values()];
+    out.forEach(g => {
+      g.rows.sort((a, b) => mpCmpPrice(a, b));
+      g.cheapest = g.rows.find(r => r.price != null) || g.rows[0];
+      g.min = mpRowGbp(g.cheapest);
+      const brands = mpOptions(g.rows.map(r => r.brand));
+      g.brand = brands.length ? brands[0][0] : null;
+      g.model = (g.rows.find(r => r.watch_model) || {}).watch_model || null;
+      g.photoRow = g.rows.find(r => r.photos.length) || null;
+      g.last = g.rows.reduce((a, r) => (r.last_seen > a ? r.last_seen : a), '');
+      g.reposts = g.rows.reduce((a, r) => a + (r.repost_count || 1), 0);
+      g.sellers = new Set([].concat(...g.rows.map(r => r.sellers.map(s => s.key)))).size;
+      const years = g.rows.map(r => r.watch_year).filter(Boolean).sort();
+      g.years = years.length ? (years[0] === years[years.length - 1] ? years[0] : years[0] + '–' + years[years.length - 1]) : '';
+    });
+    return out;
+  }
+  function mpCmpPrice(a, b) {
+    const x = mpRowGbp(a), y = mpRowGbp(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return x - y;
+  }
+  function mpApply() {
+    if (mpSection === 'links') return;
+    const sort = el('mpSort').value;
+    const rows = mpFiltered(mpSection);
+    if (mpSection === 'watch') {
+      const groups = mpWatchGroups(rows);
+      if (sort === 'price') groups.sort((a, b) => (a.min == null) - (b.min == null) || (a.min || 0) - (b.min || 0));
+      else if (sort === 'reposted') groups.sort((a, b) => b.reposts - a.reposts);
+      else groups.sort((a, b) => (b.last > a.last ? 1 : b.last < a.last ? -1 : 0));
+      mpCards = groups.map(g => ({ type: 'ref', g }));
+      el('mpResultCount').textContent = groups.length.toLocaleString('en-GB') + (groups.length === 1 ? ' reference' : ' references') + ' · ' + rows.length.toLocaleString('en-GB') + ' listings';
+    } else {
+      if (sort === 'price') rows.sort(mpCmpPrice);
+      else if (sort === 'reposted') rows.sort((a, b) => (b.repost_count || 1) - (a.repost_count || 1));
+      else rows.sort((a, b) => (b.last_seen > a.last_seen ? 1 : b.last_seen < a.last_seen ? -1 : 0));
+      mpCards = rows.map(r => ({ type: 'row', r }));
+      el('mpResultCount').textContent = rows.length.toLocaleString('en-GB') + (rows.length === 1 ? ' listing' : ' listings');
+    }
+    const n = mpActiveFilterCount(mpFilters[mpSection]);
+    el('mpFiltersBtn').textContent = n ? 'Filters · ' + n : 'Filters';
+    el('mpFiltersBtn').classList.toggle('on', !!n);
+    el('mpGrid').innerHTML = '';
+    mpShown = 0;
+    const empty = el('mpEmpty');
+    empty.hidden = !!mpCards.length;
+    if (!mpCards.length) {
+      empty.textContent = !db ? 'Add your Supabase details in Settings to use the Marketplace.'
+        : (!(mpRows && mpRows.length) ? 'No listings yet. Export a WhatsApp group (with media) and tap Import chats.' : 'Nothing matches. Try clearing a filter.');
+    }
+    mpRenderMore();
+  }
+  function mpRenderMore() {
+    const grid = el('mpGrid');
+    const end = Math.min(mpCards.length, mpShown + MP_RENDER_STEP);
+    const frag = document.createDocumentFragment();
+    for (let i = mpShown; i < end; i++) frag.appendChild(mpCards[i].type === 'ref' ? mpRefCard(mpCards[i].g) : mpCard(mpCards[i].r));
+    grid.appendChild(frag);
+    mpShown = end;
+  }
+  const mpObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting) && mpShown < mpCards.length && el('marketplaceView').classList.contains('active')) mpRenderMore();
+  }, { rootMargin: '800px 0px' }) : null;
+  if (mpObserver) mpObserver.observe(el('mpSentinel'));
+  else window.addEventListener('scroll', () => { if (mpShown < mpCards.length && el('mpSentinel').getBoundingClientRect().top < innerHeight + 800) mpRenderMore(); }, { passive: true });
+
+  function mpImgBox(row, fallbackText, refText) {
+    const box = mpEl('div', 'mp-card-img');
+    if (row && row.photos.length) {
+      const img = document.createElement('img');
+      img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
+      img.src = mpPublicUrl('t', row.photos[0]);
+      img.onerror = () => { if (!img.dataset.big) { img.dataset.big = '1'; img.src = mpPublicUrl('p', row.photos[0]); } else img.remove(); };
+      box.appendChild(img);
+    } else if (refText) box.appendChild(mpEl('div', 'mp-card-ref-ph', refText));
+    else box.appendChild(mpEl('div', 'mp-card-ph', (fallbackText || '').slice(0, 220)));
+    return box;
+  }
+  function mpCard(r) {
+    const b = mpEl('button', 'mp-card');
+    b.type = 'button';
+    const img = mpImgBox(r, r.raw_text, r.section === 'watch' ? r.watch_ref : null);
+    if ((r.repost_count || 1) > 1) img.appendChild(mpEl('span', 'mp-badge', '×' + r.repost_count));
+    if (r.kind !== 'listing') img.appendChild(mpEl('span', 'mp-badge', r.kind === 'request' ? 'WTB' : r.kind === 'link' ? 'Link' : 'Chat'));
+    b.appendChild(img);
+    const body = mpEl('div', 'mp-card-body');
+    body.appendChild(mpEl('div', 'mp-card-brand', r.brand || (r.section === 'watch' ? 'Watch' : '—')));
+    if (r.section === 'watch' && r.watch_ref) body.appendChild(mpEl('div', 'mp-card-ref', r.watch_ref));
+    body.appendChild(mpEl('div', 'mp-card-item', r.item || (r.raw_text || '').split('\n')[0] || 'Photo'));
+    const price = mpEl('div', 'mp-card-price', mpFmtPrice(r.price, r.currency) || (r.kind === 'listing' ? 'No price' : ''));
+    if (r.currency && r.currency !== 'GBP' && mpRowGbp(r) != null) price.appendChild(mpEl('small', '', ' ≈ £' + Math.round(mpRowGbp(r)).toLocaleString('en-GB')));
+    body.appendChild(price);
+    const meta = [r.size, r.condition, r.section === 'watch' && r.watch_year, r.section === 'watch' && MP_SET_LABEL[r.watch_set]].filter(Boolean).join(' · ');
+    if (meta) body.appendChild(mpEl('div', 'mp-card-meta', meta));
+    const s = r.sellers[0];
+    body.appendChild(mpEl('div', 'mp-card-seller', [s ? mpSellerLabel(s) + (r.sellers.length > 1 ? ' +' + (r.sellers.length - 1) : '') : '', r.groups.length + (r.groups.length === 1 ? ' group' : ' groups'), mpAgo(r.last_seen)].filter(Boolean).join(' · ')));
+    b.appendChild(body);
+    b.addEventListener('click', () => mpOpenListing(r));
+    return b;
+  }
+  function mpRefCard(g) {
+    if (!g.ref) return mpCard(g.rows[0]);
+    const b = mpEl('button', 'mp-card');
+    b.type = 'button';
+    const img = mpImgBox(g.photoRow, '', g.ref);
+    if (g.rows.length > 1) img.appendChild(mpEl('span', 'mp-badge', g.sellers + (g.sellers === 1 ? ' seller' : ' sellers') + ' · ' + g.rows.length));
+    b.appendChild(img);
+    const body = mpEl('div', 'mp-card-body');
+    body.appendChild(mpEl('div', 'mp-card-brand', [g.brand, g.model].filter(Boolean).join(' · ') || 'Watch'));
+    body.appendChild(mpEl('div', 'mp-card-ref', g.ref));
+    const c = g.cheapest;
+    const price = mpEl('div', 'mp-card-price', c && c.price != null ? (g.rows.length > 1 ? 'from ' : '') + mpFmtPrice(c.price, c.currency) : 'No price');
+    if (c && c.currency && c.currency !== 'GBP' && g.min != null) price.appendChild(mpEl('small', '', ' ≈ £' + Math.round(g.min).toLocaleString('en-GB')));
+    body.appendChild(price);
+    const sets = [...new Set(g.rows.map(r => MP_SET_LABEL[r.watch_set]).filter(Boolean))];
+    const meta = [g.years, sets.length === 1 ? sets[0] : (sets.length ? 'Mixed sets' : '')].filter(Boolean).join(' · ');
+    if (meta) body.appendChild(mpEl('div', 'mp-card-meta', meta));
+    body.appendChild(mpEl('div', 'mp-card-seller', mpAgo(g.last)));
+    b.appendChild(body);
+    b.addEventListener('click', () => mpOpenRef(g));
+    return b;
+  }
+
+  // ---- detail sheet ----
+  function mpDetailOpen(title) {
+    el('mpDetailTitle').textContent = title;
+    el('mpDetailBody').innerHTML = '';
+    el('mpDetailOverlay').classList.add('open');
+    el('mpDetailModal').scrollTop = 0;
+    return el('mpDetailBody');
+  }
+  function mpCloseDetail() { el('mpDetailOverlay').classList.remove('open'); }
+  el('mpDetailClose').addEventListener('click', mpCloseDetail);
+  el('mpDetailOverlay').addEventListener('click', e => { if (e.target === el('mpDetailOverlay')) mpCloseDetail(); });
+
+  function mpOpenRef(g) {
+    const body = mpDetailOpen([g.brand, g.model].filter(Boolean).join(' · ') || 'Watch');
+    body.appendChild(mpEl('div', 'mp-d-ref', g.ref));
+    const c = g.cheapest;
+    if (c && c.price != null) body.appendChild(mpEl('div', 'mp-d-price', (g.rows.length > 1 ? 'from ' : '') + mpPriceLine(c.price, c.currency)));
+    body.appendChild(mpEl('p', 'mp-d-reposts', g.rows.length + (g.rows.length === 1 ? ' listing' : ' listings') + ' from ' + g.sellers + (g.sellers === 1 ? ' seller' : ' sellers') + ', cheapest first. Tap one for its photos and full post.'));
+    g.rows.forEach(r => {
+      const b = mpEl('button', 'mp-entry');
+      b.type = 'button';
+      const main = mpEl('div', 'mp-seller-main');
+      const s = r.sellers[0];
+      main.appendChild(mpEl('div', 'mp-seller-name', mpSellerLabel(s) + (r.sellers.length > 1 ? ' +' + (r.sellers.length - 1) : '')));
+      main.appendChild(mpEl('div', 'mp-seller-sub', [(r.raw_text || '').split('\n')[0].slice(0, 70), r.watch_year, MP_SET_LABEL[r.watch_set], r.condition].filter(Boolean).join(' · ')));
+      main.appendChild(mpEl('div', 'mp-seller-sub', [r.groups.length + (r.groups.length === 1 ? ' group' : ' groups'), (r.repost_count || 1) > 1 ? 'posted ' + r.repost_count + '×' : '', mpAgo(r.last_seen)].filter(Boolean).join(' · ')));
+      b.appendChild(main);
+      const p = mpEl('div', 'mp-seller-price', mpFmtPrice(r.price, r.currency) || '—');
+      const gb = r.currency && r.currency !== 'GBP' ? mpRowGbp(r) : null;
+      if (gb != null) p.appendChild(mpEl('small', '', '≈ £' + Math.round(gb).toLocaleString('en-GB')));
+      b.appendChild(p);
+      b.addEventListener('click', () => mpOpenListing(r, g));
+      body.appendChild(b);
+    });
+  }
+
+  function mpOpenListing(r, backTo) {
+    const body = mpDetailOpen(r.kind === 'request' ? 'Request (WTB)' : r.kind === 'listing' ? (r.section === 'watch' ? 'Watch' : 'Listing') : 'Chat');
+    if (backTo) {
+      const back = mpEl('button', 'mp-d-back', '‹ All ' + backTo.ref + ' listings');
+      back.type = 'button';
+      back.addEventListener('click', () => mpOpenRef(backTo));
+      body.appendChild(back);
+    }
+    if (r.photos.length) {
+      const strip = mpEl('div', 'mp-photos');
+      r.photos.forEach((id, i) => {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        if (i) img.loading = 'lazy';
+        img.src = mpPublicUrl('p', id);
+        strip.appendChild(img);
+      });
+      body.appendChild(strip);
+      if (r.photos.length > 1) {
+        const dots = mpEl('div', 'mp-photo-dots', '1 / ' + r.photos.length + ' · swipe for more');
+        strip.addEventListener('scroll', () => { dots.textContent = (Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)) + 1) + ' / ' + r.photos.length; }, { passive: true });
+        body.appendChild(dots);
+      }
+    }
+    body.appendChild(mpEl('div', 'mp-d-brand', r.brand || (r.section === 'watch' ? 'Watch' : 'No brand found')));
+    if (r.section === 'watch' && r.watch_ref) body.appendChild(mpEl('div', 'mp-d-ref', r.watch_ref));
+    body.appendChild(mpEl('div', 'mp-d-item', r.item || (r.raw_text || '').split('\n')[0] || 'Photo'));
+    const best = r.sellers.find(s => s.price != null);
+    body.appendChild(mpEl('div', 'mp-d-price', best ? mpPriceLine(best.price, best.currency) : (r.kind === 'listing' ? 'No price in the post' : '')));
+    const chips = [r.size, r.condition, r.watch_model, r.watch_year, MP_SET_LABEL[r.watch_set]].filter(Boolean);
+    if (chips.length) {
+      const c = mpEl('div', 'mp-chips');
+      chips.forEach(t => c.appendChild(mpEl('span', '', t)));
+      body.appendChild(c);
+    }
+    body.appendChild(mpEl('p', 'mp-d-reposts', 'Posted in ' + r.groups.length + (r.groups.length === 1 ? ' group' : ' groups') + ' · ' + (r.repost_count || 1) + ((r.repost_count || 1) === 1 ? ' time' : ' times')
+      + (r.first_seen ? ' · first ' + mpDay(r.first_seen) + (r.last_seen && mpDay(r.last_seen) !== mpDay(r.first_seen) ? ', latest ' + mpDay(r.last_seen) : '') : '')));
+    body.appendChild(mpEl('div', 'mp-d-h', r.kind === 'listing' ? (r.sellers.length > 1 ? 'Sellers, cheapest first' : 'Seller') : 'Posted by'));
+    r.sellers.slice().sort((a, b) => mpCmpPrice({ price: a.price, currency: a.currency }, { price: b.price, currency: b.currency })).forEach(s => {
+      const row = mpEl('div', 'mp-seller');
+      const main = mpEl('div', 'mp-seller-main');
+      main.appendChild(mpEl('div', 'mp-seller-name', mpSellerLabel(s)));
+      main.appendChild(mpEl('div', 'mp-seller-sub', [s.name && s.phone ? mpPhone(s.phone) : '', (s.count || 1) + '× in ' + (s.groups || []).length + ((s.groups || []).length === 1 ? ' group' : ' groups'), mpAgo(s.last)].filter(Boolean).join(' · ')));
+      row.appendChild(main);
+      if (s.price != null) {
+        const p = mpEl('div', 'mp-seller-price', mpFmtPrice(s.price, s.currency));
+        const gb = s.currency && s.currency !== 'GBP' ? mpGbp(s.price, s.currency) : null;
+        if (gb != null) p.appendChild(mpEl('small', '', '≈ £' + Math.round(gb).toLocaleString('en-GB')));
+        row.appendChild(p);
+      }
+      const wa = mpWaLink(s.phone, r.item);
+      if (wa) {
+        const a = mpEl('a', 'mp-wa', 'Message');
+        a.href = wa; a.target = '_blank'; a.rel = 'noopener';
+        row.appendChild(a);
+      }
+      body.appendChild(row);
+    });
+    body.appendChild(mpEl('div', 'mp-d-h', 'Groups'));
+    body.appendChild(mpEl('p', 'mp-d-reposts', r.groups.map(g => g.name + (g.count > 1 ? ' ×' + g.count : '')).join(' · ')));
+    if (r.raw_text) {
+      body.appendChild(mpEl('div', 'mp-d-h', 'Original post'));
+      body.appendChild(mpEl('div', 'mp-raw', r.raw_text));
+    }
+    const actions = mpEl('div', 'mp-detail-actions');
+    const note = mpEl('p', 'mp-d-note');
+    const btn = (text, cls, fn) => { const b = mpEl('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); actions.appendChild(b); return b; };
+    if (r.section === 'fashion' && r.kind === 'listing') {
+      const check = btn('Check price', 'btn-primary mp-wide', () => mpCheckPrice(r, note, check));
+    }
+    const top = r.sellers.find(s => mpWaLink(s.phone, r.item));
+    if (top) {
+      const a = mpEl('a', 'btn-primary mp-wide', 'Message seller' + (r.sellers.length > 1 ? ' (' + mpSellerLabel(top) + ')' : ''));
+      a.href = mpWaLink(top.phone, r.item); a.target = '_blank'; a.rel = 'noopener';
+      actions.appendChild(a);
+    }
+    btn(r.section === 'watch' ? 'Move to Fashion' : 'Move to Watches', 'btn-secondary', () => mpUpdate(r, { section: r.section === 'watch' ? 'fashion' : 'watch', section_set_by_user: true }, note));
+    btn(r.hidden ? 'Unhide' : 'Hide', 'btn-secondary', () => mpUpdate(r, { hidden: !r.hidden }, note));
+    body.appendChild(actions);
+    body.appendChild(note);
+  }
+  async function mpUpdate(r, patch, note) {
+    if (!db) return;
+    note.classList.remove('err');
+    note.textContent = 'Saving…';
+    const { error } = await db.from('marketplace_posts').update(patch).eq('id', r.id);
+    if (error) { note.textContent = 'Couldn’t save: ' + error.message; note.classList.add('err'); return; }
+    Object.assign(r, patch);
+    mpCloseDetail();
+    mpRenderAll();
+  }
+
+  // ---- Check price: the brand's own page for this item, then the normal check ----
+  function mpKnownBrand(name) {
+    if (!name) return null;
+    const n = normalizeBrandName(name);
+    return knownBrandsForRetail().find(b => normalizeBrandName(b.name) === n) || null;
+  }
+  function mpNameForSearch(r, b) {
+    let s = r.item || '';
+    s = s.replace(new RegExp(b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), ' ');
+    if (b.name === 'Louis Vuitton') s = s.replace(/\bLV\b/gi, ' ');
+    if (b.name === 'Saint Laurent') s = s.replace(/\bYSL\b/gi, ' ');
+    s = s.replace(/\((?:[^)]*)\)/g, ' ')
+      .replace(/\b(size|sz)\s*[:\-]?\s*\S+/gi, ' ')
+      .replace(/\b(uk|eu|us|lv|it|fr)\s?\d{1,2}(?:[.,]5)?\b/gi, ' ')
+      .replace(/\b(brand new|bnwt|bnib|deadstock|ds|new|used|like new|worn once|pre-?loved|pre-?owned|immaculate|condition|with box|full set|in hand|fits?\s+\w+)\b/gi, ' ')
+      .replace(/[–—|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return s;
+  }
+  async function mpCheckPrice(r, note, btnEl) {
+    const say = (t, err) => { note.textContent = t; note.classList.toggle('err', !!err); };
+    const b = mpKnownBrand(r.brand);
+    if (!b) { say(r.brand ? 'Check price works for brands the app can look up on their own site, and ' + r.brand + ' isn’t one of them yet.' : 'No brand found in this post, so there’s no brand site to check.', true); return; }
+    const name = mpNameForSearch(r, b);
+    if (!name || !nameHasModelWord(name, b.name)) { say('The post doesn’t name the ' + b.name + ' item clearly enough to find it on ' + b.name + '’s site.', true); return; }
+    const token = serperTokenInput.value.trim();
+    if (!token) { say('Add your Serper key in Settings to check prices.', true); return; }
+    say('Looking for ' + b.name + '’s own page for “' + name + '”…');
+    if (btnEl) btnEl.disabled = true;
+    serperLog.length = 0;
+    serperLog.push({ kind: 'marketplace listing', brand: b.name, name, seller_price: r.price, currency: r.currency });
+    let link = null;
+    try { link = await findBrandPageByName(b, name, token, 'marketplace → brand page'); } catch (e) { link = null; }
+    if (btnEl) btnEl.disabled = false;
+    if (!link) { say('Couldn’t find “' + name + '” on ' + b.name + '’s own site. Paste the brand’s link on Prices to price it.', true); return; }
+    const best = r.sellers.find(s => s.price != null) || r.sellers[0];
+    mpCloseDetail();
+    switchTab('prices');
+    startCheckFromUrl(link, { foundFrom: 'Marketplace', keepLog: true, marketplace: {
+      price: best && best.price != null ? best.price : r.price, currency: best && best.price != null ? best.currency : r.currency,
+      gbp: mpGbp(best && best.price != null ? best.price : r.price, best && best.price != null ? best.currency : r.currency),
+      seller: best ? mpSellerLabel(best) : null
+    } });
+  }
+
+  // ---- group links and top spammers ----
+  function mpRenderLinks() {
+    const list = el('mpLinkList');
+    list.innerHTML = '';
+    const empty = el('mpLinksEmpty');
+    if (mpLinkSub === 'links') {
+      const links = (mpLinks || []).slice().sort((a, b) => (b.last_seen > a.last_seen ? 1 : b.last_seen < a.last_seen ? -1 : 0));
+      empty.hidden = !!links.length;
+      empty.textContent = 'No group invite links found yet.';
+      links.forEach(l => {
+        const row = mpEl('div', 'mp-list-row');
+        const t = mpEl('div', 'mp-list-title');
+        const a = mpEl('a', '', l.group_name || 'Group invite');
+        a.href = l.url; a.target = '_blank'; a.rel = 'noopener';
+        t.appendChild(a);
+        t.appendChild(mpEl('span', 'mp-rank', mpAgo(l.last_seen)));
+        row.appendChild(t);
+        const posters = new Map();
+        (l.occurrences || []).forEach(o => { const k = o.s; if (!posters.has(k)) posters.set(k, { name: o.n, phone: o.ph, n: 0 }); posters.get(k).n++; });
+        const names = [...posters.values()].sort((a, b) => b.n - a.n).map(p => mpSellerLabel(p) + (p.n > 1 ? ' ×' + p.n : ''));
+        row.appendChild(mpEl('div', 'mp-list-sub', 'Posted ' + (l.post_count || 1) + ((l.post_count || 1) === 1 ? ' time' : ' times') + ' across ' + (l.chat_count || 1) + ((l.chat_count || 1) === 1 ? ' chat' : ' chats') + ' · by ' + names.slice(0, 3).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '')));
+        row.appendChild(mpEl('div', 'mp-list-sub', l.url));
+        list.appendChild(row);
+      });
+      return;
+    }
+    const m = new Map();
+    const get = (key, name, phone) => {
+      let x = m.get(key);
+      if (!x) { x = { key, name, phone, posts: 0, listings: 0, links: 0, groups: new Set() }; m.set(key, x); }
+      if (name) x.name = name;
+      if (phone) x.phone = phone;
+      return x;
+    };
+    // A link post is counted through its links, not again as a repost.
+    (mpRows || []).concat(mpExtra || []).filter(r => r.kind !== 'link').forEach(r => r.sellers.forEach(s => {
+      const x = get(s.key, s.name, s.phone);
+      x.posts += s.count || 1;
+      x.listings++;
+      (s.groups || []).forEach(g => x.groups.add(g));
+    }));
+    (mpLinks || []).forEach(l => (l.occurrences || []).forEach(o => { const x = get(o.s, o.n, o.ph); x.links++; x.groups.add(o.g); }));
+    const ranked = [...m.values()].map(x => Object.assign(x, { dup: x.posts - x.listings, score: x.posts - x.listings + x.links })).filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score || b.dup - a.dup).slice(0, 100);
+    empty.hidden = !!ranked.length;
+    empty.textContent = 'No reposts or links yet.';
+    ranked.forEach((x, i) => {
+      const row = mpEl('div', 'mp-list-row');
+      const t = mpEl('div', 'mp-list-title');
+      t.appendChild(mpEl('span', '', (i + 1) + '. ' + mpSellerLabel(x)));
+      const wa = mpWaLink(x.phone);
+      if (wa) { const a = mpEl('a', 'mp-rank', 'WhatsApp'); a.href = 'https://wa.me/' + String(x.phone).replace(/\D/g, ''); a.target = '_blank'; a.rel = 'noopener'; t.appendChild(a); }
+      row.appendChild(t);
+      row.appendChild(mpEl('div', 'mp-list-sub', x.dup.toLocaleString('en-GB') + ' duplicate posts · ' + x.links + (x.links === 1 ? ' link' : ' links') + ' · ' + x.listings.toLocaleString('en-GB') + ' listings · ' + x.groups.size + (x.groups.size === 1 ? ' group' : ' groups') + (x.name && x.phone ? ' · ' + mpPhone(x.phone) : '')));
+      list.appendChild(row);
+    });
+  }
+
+  function mpRenderAll() {
+    mpRenderStats();
+    const links = mpSection === 'links';
+    el('mpListPane').hidden = links;
+    el('mpLinksPane').hidden = !links;
+    el('mpSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sec === mpSection)));
+    el('mpLinkSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sub === mpLinkSub)));
+    if (links) { mpRenderLinks(); return; }
+    el('mpSearch').placeholder = mpSection === 'watch' ? 'Search reference, model, brand, seller…' : 'Search brand, item, seller…';
+    if (!el('mpFilters').hidden) mpBuildFilters();
+    mpApply();
+  }
+  el('mpSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-sec]');
+    if (!b || b.dataset.sec === mpSection) return;
+    mpSection = b.dataset.sec;
+    el('mpSearch').value = '';
+    mpRenderAll();
+  });
+  el('mpLinkSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-sub]');
+    if (!b) return;
+    mpLinkSub = b.dataset.sub;
+    mpRenderAll();
+  });
+  let mpSearchTimer = null;
+  el('mpSearch').addEventListener('input', () => { clearTimeout(mpSearchTimer); mpSearchTimer = setTimeout(mpApply, 150); });
+  el('mpSort').addEventListener('change', mpApply);
+  el('mpFiltersBtn').addEventListener('click', () => {
+    const box = el('mpFilters');
+    box.hidden = !box.hidden;
+    el('mpFiltersBtn').setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) mpBuildFilters();
+  });
+  el('mpBack').addEventListener('click', () => switchTab('home'));
+
+  // ---- Import chats (top-ups; the first big load is the laptop script) ----
+  function mpProgress(text, frac) {
+    el('mpProgress').hidden = text == null;
+    el('mpProgressText').textContent = text || '';
+    el('mpProgressFill').style.width = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100) + '%';
+  }
+  let jszipLoading = null;
+  function mpLoadJsZip() {
+    if (window.JSZip) return Promise.resolve();
+    if (!jszipLoading) {
+      jszipLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = JSZIP_JS; s.integrity = JSZIP_SRI; s.crossOrigin = 'anonymous';
+        s.onload = () => (window.JSZip ? resolve() : reject(new Error('no JSZip')));
+        s.onerror = () => { jszipLoading = null; s.remove(); reject(new Error('the zip reader didn’t load')); };
+        document.head.appendChild(s);
+      });
+    }
+    return jszipLoading;
+  }
+  async function mpDecode(blob) {
+    try { return await createImageBitmap(blob); } catch (e) { /* Safari before 15, some HEIC: try an <img> */ }
+    const url = URL.createObjectURL(blob);
+    try { const img = new Image(); img.src = url; await img.decode(); return img; } finally { URL.revokeObjectURL(url); }
+  }
+  async function mpPhotoHash(blob) {
+    const img = await mpDecode(blob);
+    const c = document.createElement('canvas');
+    c.width = MP.PHOTO_HASH_W; c.height = MP.PHOTO_HASH_H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, c.width, c.height);
+    if (img.close) img.close();
+    return MP.dhash(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height, 4, false);
+  }
+  async function mpShrink(blob, side, quality) {
+    const img = await mpDecode(blob);
+    const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+    const k = Math.min(1, side / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, c.width, c.height);
+    if (img.close) img.close();
+    return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('couldn’t shrink a photo'))), 'image/jpeg', quality));
+  }
+  async function mpSha256(blob) {
+    const buf = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  const mpBase = n => String(n).split('/').pop();
+  // Every chat in the chosen files, each with a way to fetch its photos from the zip.
+  async function mpReadFiles(files) {
+    const chats = [];
+    for (const file of files) {
+      if (/\.zip$/i.test(file.name) || /zip/.test(file.type || '')) {
+        await mpLoadJsZip();
+        const zip = await window.JSZip.loadAsync(file);
+        const entries = Object.values(zip.files).filter(f => !f.dir && !/(^|\/)(__MACOSX|\.)/.test(f.name));
+        const byBase = new Map();
+        entries.forEach(f => { if (!byBase.has(mpBase(f.name))) byBase.set(mpBase(f.name), f); });
+        for (const cf of entries.filter(f => /\.(txt|csv|html?)$/i.test(f.name))) {
+          const text = await cf.async('string');
+          if (/\.html?$/i.test(cf.name) && !/CHAT_MESSAGES_HTML|class="message-row/.test(text)) continue;
+          const generic = /^(_?chat|whatsapp chat)\.txt$/i.test(mpBase(cf.name));
+          const parsed = MP.parseExport(text, generic ? file.name : mpBase(cf.name));
+          const dir = cf.name.includes('/') ? cf.name.slice(0, cf.name.lastIndexOf('/') + 1) : '';
+          const getMedia = name => zip.file(dir + name) || zip.file(name) || byBase.get(mpBase(name)) || null;
+          parsed.filter(c => c.messages.length).forEach(c => chats.push({ chat: c, getMedia }));
+        }
+      } else {
+        const text = await file.text();
+        MP.parseExport(text, file.name).filter(c => c.messages.length).forEach(c => chats.push({ chat: c, getMedia: null }));
+      }
+    }
+    return chats;
+  }
+  async function mpImport(files) {
+    if (mpBusy) return;
+    if (!db) { mpSay('Add your Supabase details in Settings first.', true); return; }
+    mpBusy = true;
+    el('mpImportBtn').disabled = true;
+    mpSay('');
+    const t = { chats: 0, messages: 0, posts: 0, before: 0, items: 0, new: 0, merged: 0, listing: 0, request: 0, chat: 0, link: 0, links: 0, photos: 0, photoFails: 0 };
+    try {
+      mpProgress('Reading ' + files.length + (files.length === 1 ? ' file…' : ' files…'), 0.02);
+      const chats = await mpReadFiles(files);
+      if (!chats.length) { mpSay('No WhatsApp chat found in ' + (files.length === 1 ? 'that file' : 'those files') + '. Export a group chat from WhatsApp (Export chat) and pick the .zip or .txt it makes.', true); return; }
+      t.chats = chats.length;
+      mpProgress('Checking what’s already imported…', 0.08);
+      const existing = await mpFetchAll('marketplace_posts', '*', null, 'id');
+      const knownLinks = await mpFetchAll('marketplace_group_links', '*', null, 'code');
+      const known = new Set((await mpFetchAll('marketplace_messages', 'hash', null, 'hash')).map(r => r.hash));
+      const store = MP.createStore(existing), linkStore = MP.createLinkStore(knownLinks);
+      const dirty = new Set(), dirtyLinks = new Set(), msgRows = [], photoQueue = new Map();
+      const work = [];
+      chats.forEach(c => {
+        const r = MP.prepareChat(c.chat);
+        const fresh = r.posts.filter(p => !MP.hashVariants(p.msgs[0]).some(h => known.has(h)));
+        const freshKeys = new Set(fresh.map(p => p.key));
+        work.push({ c, r, fresh, items: r.items.filter(it => freshKeys.has(it.key.split('#')[0])) });
+        t.messages += c.chat.messages.length;
+        t.posts += r.posts.length;
+        t.before += r.posts.length - fresh.length;
+      });
+      const photoTotal = work.reduce((a, w) => a + (w.c.getMedia ? w.items.reduce((b, it) => b + it.photos.length, 0) : 0), 0);
+      let photoDone = 0;
+      for (const w of work) {
+        const postRow = new Map();
+        for (const it of w.items) {
+          it.photoHashes = [];
+          it.photoEntries = [];
+          if (w.c.getMedia) {
+            for (const ph of it.photos) {
+              const entry = w.c.getMedia(ph.file);
+              photoDone++;
+              if (photoDone % 5 === 0) mpProgress('Reading photos ' + photoDone + ' of ' + photoTotal + '…', 0.1 + 0.45 * photoDone / Math.max(1, photoTotal));
+              if (!entry) continue;
+              try {
+                const blob = await entry.async('blob');
+                const h = await mpPhotoHash(blob);
+                if (h) it.photoHashes.push(h);
+                it.photoEntries.push(entry);
+              } catch (e) { t.photoFails++; }
+            }
+          }
+          const res = MP.addItem(store, it);
+          t.items++;
+          t[it.kind]++;
+          if (res.action === 'new' && res.row.is_listing) t.new++;
+          if (res.action === 'merged') t.merged++;
+          if (res.action !== 'already') dirty.add(res.row.id);
+          const pk = it.key.split('#')[0];
+          if (!postRow.has(pk)) postRow.set(pk, res.row.id);
+          // Photos from the listing's first post that has any, like the laptop script.
+          if (res.row.is_listing && !res.row.photos.length && it.photoEntries.length && !photoQueue.has(res.row.id)) {
+            const q = photoQueue.get(res.row.id) || [];
+            it.photoEntries.forEach(e => { if (q.length < MP_MAX_PHOTOS && !q.includes(e)) q.push(e); });
+            photoQueue.set(res.row.id, q);
+          }
+        }
+        w.r.links.filter(l => !known.has(l.occ.k.split(':')[0])).forEach(l => { const x = MP.addLink(linkStore, l); if (x.action !== 'already') dirtyLinks.add(x.row.code); });
+        w.fresh.forEach(p => p.hashes.forEach(h => { msgRows.push({ hash: h, post_id: postRow.get(p.key) || null, group_name: w.c.chat.name }); known.add(h); }));
+      }
+      // Photos only for listings that have none yet, at most 4 each, shrunk like the laptop script's.
+      const queue = [...photoQueue.entries()].filter(([id]) => { const row = store.rows.get(id); return row && !row.photos.length; });
+      const upTotal = queue.reduce((a, [, q]) => a + q.length, 0);
+      let upDone = 0;
+      const store2 = db.storage.from(MP_BUCKET);
+      for (const [id, q] of queue) {
+        const row = store.rows.get(id);
+        const ids = [];
+        for (const entry of q) {
+          upDone++;
+          mpProgress('Uploading photos ' + upDone + ' of ' + upTotal + '…', 0.55 + 0.35 * upDone / Math.max(1, upTotal));
+          try {
+            const blob = await entry.async('blob');
+            const pid = (await mpSha256(blob)).slice(0, 32);
+            if (ids.includes(pid)) continue;   // a repost's copy: new file name, same photo
+            const big = await mpShrink(blob, MP_PHOTO_SIDE, 0.75);
+            const up = await store2.upload('p/' + pid + '.jpg', big, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+            if (up.error) throw up.error;
+            if (!ids.length) {
+              const thumb = await mpShrink(blob, MP_THUMB_SIDE, 0.7);
+              const up2 = await store2.upload('t/' + pid + '.jpg', thumb, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+              if (up2.error) throw up2.error;
+            }
+            ids.push(pid);
+            t.photos++;
+          } catch (e) {
+            t.photoFails++;
+            console.error('marketplace photo upload', e);
+            if (/bucket not found/i.test(e.message || '')) throw new Error(MP_SQL_HINT);
+          }
+        }
+        if (ids.length) row.photos = ids;
+      }
+      mpProgress('Saving…', 0.92);
+      const rows = [...dirty].map(id => MP.dbRow(store.rows.get(id)));
+      for (let i = 0; i < rows.length; i += 200) {
+        const { error } = await db.from('marketplace_posts').upsert(rows.slice(i, i + 200), { onConflict: 'id' });
+        if (error) throw error;
+      }
+      const linkRows = [...dirtyLinks].map(code => MP.dbLinkRow(linkStore.get(code)));
+      t.links = linkRows.length;
+      if (linkRows.length) { const { error } = await db.from('marketplace_group_links').upsert(linkRows, { onConflict: 'code' }); if (error) throw error; }
+      // Last, so an import that fails part-way is simply redone (safely) next time.
+      for (let i = 0; i < msgRows.length; i += 1000) {
+        const { error } = await db.from('marketplace_messages').upsert(msgRows.slice(i, i + 1000), { onConflict: 'hash', ignoreDuplicates: true });
+        if (error) throw error;
+      }
+      mpProgress(null);
+      const n = x => x.toLocaleString('en-GB');
+      mpSay('Imported ' + n(t.chats) + (t.chats === 1 ? ' chat' : ' chats') + ': ' + n(t.posts - t.before) + ' new posts'
+        + (t.before ? ' (' + n(t.before) + ' were imported before)' : '') + '. ' + n(t.new) + ' new listings, ' + n(t.merged) + ' duplicates merged, '
+        + n(t.request) + (t.request === 1 ? ' request, ' : ' requests, ') + n(t.links) + (t.links === 1 ? ' group link, ' : ' group links, ') + n(t.photos) + (t.photos === 1 ? ' photo.' : ' photos.')
+        + (t.photoFails ? ' ' + n(t.photoFails) + ' photos couldn’t be read or uploaded.' : ''));
+      mpRows = null;
+      await mpLoad();
+    } catch (e) {
+      console.error('marketplace import', e);
+      mpProgress(null);
+      mpSay(mpMissingTable(e) ? MP_SQL_HINT : 'Import stopped: ' + (e.message || e) + '. Importing the same files again carries on safely.', true);
+    } finally {
+      mpBusy = false;
+      el('mpImportBtn').disabled = false;
+      mpProgress(null);
+    }
+  }
+  el('mpImportBtn').addEventListener('click', () => el('mpFile').click());
+  el('mpFile').addEventListener('change', e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length) mpImport(files);
+  });
+
+  // ---- Settings → Delete all marketplace data ----
+  function mpCloseDelete() { el('mpDeleteOverlay').classList.remove('open'); }
+  el('mpDeleteAllBtn').addEventListener('click', () => {
+    if (!db) { el('mpDeleteOut').textContent = 'No Supabase details on this device, so there’s nothing to delete here.'; return; }
+    el('mpDeleteOverlay').classList.add('open');
+  });
+  el('mpDeleteClose').addEventListener('click', mpCloseDelete);
+  el('mpDeleteCancel').addEventListener('click', mpCloseDelete);
+  el('mpDeleteOverlay').addEventListener('click', e => { if (e.target === el('mpDeleteOverlay')) mpCloseDelete(); });
+  el('mpDeleteConfirm').addEventListener('click', async () => {
+    mpCloseDelete();
+    const out = el('mpDeleteOut');
+    out.style.color = '';
+    out.textContent = 'Deleting…';
+    try {
+      let photos = 0;
+      const bucket = db.storage.from(MP_BUCKET);
+      for (const prefix of ['p', 't']) {
+        for (let guard = 0; guard < 1000; guard++) {
+          const { data, error } = await bucket.list(prefix, { limit: 1000 });
+          if (error) { if (/not found/i.test(error.message || '')) break; throw error; }
+          const paths = (data || []).filter(o => o.name && o.id !== null).map(o => prefix + '/' + o.name);
+          if (!paths.length) break;
+          for (let i = 0; i < paths.length; i += 100) {
+            const r = await bucket.remove(paths.slice(i, i + 100));
+            if (r.error) throw r.error;
+            if (!(r.data || []).length) throw new Error('Supabase didn’t delete the photos: the bucket’s delete policy is missing (see the SQL under “Marketplace” in CLAUDE.md)');
+            photos += r.data.length;
+            out.textContent = 'Deleting… ' + photos + ' photos so far';
+          }
+        }
+      }
+      const counts = {};
+      for (const [table, col] of [['marketplace_messages', 'hash'], ['marketplace_group_links', 'code'], ['marketplace_posts', 'id']]) {
+        const c = await db.from(table).select('*', { count: 'exact', head: true });
+        counts[table] = c.count || 0;
+        const { error } = await db.from(table).delete().not(col, 'is', null);
+        if (error && !mpMissingTable(error)) throw error;
+      }
+      mpRows = null; mpExtra = null; mpLinks = null; mpLastImport = null;
+      try { localStorage.removeItem('kickbros_mp_rates'); } catch (e) { /* fine */ }
+      out.style.color = 'var(--profit)';
+      out.textContent = 'Deleted ' + counts.marketplace_posts.toLocaleString('en-GB') + ' listings, ' + counts.marketplace_messages.toLocaleString('en-GB') + ' message records, ' + counts.marketplace_group_links + (counts.marketplace_group_links === 1 ? ' group link and ' : ' group links and ') + photos.toLocaleString('en-GB') + ' photos.';
+    } catch (e) {
+      console.error('marketplace delete', e);
+      out.style.color = 'var(--danger)';
+      out.textContent = 'Stopped: ' + (e.message || e) + '. Tap again to carry on.';
+    }
   });
 
   // A #setup= link was opened: show Settings with what happened.
