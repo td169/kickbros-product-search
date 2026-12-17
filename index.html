@@ -6715,9 +6715,11 @@
       catch (e) { console.error('lookupLinkPrices', e); }
       if (!isCurrent()) return;
       if (!r) continue;
-      const price = side === 'fr' ? r.eurPrice : r.gbpPrice;
+      // serperLookup gives the price as Google wrote it ("£2,050", "1 390,00 €"): a number field
+      // needs the number.
+      const price = parseMoney(side === 'fr' ? r.eurPrice : r.gbpPrice);
       const field = fields[side];
-      if (price && field && !field.value) { field.value = price; found.push(side === 'fr' ? 'FR' : 'UK'); }
+      if (price != null && field && !field.value) { field.value = price; found.push(side === 'fr' ? 'FR' : 'UK'); }
       const title = r.title && cleanTitle(r.title, info.brand);
       if (title && fields.name && !fields.name.value) fields.name.value = title;
     }
