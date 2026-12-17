@@ -6,6 +6,31 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-17 — Trips keep their own copy of each item, and nightly backups
+
+- **Why items vanished from old trips:** the app only ever loaded your newest 300 products, so once
+  the catalog grew past that, the oldest trips' items stopped showing. They weren't deleted. It now
+  loads everything.
+- **Why trip prices changed:** a product and "the one trip it's on" were the same record. Checking
+  the same bag again for a new trip moved it to the new trip and wrote the new prices (and a fresh
+  suggested sale price) over the old trip's. Just opening a product also re-saved its profit at
+  today's exchange rate.
+- **Now each trip has its own copy of each item** (prices, sale price, quantity, status, client,
+  notes). Edit an item on one trip and nothing else changes: not the catalog, not other trips. The
+  same product can be on several trips. A re-check only updates the catalog. Opening a product
+  changes nothing until you edit it.
+- **Remove from trip** now asks first, and only takes it off that trip.
+- **One-time setup:** run `migration/trip_items.sql` in Supabase, step by step (step 2 is a dry run
+  that shows every trip's totals before and after). Until then trips show the old way and can't be
+  added to; the trip page has a Copy button for the SQL.
+- **Checking old trips against the Excel file:** `migration/compare_trips.py` lists what's missing
+  or different, per trip, and restores only the numbers you pick.
+- **Backups:** every night all tables go to a private "backups" folder in your Supabase (last 30
+  days kept), and Settings → Backups downloads everything now, as JSON or Excel. Your Supabase plan
+  (Free) has no backups of its own, so these are the only ones.
+
+---
+
 ## 2026-12-12 — Marketplace: Google photos saved to your own storage
 
 - **Each photo found on Google is now copied into your Supabase storage** as soon as it's found,

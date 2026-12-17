@@ -1408,6 +1408,16 @@
     background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
   }
   .pm-trip-row{display:none;font-size:12px;color:var(--muted);padding:6px 0 0;}
+  .pm-notes{padding:10px 0 0;}
+  .pm-notes label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;}
+  .pm-notes textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field-bg);color:var(--ink);resize:vertical;}
+  .sql-setup-wrap{margin:0 0 12px;}
+  .sql-setup{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);}
+  .sql-setup p{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--ink);}
+  .sql-setup-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .sql-setup-row .btn-secondary{flex:1 1 140px;text-align:center;text-decoration:none;font-size:13px;}
+  .sql-setup-err{margin:0;font-size:13px;color:var(--danger);}
+  .td-add-btn:disabled{opacity:.45;}
 
   /* plan next trip */
   .plan-trip-btn{width:100%;margin-bottom:14px;}
@@ -2254,7 +2264,11 @@
         <span class="status-row-label">Status</span>
         <button type="button" class="status-pill" id="pmStatusBtn" data-status="stock">Stock</button>
       </div>
-      <div class="pm-trip-row" id="pmTripRow">Part of trip: <b id="pmTripLabel"></b></div>
+      <div class="pm-trip-row" id="pmTripRow"><span id="pmTripPrefix">Part of trip:</span> <b id="pmTripLabel"></b></div>
+      <div class="pm-notes" id="pmNotesRow" hidden>
+        <label for="pmNotes">Notes for this trip</label>
+        <textarea id="pmNotes" rows="2" placeholder="e.g. paid deposit, collect Friday"></textarea>
+      </div>
 
       <div class="pm-client-row" id="pmClientRow"></div>
 
@@ -2357,6 +2371,7 @@
       <button type="button" id="tripLinkGoBtn" aria-label="Check this link">→</button>
     </div>
 
+    <div class="sql-setup-wrap" id="tripItemsSetup" hidden></div>
     <div class="catalog-list td-list" id="tripDetailList"></div>
     <div class="td-empty" id="tripDetailEmpty">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
@@ -2476,10 +2491,10 @@
   <div class="modal-overlay" id="deleteConfirmOverlay">
     <div class="modal">
       <div class="modal-header">
-        <h3>Delete this product?</h3>
+        <h3 id="deleteConfirmTitle">Delete this product?</h3>
         <button type="button" class="modal-close" id="deleteConfirmClose" aria-label="Close">×</button>
       </div>
-      <p class="modal-text">This removes it from the catalog for good — it can't be undone.</p>
+      <p class="modal-text" id="deleteConfirmText">This removes it from the catalog for good — it can't be undone.</p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="deleteConfirmCancel">Cancel</button>
         <button type="button" class="btn-danger" id="deleteConfirmBtn">Confirm</button>
@@ -2758,6 +2773,13 @@
       <div class="field">
         <label>Reseller discount <span class="hint">off sale price</span></label>
         <input type="number" id="setReseller" step="0.01" value="3.04">
+      </div>
+
+      <h3>Backups</h3>
+      <div class="field">
+        <button type="button" class="btn-secondary setup-btn" id="backupNowBtn">Download backup now</button>
+        <button type="button" class="btn-secondary setup-btn" id="backupXlsxBtn" style="margin-top:8px">Download as Excel (.xlsx)</button>
+        <div class="settings-note" id="backupOut">Every table (catalog, trips, clients, Marketplace…) as one file: JSON keeps everything exactly, Excel has a sheet per table. A copy is also made every night, into a private “backups” folder in your Supabase.</div>
       </div>
 
       <h3>Marketplace</h3>
@@ -3183,6 +3205,7 @@
     const url = localStorage.getItem(SUPA_URL_KEY) || '';
     const key = localStorage.getItem(SUPA_ANON_KEY) || '';
     db = (url && key && window.supabase) ? window.supabase.createClient(url, key) : null;
+    tripItemsState = null;   // another project may have trip_items set up, or not
   }
   const savedSupaUrl = localStorage.getItem(SUPA_URL_KEY);
   const savedSupaKey = localStorage.getItem(SUPA_ANON_KEY);
@@ -3251,6 +3274,135 @@
       note.textContent = 'Couldn’t copy here (' + ((e && e.message) || 'blocked') + '). The code is supabase/functions/lens-proxy/index.ts in the GitHub repo.';
     }
   });
+  // ---- Settings → Backups ----
+  // Every table, read with this device's Supabase key, as one JSON file, or an .xlsx with a sheet
+  // per table. The nightly backup (.github/workflows/backup.yml, scripts/backup_db.py) does the
+  // same server-side into the private `backups` bucket; keep the two table lists the same.
+  // [table, column to page in order of] (null: no known key column, read in the table's order).
+  const BACKUP_TABLES = [
+    ['products', 'id'], ['trip_items', 'id'], ['trip_missed_orders', 'id'], ['trips', 'trip_label'],
+    ['clients', 'id'], ['client_requests', 'id'], ['brand_profiles', 'domain'], ['tracked_hotels', null],
+    ['flight_prices', 'id'], ['hotel_prices', 'id'], ['scan_progress', 'id'],
+    ['marketplace_posts', 'id'], ['marketplace_messages', 'hash'], ['marketplace_group_links', 'code'],
+    ['marketplace_images', 'key'], ['marketplace_wtb', 'id']
+  ];
+  async function backupReadTable(table, orderCol) {
+    const rows = [];
+    let order = orderCol;
+    for (let from = 0; ; ) {
+      let q = db.from(table).select('*');
+      if (order) q = q.order(order);
+      const { data, error } = await q.range(from, from + 999);
+      if (error) {
+        // A table without that column: read it in its own order instead.
+        if (order && (error.code === '42703' || /column .* does not exist/i.test(error.message || ''))) { order = null; continue; }
+        throw error;
+      }
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) return rows;
+      from += 1000;
+    }
+  }
+  let lastBackup = null;   // { at, data }: the JSON and Excel buttons share one read for 5 minutes
+  async function readBackup(say) {
+    if (lastBackup && Date.now() - lastBackup.at < 5 * 60000) return lastBackup.data;
+    const tables = {}, missing = [], failed = {};
+    for (let i = 0; i < BACKUP_TABLES.length; i++) {
+      const [t, order] = BACKUP_TABLES[i];
+      say('Reading ' + t + ' (' + (i + 1) + ' of ' + BACKUP_TABLES.length + ')…');
+      try { tables[t] = await backupReadTable(t, order); }
+      catch (e) { if (isMissingTableError(e)) missing.push(t); else failed[t] = (e && e.message) || String(e); }
+    }
+    const data = { app: 'kickbros-product-search', exported_at: new Date().toISOString(), tables, missing_tables: missing, failed_tables: failed };
+    lastBackup = { at: Date.now(), data };
+    return data;
+  }
+  function downloadBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  function xlsxEscape(s) {
+    return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  }
+  function xlsxColName(n) {
+    let s = '';
+    for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s;
+    return s;
+  }
+  function xlsxSheetXml(rows) {
+    const cols = [];
+    rows.forEach(r => Object.keys(r).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
+    const cell = (ref, v) => {
+      if (v == null || v === '') return '';
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"><v>' + v + '</v></c>';
+      if (typeof v === 'boolean') return '<c r="' + ref + '" t="b"><v>' + (v ? 1 : 0) + '</v></c>';
+      let text = typeof v === 'object' ? JSON.stringify(v) : String(v);
+      // Excel's limit for one cell; the JSON backup always has the whole value.
+      if (text.length > 32000) text = text.slice(0, 32000) + '… (cut short: see the JSON backup)';
+      return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xlsxEscape(text) + '</t></is></c>';
+    };
+    const out = ['<row r="1">' + cols.map((c, i) => cell(xlsxColName(i) + '1', c)).join('') + '</row>'];
+    rows.forEach((r, ri) => out.push('<row r="' + (ri + 2) + '">' + cols.map((c, i) => cell(xlsxColName(i) + (ri + 2), r[c])).join('') + '</row>'));
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+      out.join('') + '</sheetData></worksheet>';
+  }
+  async function backupXlsxBlob(backup) {
+    await mpLoadJsZip();
+    const zip = new window.JSZip();
+    const names = Object.keys(backup.tables);
+    const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    zip.file('[Content_Types].xml', head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      names.map((n, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>');
+    zip.file('_rels/.rels', head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+    zip.file('xl/workbook.xml', head + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + REL + '"><sheets>' +
+      names.map((n, i) => '<sheet name="' + xlsxEscape(n.slice(0, 31)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>');
+    zip.file('xl/_rels/workbook.xml.rels', head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      names.map((n, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + REL + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '</Relationships>');
+    names.forEach((n, i) => zip.file('xl/worksheets/sheet' + (i + 1) + '.xml', xlsxSheetXml(backup.tables[n])));
+    return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function backupSummary(b) {
+    const n = Object.keys(b.tables).length;
+    const rows = Object.values(b.tables).reduce((sum, r) => sum + r.length, 0);
+    const failed = Object.keys(b.failed_tables);
+    return n + ' tables, ' + rows.toLocaleString('en-GB') + ' rows.' +
+      (b.missing_tables.length ? ' Not set up yet, so not in it: ' + b.missing_tables.join(', ') + '.' : '') +
+      (failed.length ? ' Couldn’t read: ' + failed.join(', ') + ' (try again).' : '');
+  }
+  async function runBackupDownload(kind) {
+    const out = el('backupOut');
+    if (!db) { out.textContent = 'Add your Supabase project URL and anon key above first.'; return; }
+    const btns = [el('backupNowBtn'), el('backupXlsxBtn')];
+    btns.forEach(b => { b.disabled = true; });
+    try {
+      const b = await readBackup(t => { out.textContent = t; });
+      const stamp = londonToday();
+      if (kind === 'xlsx') {
+        out.textContent = 'Making the Excel file…';
+        downloadBlob(await backupXlsxBlob(b), 'kickbros-backup-' + stamp + '.xlsx');
+      } else {
+        downloadBlob(new Blob([JSON.stringify(b)], { type: 'application/json' }), 'kickbros-backup-' + stamp + '.json');
+      }
+      out.textContent = 'Downloaded: ' + backupSummary(b);
+    } catch (e) {
+      console.error('backup', e);
+      out.textContent = 'Couldn’t make the backup (' + ((e && e.message) || 'unknown error') + '). Try again.';
+    } finally {
+      btns.forEach(b => { b.disabled = false; });
+    }
+  }
+  el('backupNowBtn').addEventListener('click', () => runBackupDownload('json'));
+  el('backupXlsxBtn').addEventListener('click', () => runBackupDownload('xlsx'));
+
   async function routeReachable(host) {
     try {
       const res = await netFetch(host + 'search', { method: 'POST', headers: { 'X-API-KEY': 'connection-test', 'Content-Type': 'application/json' }, body: '{"q":"test"}' }, { timeoutMs: 15000, retries: 0 });
@@ -3806,10 +3958,16 @@
     // created_at down to the microsecond, and Postgres doesn't guarantee a stable order for
     // ties — without a tiebreaker, those rows' relative order could shuffle on every fetch,
     // making catalog items visibly "move" each time you reopen the tab.
-    const { data, error } = await db.from('products').select('*')
-      .order('created_at', { ascending: false }).order('id', { ascending: true }).limit(300);
-    if (error) { console.error('loadCatalog', error); return []; }
-    return data || [];
+    // Every row, 1,000 at a time. It used to stop at the newest 300, so once the catalog grew past
+    // that, older products (old trips' items especially) silently vanished from every list.
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from('products').select('*')
+        .order('created_at', { ascending: false }).order('id', { ascending: true }).range(from, from + 999);
+      if (error) { console.error('loadCatalog', error); return out; }
+      out.push(...(data || []));
+      if (!data || data.length < 1000) return out;
+    }
   }
   // Returns the inserted row (with its server-generated id) so the caller can start tracking
   // current.catalogId — every other write is a PATCH keyed off that id.
@@ -3840,6 +3998,179 @@
     const { data, error } = await db.from('products').select('*').eq('brand', brandLabel).eq('sku', sku).order('created_at', { ascending: false }).limit(1);
     if (error) { console.error('findExistingBySku', error); return null; }
     return (data && data[0]) || null;
+  }
+
+  // ---- trip items (Supabase `trip_items`, see CLAUDE.md "Trip items") ----
+  // Each trip keeps its own copy of each product: its prices, sale price, quantity, status,
+  // client and notes for that trip. The product row (the catalog) is only the library: name,
+  // photo, links, latest prices. The same product can be on several trips, and editing one trip
+  // never changes another trip or the catalog. Products used to carry a single trip_label, so
+  // re-checking a product for a new trip moved it off its old trip and overwrote its prices.
+  // Until migration/trip_items.sql has been run the table is missing: trips are then shown the
+  // old way (products.trip_label), read-only, and nothing is added to or taken off a trip.
+  // var, not let: initSupabaseClient (which runs before these lines) resets it.
+  var tripItemsState = null;   // null = not asked yet, 'ready', 'missing'
+  function isMissingTableError(error) {
+    if (!error) return false;
+    return error.code === '42P01' || error.code === 'PGRST205' ||
+      /could not find the table|relation "?[\w.]*"? does not exist/i.test(error.message || '');
+  }
+  // 'ready', 'missing' (run the SQL), or 'error' (couldn't ask; not remembered, so it's asked again).
+  async function tripItemsStatus() {
+    if (!db) return 'error';
+    if (tripItemsState) return tripItemsState;
+    const { error } = await db.from('trip_items').select('id').limit(1);
+    if (error) {
+      if (!isMissingTableError(error)) { console.error('trip_items check', error); return 'error'; }
+      tripItemsState = 'missing';
+    } else tripItemsState = 'ready';
+    return tripItemsState;
+  }
+  async function loadProductsByIds(ids) {
+    const out = {};
+    const uniq = Array.from(new Set(ids.filter(Boolean)));
+    for (let i = 0; i < uniq.length; i += 100) {
+      const { data, error } = await db.from('products').select('*').in('id', uniq.slice(i, i + 100));
+      if (error) throw error;
+      (data || []).forEach(p => { out[p.id] = p; });
+    }
+    return out;
+  }
+  // What lists, the product sheet and the savings card show for a trip item: the product's name,
+  // photo and links, with this trip's own figures. `id` is the product's (photo, market price and
+  // name edits go to the catalog); `tripItem` is the row this trip's figures are saved to.
+  function tripItemView(item, product) {
+    const p = product || {};
+    return {
+      id: p.id || null,
+      brand: p.brand || item.brand || null,
+      product_name: p.product_name || item.product_name || null,
+      image_url: p.image_url || null,
+      url_uk: p.url_uk || null,
+      url_fr: p.url_fr || null,
+      sku: p.sku || null,
+      market_price: p.market_price != null ? p.market_price : null,
+      market_price_source: p.market_price_source || null,
+      eu_retail: item.fr_price, uk_retail: item.uk_price,
+      sale_price: item.sale_price, quantity: item.quantity, status: item.status,
+      client_id: item.client_id, profit: item.profit, total_profit: item.total_profit,
+      trip_label: item.trip_label, notes: item.notes, created_at: item.created_at,
+      tripItem: item, product: product || null
+    };
+  }
+  const byNewest = (a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')) || String(a.id || '').localeCompare(String(b.id || ''));
+  async function viewsForItems(items) {
+    const products = await loadProductsByIds(items.map(i => i.product_id));
+    return items.slice().sort(byNewest).map(i => tripItemView(i, products[i.product_id]));
+  }
+  // One trip's items. `legacy` = read from products.trip_label because trip_items isn't set up.
+  async function loadTripEntries(label) {
+    const state = await tripItemsStatus();
+    if (state === 'missing') {
+      const rows = await mpFetchAll('products', '*', q => q.eq('trip_label', label));
+      return { legacy: true, entries: rows.sort(byNewest) };
+    }
+    if (state === 'error') throw new Error('couldn’t reach Supabase');
+    const items = await mpFetchAll('trip_items', '*', q => q.eq('trip_label', label));
+    return { legacy: false, entries: await viewsForItems(items) };
+  }
+  // Every trip item, slim: which trips exist, how many items each has, which trips a product is on.
+  async function loadTripItemsIndex() {
+    if ((await tripItemsStatus()) !== 'ready') return null;
+    try { return await mpFetchAll('trip_items', 'id, trip_label, product_id, created_at, updated_at'); }
+    catch (e) { console.error('loadTripItemsIndex', e); return null; }
+  }
+  async function addTripItem(fields) {
+    if (!db) return null;
+    const { data, error } = await db.from('trip_items').insert(fields).select().single();
+    if (error) { console.error('addTripItem', error); return null; }
+    return data;
+  }
+  async function updateTripItem(id, patch) {
+    if (!db || !id) return false;
+    const { error } = await db.from('trip_items').update(Object.assign({}, patch, { updated_at: new Date().toISOString() })).eq('id', id);
+    if (error) console.error('updateTripItem', error);
+    return !error;
+  }
+  async function deleteTripItem(id) {
+    if (!db || !id) return false;
+    const { error } = await db.from('trip_items').delete().eq('id', id);
+    if (error) { console.error('deleteTripItem', error); return false; }
+    return true;
+  }
+  // "From catalog": the catalog's current prices are this trip's starting point, quantity 1.
+  function tripItemFromProduct(label, p) {
+    return {
+      trip_label: label, product_id: p.id, product_name: p.product_name || null, brand: p.brand || null,
+      fr_price: p.eu_retail != null ? p.eu_retail : null, uk_price: p.uk_retail != null ? p.uk_retail : null,
+      sale_price: p.sale_price != null ? p.sale_price : null, quantity: 1, status: 'stock',
+      profit: p.profit != null ? p.profit : null, total_profit: p.profit != null ? p.profit : null
+    };
+  }
+  // The SQL that sets trip_items up, offered wherever the app can't do something without it.
+  const TRIP_ITEMS_SQL_URLS = ['migration/trip_items.sql',
+    'https://raw.githubusercontent.com/td169/kickbros-product-search/main/migration/trip_items.sql'];
+  const repoTextCache = {};
+  function loadRepoText(urls, mustMatch) {
+    const key = urls[0];
+    if (repoTextCache[key] && typeof repoTextCache[key] === 'string') return Promise.resolve(repoTextCache[key]);
+    if (!repoTextCache[key]) {
+      repoTextCache[key] = (async () => {
+        for (const u of urls) {
+          try {
+            const res = await netFetch(u, { cache: 'no-store' }, { timeoutMs: 15000, retries: 0 });
+            const text = res.ok ? await res.text() : '';
+            if (mustMatch.test(text)) { repoTextCache[key] = text; return text; }
+          } catch (e) { /* try the next copy */ }
+        }
+        delete repoTextCache[key];
+        throw new Error('couldn’t load it');
+      })();
+    }
+    return repoTextCache[key];
+  }
+  // Safari only allows a clipboard write straight from the tap, so a text that's still loading
+  // goes in as a ClipboardItem that waits for it (same as the relay code).
+  async function copyLoadedText(load, cached) {
+    if (typeof cached === 'string') return navigator.clipboard.writeText(cached);
+    if (window.ClipboardItem && navigator.clipboard.write) {
+      return navigator.clipboard.write([new ClipboardItem({ 'text/plain': load().then(t => new Blob([t], { type: 'text/plain' })) })]);
+    }
+    return navigator.clipboard.writeText(await load());
+  }
+  function supabaseSqlEditorUrl() {
+    const m = (localStorage.getItem(SUPA_URL_KEY) || '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/i);
+    return m ? 'https://supabase.com/dashboard/project/' + m[1] + '/sql/new' : 'https://supabase.com/dashboard';
+  }
+  // A short "run this SQL" note with Copy and Open buttons, for a table that isn't there yet.
+  function buildSqlSetupNote(text, urls, mustMatch, fileName) {
+    const box = document.createElement('div');
+    box.className = 'sql-setup';
+    const p = document.createElement('p');
+    p.textContent = text;
+    box.appendChild(p);
+    const row = document.createElement('div');
+    row.className = 'sql-setup-row';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'btn-secondary';
+    copy.textContent = 'Copy the SQL';
+    const load = () => loadRepoText(urls, mustMatch);
+    load().catch(() => {});   // fetched now, so the tap can write it straight away
+    copy.addEventListener('click', async () => {
+      try { await copyLoadedText(load, repoTextCache[urls[0]]); copy.textContent = 'Copied'; }
+      catch (e) { copy.textContent = 'Couldn’t copy: it’s ' + fileName + ' in the GitHub repo'; }
+    });
+    const open = document.createElement('a');
+    open.className = 'btn-secondary';
+    open.href = supabaseSqlEditorUrl();
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+    open.textContent = 'Open the SQL editor';
+    row.appendChild(copy);
+    row.appendChild(open);
+    box.appendChild(row);
+    return box;
   }
 
   // Flight/hotel cost and the trip's date range are per-trip figures, not per-product ones, so
@@ -3896,7 +4227,15 @@
     }
     catalogRows = await loadCatalog();
     applyCatalogFilters();
+    // Which trips each product is on, so searching for a trip's name still finds its products.
+    const index = await loadTripItemsIndex();
+    if (index) {
+      catalogTripLabels = {};
+      index.forEach(r => { if (r.product_id) (catalogTripLabels[r.product_id] = catalogTripLabels[r.product_id] || []).push(r.trip_label); });
+      if (el('catalogSearch').value.trim()) applyCatalogFilters();
+    }
   }
+  let catalogTripLabels = {};
 
   function applyCatalogFilters() {
     const q = el('catalogSearch').value.trim().toLowerCase();
@@ -3908,7 +4247,8 @@
       filtered = filtered.filter(e =>
         (e.product_name && e.product_name.toLowerCase().includes(q)) ||
         (e.brand && e.brand.toLowerCase().includes(q)) ||
-        (e.trip_label && e.trip_label.toLowerCase().includes(q))
+        (e.trip_label && e.trip_label.toLowerCase().includes(q)) ||
+        (catalogTripLabels[e.id] || []).some(l => l && l.toLowerCase().includes(q))
       );
     }
 
@@ -4106,12 +4446,21 @@
 
   // Pulls together every known trip (see TRIP_LABEL_RE comment above) with its date range (if
   // set) and item count, then hands off to the calendar grid and the "previous trips" dock.
+  // One slim row per item on a trip: from trip_items, or from products.trip_label until
+  // trip_items is set up. Every row, not just the newest catalog page.
+  async function loadTripSummaryRows() {
+    if (!db) return [];
+    const state = await tripItemsStatus();
+    try {
+      if (state === 'ready') return await mpFetchAll('trip_items', 'trip_label, created_at, updated_at');
+      return await mpFetchAll('products', 'trip_label, created_at', q => q.not('trip_label', 'is', null));
+    } catch (e) { console.error('loadTripSummaryRows', e); return []; }
+  }
   async function renderTripsCalendar() {
-    if (!catalogRows.length) catalogRows = await loadCatalog();
-    const meta = db ? await loadTripMeta() : {};
+    const [meta, summary] = await Promise.all([db ? loadTripMeta() : {}, loadTripSummaryRows()]);
 
     const labels = new Set();
-    catalogRows.forEach(e => { if (e.trip_label && TRIP_LABEL_RE.test(e.trip_label.trim())) labels.add(e.trip_label); });
+    summary.forEach(e => { if (e.trip_label && TRIP_LABEL_RE.test(e.trip_label.trim())) labels.add(e.trip_label); });
     Object.keys(meta).forEach(l => labels.add(l));
 
     const trips = Array.from(labels).map(label => ({
@@ -4122,7 +4471,7 @@
     }));
 
     renderCalendarGrid(trips);
-    renderTripsDock(trips);
+    renderTripsDock(trips, summary);
   }
 
   // Returns the trip object covering dateStr, or null — used both to decide whether a calendar
@@ -4207,7 +4556,7 @@
   // "Previous trips" — the docked strip at the bottom of the Trips tab (same idea as the
   // Prices tab's search-dock), giving quick access to any trip regardless of which month the
   // calendar above happens to be showing.
-  function renderTripsDock(trips) {
+  function renderTripsDock(trips, summary) {
     const row = el('tripsDockRow');
     row.innerHTML = '';
     if (!db) {
@@ -4217,10 +4566,10 @@
 
     const counts = {};
     const lastActivity = {};
-    catalogRows.forEach(e => {
+    summary.forEach(e => {
       if (!e.trip_label) return;
       counts[e.trip_label] = (counts[e.trip_label] || 0) + 1;
-      const ts = e.created_at ? new Date(e.created_at).getTime() : 0;
+      const ts = Math.max(e.created_at ? new Date(e.created_at).getTime() : 0, e.updated_at ? new Date(e.updated_at).getTime() : 0);
       if (!lastActivity[e.trip_label] || ts > lastActivity[e.trip_label]) lastActivity[e.trip_label] = ts;
     });
 
@@ -4865,11 +5214,23 @@
     if (sfWantLocation && sfMap && el('tripDetailView').classList.contains('active')) sfStartWatch(false);
   });
 
+  // The trip's items, as shown: trip_items rows joined to their products (or, until trip_items
+  // is set up, products with this trip_label). Perfect conditions reads the same list.
+  let tripDetailEntries = [];
+  let tripDetailLegacy = false;
   async function renderTripDetail(label) {
     currentTripDetailLabel = label;
     el('tripDetailTitle').textContent = label;
-    if (!catalogRows.length) catalogRows = await loadCatalog();
-    const items = catalogRows.filter(e => e.trip_label === label);
+    let loaded = { legacy: false, entries: [] };
+    if (db) {
+      try { loaded = await loadTripEntries(label); }
+      catch (e) { console.error('renderTripDetail', e); loaded = null; }
+    }
+    if (currentTripDetailLabel !== label) return;   // another trip was opened meanwhile
+    const items = loaded ? loaded.entries : [];
+    tripDetailEntries = items;
+    tripDetailLegacy = !!(loaded && loaded.legacy);
+    renderTripItemsSetup(loaded);
     const sold = items.filter(e => e.status === 'sold');
     const revenue = sold.reduce((sum, e) => sum + (e.sale_price != null ? e.sale_price * (e.quantity || 1) : 0), 0);
     const profit = sold.reduce((sum, e) => {
@@ -4919,7 +5280,29 @@
     wrap.innerHTML = '';
     if (!items.length) { empty.style.display = 'flex'; return; }
     empty.style.display = 'none';
-    items.forEach(entry => wrap.appendChild(buildCatalogRow(entry, e => openProductDetail(e, 'trip'), { download: true })));
+    items.forEach(entry => wrap.appendChild(buildCatalogRow(entry, e => openProductDetail(e, tripDetailLegacy ? 'legacy' : 'trip'), { download: true })));
+  }
+  // Until trip_items exists the trip is read the old way and can't be added to (that old way is
+  // what moved products between trips). A failed read says so rather than showing an empty trip.
+  function renderTripItemsSetup(loaded) {
+    const box = el('tripItemsSetup');
+    box.innerHTML = '';
+    const blocked = !loaded || loaded.legacy;
+    el('tripAddLinkBtn').disabled = blocked;
+    el('tripAddCatalogBtn').disabled = blocked;
+    if (blocked) el('tripLinkDock').style.display = 'none';
+    if (!loaded) {
+      const p = document.createElement('p');
+      p.className = 'sql-setup-err';
+      p.textContent = 'Couldn’t load this trip’s items. Check your connection, then open the trip again.';
+      box.appendChild(p);
+    } else if (loaded.legacy) {
+      box.appendChild(buildSqlSetupNote(
+        'One-time setup: each trip now keeps its own copy of each item, so checking a product for a new trip can’t take it off an old one or change its prices. ' +
+        'Run migration/trip_items.sql in Supabase’s SQL editor, one step at a time (step 2 is a dry run). Until then this trip is shown the old way and can’t be added to.',
+        TRIP_ITEMS_SQL_URLS, /create table if not exists trip_items/, 'migration/trip_items.sql'));
+    }
+    box.hidden = !box.childNodes.length;
   }
 
   el('tripDetailBack').addEventListener('click', () => switchTab('trips'));
@@ -4985,14 +5368,55 @@
   });
   el('tripLinkInput').addEventListener('keydown', e => { if (e.key === 'Enter') el('tripLinkGoBtn').click(); });
 
+  // Adds what's on the card to the trip as that trip's own copy (trip_items). The product row
+  // isn't tagged or changed by this: it stays the catalog's, and can go on other trips too.
+  function resetAddToTripBtn() {
+    const btn = el('addToTripBtn');
+    btn.dataset.confirm = '';
+    btn.textContent = 'Add to trip →';
+    btn.disabled = false;
+  }
   el('addToTripBtn').addEventListener('click', async () => {
     if (!current.tripLabel) return;
+    const btn = el('addToTripBtn');
     if (!current.catalogId) { setStatus('Still saving — try again in a second.', true); return; }
+    if (isLocalId(current.catalogId)) { setStatus('This product isn’t saved to the catalog (check your Supabase settings), so it can’t go on a trip yet.', true); return; }
+    const state = await tripItemsStatus();
+    if (state !== 'ready') {
+      setStatus(state === 'missing' ? 'Trips need a one-time setup in Supabase first: open the trip to copy the SQL. Nothing was added.'
+        : 'Couldn’t reach Supabase, so nothing was added. Try again.', true);
+      return;
+    }
     const label = current.tripLabel;
-    await updateCatalogEntry(current.catalogId, { trip_label: label });
+    const productId = current.catalogId;
+    // Already on this trip? A second tap adds another (e.g. two of them, for two clients).
+    if (btn.dataset.confirm !== label) {
+      const { data } = await db.from('trip_items').select('id').eq('trip_label', label).eq('product_id', productId).limit(1);
+      if (data && data.length) { btn.dataset.confirm = label; btn.textContent = 'Already on this trip: tap again to add another'; return; }
+    }
+    // Save the catalog row first, so it isn't left a debounce behind what the trip copies.
+    clearTimeout(catalogSyncTimer);
+    await updateCatalogEntry(productId, buildCatalogPatch());
+    const fr = parseFloat(el('frPrice').value), uk = parseFloat(el('ukPrice').value);
+    const c = current.computed;
+    const typedSale = parseFloat(el('saleVal').value);
+    const brand = el('brandName').textContent.trim();
+    btn.disabled = true;
+    const row = await addTripItem({
+      trip_label: label, product_id: productId,
+      product_name: el('prodName').value.trim() || null,
+      brand: brand && brand !== '—' && brand !== 'Unrecognised brand' ? brand : null,
+      fr_price: isNaN(fr) ? null : fr, uk_price: isNaN(uk) ? null : uk,
+      sale_price: c ? c.salePrice : (isNaN(typedSale) ? null : typedSale),
+      quantity: c ? c.quantity : (parseInt(el('quantityInput').value, 10) || 1),
+      status: el('statusBtn').dataset.status === 'sold' ? 'sold' : 'stock',
+      profit: c ? c.profitSale : null, total_profit: c ? c.totalProfit : null
+    });
+    btn.disabled = false;
+    if (!row) { setStatus('Couldn’t add it to the trip. Try again.', true); return; }
+    resetAddToTripBtn();
     current.tripLabel = null;
     el('tripAddRow').classList.remove('show');
-    catalogRows = [];
     openTripDetail(label);
   });
 
@@ -5712,11 +6136,19 @@
   // ---- add-from-catalog picker ----
   let catalogPickerTripLabel = null;
 
-  function openCatalogPicker(tripLabel) {
+  // Products already on this trip aren't offered again (paste the link to add a second one).
+  let catalogPickerOnTrip = new Set();
+  let catalogPickerBusy = false;
+  async function openCatalogPicker(tripLabel) {
+    if (tripDetailLegacy) return;
     catalogPickerTripLabel = tripLabel;
+    catalogPickerOnTrip = new Set(tripDetailEntries.map(e => e.id).filter(Boolean));
     el('catalogPickerSearch').value = '';
-    renderCatalogPickerList('');
     el('catalogPickerOverlay').classList.add('open');
+    el('catalogPickerList').innerHTML = '<p class="empty-state" style="padding:24px 8px;">Loading the catalog…</p>';
+    if (!catalogRows.length) catalogRows = await loadCatalog();
+    if (catalogPickerTripLabel !== tripLabel) return;
+    renderCatalogPickerList(el('catalogPickerSearch').value);
   }
   function closeCatalogPicker() {
     el('catalogPickerOverlay').classList.remove('open');
@@ -5727,7 +6159,7 @@
     const wrap = el('catalogPickerList');
     wrap.innerHTML = '';
     const query = q.trim().toLowerCase();
-    const list = catalogRows.filter(e => e.trip_label !== catalogPickerTripLabel && (
+    const list = catalogRows.filter(e => !catalogPickerOnTrip.has(e.id) && (
       !query ||
       (e.product_name && e.product_name.toLowerCase().includes(query)) ||
       (e.brand && e.brand.toLowerCase().includes(query))
@@ -5742,9 +6174,12 @@
     }
     list.slice(0, 100).forEach(entry => {
       wrap.appendChild(buildCatalogRow(entry, async () => {
-        await updateCatalogEntry(entry.id, { trip_label: catalogPickerTripLabel });
-        entry.trip_label = catalogPickerTripLabel;
+        if (catalogPickerBusy || !catalogPickerTripLabel) return;
         const label = catalogPickerTripLabel;
+        catalogPickerBusy = true;
+        const row = await addTripItem(tripItemFromProduct(label, entry));
+        catalogPickerBusy = false;
+        if (!row) { alert('Couldn’t add it to the trip — try again.'); return; }
         closeCatalogPicker();
         openTripDetail(label);
       }));
@@ -5818,6 +6253,62 @@
   let productModalRate = null;
   let productModalComputed = null;
   let productModalSyncTimer = null;
+  // Only what the user actually changes is saved. Opening a product used to save it straight
+  // away: its profit recomputed at today's rate (and, with no sale price, the suggestion saved as
+  // one), so just looking at an old trip's item changed that trip's figures.
+  let pmDirtyFigures = false;
+  let pmDirtyName = false;
+  let pmNotesTimer = null;
+
+  // A trip item's own figures (see "trip items"): never the product row.
+  function buildPmItemPatch() {
+    const frPrice = parseFloat(el('pmFrPrice').value);
+    const ukPrice = parseFloat(el('pmUkPrice').value);
+    const patch = {
+      fr_price: isNaN(frPrice) ? null : frPrice,
+      uk_price: isNaN(ukPrice) ? null : ukPrice,
+      quantity: parseInt(el('pmQuantity').value, 10) || 1
+    };
+    if (productModalComputed) {
+      patch.sale_price = productModalComputed.salePrice;
+      patch.profit = productModalComputed.profitSale;
+      patch.total_profit = productModalComputed.totalProfit;
+    } else {
+      const salePrice = parseFloat(el('pmSale').value);
+      patch.sale_price = isNaN(salePrice) ? null : salePrice;
+    }
+    return patch;
+  }
+  // Writes the modal's pending edits for `entry`: a trip item's figures to its trip_items row
+  // (and the name to the catalog), a catalog product's to its products row.
+  function pmFlush(entry) {
+    if (!entry || (!pmDirtyFigures && !pmDirtyName)) return;
+    const name = el('pmName').value.trim() || null;
+    const cached = entry.id ? catalogRows.find(r => r.id === entry.id) : null;
+    if (entry.tripItem) {
+      if (pmDirtyFigures) {
+        const patch = buildPmItemPatch();
+        updateTripItem(entry.tripItem.id, patch);
+        Object.assign(entry.tripItem, patch);
+        Object.assign(entry, { eu_retail: patch.fr_price, uk_retail: patch.uk_price, quantity: patch.quantity,
+          sale_price: patch.sale_price, profit: patch.profit != null ? patch.profit : entry.profit,
+          total_profit: patch.total_profit != null ? patch.total_profit : entry.total_profit });
+      }
+      if (pmDirtyName) {
+        if (entry.id) updateCatalogEntry(entry.id, { product_name: name });
+        updateTripItem(entry.tripItem.id, { product_name: name });
+        entry.product_name = name;
+        entry.tripItem.product_name = name;
+        if (cached) cached.product_name = name;
+      }
+      return;
+    }
+    if (!entry.id) return;
+    const patch = pmDirtyFigures ? buildPmPatch() : { product_name: name };
+    updateCatalogEntry(entry.id, patch);
+    Object.assign(entry, patch);
+    if (cached) Object.assign(cached, patch);
+  }
 
   function buildPmPatch() {
     const frPrice = parseFloat(el('pmFrPrice').value);
@@ -5845,17 +6336,22 @@
   }
 
   function scheduleProductModalSync() {
-    if (!productModalEntry) return;
+    if (!productModalEntry || (!pmDirtyFigures && !pmDirtyName)) return;
     clearTimeout(productModalSyncTimer);
+    const entry = productModalEntry;
     productModalSyncTimer = setTimeout(() => {
-      if (!productModalEntry) return;
-      const patch = buildPmPatch();
-      const id = productModalEntry.id;
-      updateCatalogEntry(id, patch);
-      Object.assign(productModalEntry, patch);
-      const cached = catalogRows.find(r => r.id === id);
-      if (cached) Object.assign(cached, patch);
+      productModalSyncTimer = null;
+      if (productModalEntry === entry) pmFlush(entry);
     }, 500);
+  }
+  function flushPmNotes() {
+    if (!pmNotesTimer || !productModalEntry || !productModalEntry.tripItem) return;
+    clearTimeout(pmNotesTimer);
+    pmNotesTimer = null;
+    const notes = el('pmNotes').value.trim() || null;
+    updateTripItem(productModalEntry.tripItem.id, { notes });
+    productModalEntry.tripItem.notes = notes;
+    productModalEntry.notes = notes;
   }
 
   // Mirrors recalc() on the Prices-tab card (same détaxe/margin/cap/reseller rules, same rows),
@@ -5935,10 +6431,21 @@
   // deleting a product outright only happens from the Catalog, while from a trip the same spot
   // takes it off that trip and leaves it in the catalog. Anywhere else (a client's purchases or
   // requests) shows neither.
+  // `entry.tripItem` set (a trip's list, or a client's purchase made on a trip): figures, status,
+  // client and notes are that trip's own (trip_items). Otherwise it's a catalog product.
+  // 'legacy' = a trip read the old way (trip_items not set up): no remove, no delete.
   async function openProductDetail(entry, from) {
     productModalEntry = entry;
-    el('pmDeleteBtn').hidden = from !== 'catalog';
-    el('pmRemoveTripBtn').hidden = !(from === 'trip' && entry.trip_label);
+    pmDirtyFigures = false;
+    pmDirtyName = false;
+    clearTimeout(pmNotesTimer);
+    pmNotesTimer = null;
+    const item = entry.tripItem || null;
+    el('pmDeleteBtn').hidden = from !== 'catalog' || !entry.id;
+    el('pmRemoveTripBtn').hidden = !(from === 'trip' && item);
+    el('pmImgBtn').disabled = !entry.id;   // a trip item whose product was deleted has no photo to change
+    el('pmNotesRow').hidden = !item;
+    el('pmNotes').value = item ? (item.notes || '') : '';
     productModalComputed = null;
     el('pmImg').src = entry.image_url || PLACEHOLDER_IMG;
     el('pmImg').onerror = () => { el('pmImg').src = PLACEHOLDER_IMG; };
@@ -5966,8 +6473,7 @@
     setEbayMsg('');
     pmEbayState = null;
     renderStatusPill(el('pmStatusBtn'), entry.status || 'stock');
-    el('pmTripRow').style.display = entry.trip_label ? 'block' : 'none';
-    el('pmTripLabel').textContent = entry.trip_label || '';
+    renderPmTrips(entry, item);
     el('productDetailOverlay').classList.add('open');
     el('productDetailOverlay').querySelector('.modal').scrollTop = 0;   // Market price sits further down
     await ensureClientsCache();
@@ -5975,6 +6481,21 @@
     productModalRate = null;
     clearProductModalFigures();   // the last product's figures, until today's rate is in
     await loadProductModalRate();
+  }
+  // Which trip this is (a trip item), or which trips the catalog product is on.
+  async function renderPmTrips(entry, item) {
+    const show = (prefix, text) => {
+      el('pmTripPrefix').textContent = prefix;
+      el('pmTripLabel').textContent = text;
+      el('pmTripRow').style.display = text ? 'block' : 'none';
+    };
+    if (item || entry.trip_label) { show('Part of trip:', (item ? item.trip_label : entry.trip_label) || ''); return; }
+    show('', '');
+    if (!entry.id || (await tripItemsStatus()) !== 'ready') return;
+    const { data, error } = await db.from('trip_items').select('trip_label').eq('product_id', entry.id);
+    if (error || productModalEntry !== entry || !data || !data.length) return;
+    const labels = Array.from(new Set(data.map(r => r.trip_label)));
+    show(labels.length === 1 ? 'On trip:' : 'On trips:', labels.join(', ') + ' (each keeps its own prices)');
   }
   // ---- market price (rare stock) ----
   // What a client would really pay a reseller for an item they can't buy at RRP (classic flaps,
@@ -5996,7 +6517,7 @@
     };
   }
   async function saveMarketPrice(entry, patch) {
-    if (!db || !entry) return;
+    if (!db || !entry || !entry.id) return;
     const { error } = await db.from('products').update(patch).eq('id', entry.id);
     if (error) {
       console.error('saveMarketPrice', error);
@@ -6361,47 +6882,83 @@
     // avoid showing stale figures once this modal is gone.
     if (productModalSyncTimer && productModalEntry) {
       clearTimeout(productModalSyncTimer);
-      const patch = buildPmPatch();
-      const id = productModalEntry.id;
-      updateCatalogEntry(id, patch);
-      Object.assign(productModalEntry, patch);
-      const cached = catalogRows.find(r => r.id === id);
-      if (cached) Object.assign(cached, patch);
+      productModalSyncTimer = null;
+      pmFlush(productModalEntry);
     }
+    flushPmNotes();
     el('productDetailOverlay').classList.remove('open');
     productModalEntry = null;
     refreshAfterProductChange();
   }
   el('productDetailClose').addEventListener('click', closeProductDetail);
   el('productDetailOverlay').addEventListener('click', e => { if (e.target === el('productDetailOverlay')) closeProductDetail(); });
-  ['pmFrPrice','pmUkPrice','pmSale','pmQuantity'].forEach(id => el(id).addEventListener('input', recalcProductModal));
-  el('pmName').addEventListener('input', scheduleProductModalSync);
-  el('pmStatusBtn').addEventListener('click', async () => {
-    if (!productModalEntry) return;
-    const next = cycleStatus(el('pmStatusBtn').dataset.status || 'stock');
-    renderStatusPill(el('pmStatusBtn'), next);
-    await updateCatalogEntry(productModalEntry.id, { status: next });
-    productModalEntry.status = next;
-    const cached = catalogRows.find(r => r.id === productModalEntry.id);
-    if (cached) cached.status = next;
-    refreshAfterProductChange();
+  ['pmFrPrice','pmUkPrice','pmSale','pmQuantity'].forEach(id => el(id).addEventListener('input', () => { pmDirtyFigures = true; recalcProductModal(); }));
+  el('pmName').addEventListener('input', () => { pmDirtyName = true; scheduleProductModalSync(); });
+  el('pmNotes').addEventListener('input', () => {
+    if (!productModalEntry || !productModalEntry.tripItem) return;
+    clearTimeout(pmNotesTimer);
+    pmNotesTimer = setTimeout(flushPmNotes, 600);
   });
-  el('pmDeleteBtn').addEventListener('click', () => { if (productModalEntry) confirmDeleteProduct(productModalEntry.id); });
-  // Reversible (it can be added back with "From catalog"), so no confirm step.
-  el('pmRemoveTripBtn').addEventListener('click', async () => {
+  el('pmStatusBtn').addEventListener('click', async () => {
     const entry = productModalEntry;
     if (!entry) return;
-    const btn = el('pmRemoveTripBtn');
-    btn.disabled = true;
-    const ok = await updateCatalogEntry(entry.id, { trip_label: null });
-    btn.disabled = false;
-    if (!ok) { alert('Couldn’t remove it from the trip — try again.'); return; }
-    entry.trip_label = null;
-    const cached = catalogRows.find(r => r.id === entry.id);
-    if (cached) cached.trip_label = null;
-    closeProductDetail();
+    const next = cycleStatus(el('pmStatusBtn').dataset.status || 'stock');
+    renderStatusPill(el('pmStatusBtn'), next);
+    if (entry.tripItem) {
+      if (!(await updateTripItem(entry.tripItem.id, { status: next }))) {
+        renderStatusPill(el('pmStatusBtn'), entry.status || 'stock');
+        alert('Couldn’t save the status — try again.');
+        return;
+      }
+      entry.tripItem.status = next;
+    } else if (entry.id) {
+      await updateCatalogEntry(entry.id, { status: next });
+      const cached = catalogRows.find(r => r.id === entry.id);
+      if (cached) cached.status = next;
+    }
+    entry.status = next;
+    refreshAfterProductChange();
+  });
+  el('pmDeleteBtn').addEventListener('click', () => { if (productModalEntry && productModalEntry.id) confirmDeleteProduct(productModalEntry.id); });
+  // Takes this trip's copy off the trip. The product stays in the catalog and on other trips.
+  el('pmRemoveTripBtn').addEventListener('click', () => {
+    const entry = productModalEntry;
+    if (!entry || !entry.tripItem) return;
+    const item = entry.tripItem;
+    askConfirm({
+      title: 'Remove from this trip?',
+      text: 'Takes ' + (entry.product_name ? '“' + entry.product_name + '”' : 'this item') + ' off ' + item.trip_label +
+        ', with the prices, sale price and status recorded for this trip. It stays in the catalog and on any other trip.',
+      button: 'Remove',
+      onConfirm: async () => {
+        const ok = await deleteTripItem(item.id);
+        if (!ok) { alert('Couldn’t remove it from the trip — try again.'); return; }
+        clearTimeout(productModalSyncTimer);
+        clearTimeout(pmNotesTimer);
+        pmNotesTimer = null;
+        if (productModalEntry === entry) {
+          productModalEntry = null;
+          el('productDetailOverlay').classList.remove('open');
+        }
+        refreshAfterProductChange();
+      }
+    });
   });
 
+  // A trip item's client is that trip's (trip_items.client_id); a catalog product's is its own.
+  async function pmSaveClient(entry, clientId) {
+    if (!entry) return;
+    if (entry.tripItem) {
+      if (!(await updateTripItem(entry.tripItem.id, { client_id: clientId }))) { alert('Couldn’t save the client — try again.'); return; }
+      entry.tripItem.client_id = clientId;
+    } else if (entry.id) {
+      await updateCatalogEntry(entry.id, { client_id: clientId });
+      const cached = catalogRows.find(r => r.id === entry.id);
+      if (cached) cached.client_id = clientId;
+    }
+    entry.client_id = clientId;
+    refreshAfterProductChange();
+  }
   function renderPmClientRow() {
     const wrap = el('pmClientRow');
     wrap.innerHTML = '';
@@ -6417,10 +6974,7 @@
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button'; removeBtn.textContent = 'Remove';
       removeBtn.addEventListener('click', async () => {
-        await updateCatalogEntry(productModalEntry.id, { client_id: null });
-        productModalEntry.client_id = null;
-        const cached = catalogRows.find(r => r.id === productModalEntry.id);
-        if (cached) cached.client_id = null;
+        await pmSaveClient(productModalEntry, null);
         renderPmClientRow();
       });
       chip.appendChild(changeBtn);
@@ -6461,18 +7015,33 @@
     const { error } = await db.from('clients').update(patch).eq('id', id);
     if (error) console.error('updateClient', error);
   }
+  // A client's purchases: their trip items (each with that trip's prices), plus any product
+  // linked to them straight from the catalog that isn't one of those trip items.
   async function loadClientProducts(clientId) {
     if (!db) return [];
     const { data, error } = await db.from('products').select('*').eq('client_id', clientId).order('created_at', { ascending: false });
-    if (error) { console.error('loadClientProducts', error); return []; }
-    return data || [];
+    if (error) console.error('loadClientProducts', error);
+    const products = data || [];
+    if ((await tripItemsStatus()) !== 'ready') return products;
+    let views = [];
+    try {
+      const items = await mpFetchAll('trip_items', '*', q => q.eq('client_id', clientId));
+      views = await viewsForItems(items);
+    } catch (e) { console.error('loadClientProducts trip_items', e); }
+    const onTrips = new Set(views.map(v => v.id).filter(Boolean));
+    return views.concat(products.filter(p => !onTrips.has(p.id))).sort(byNewest);
   }
   async function loadClientLastPurchaseMap() {
     if (!db) return {};
     const { data, error } = await db.from('products').select('client_id, created_at').not('client_id', 'is', null);
-    if (error) { console.error('loadClientLastPurchaseMap', error); return {}; }
+    if (error) console.error('loadClientLastPurchaseMap', error);
+    let rows = data || [];
+    if ((await tripItemsStatus()) === 'ready') {
+      try { rows = rows.concat(await mpFetchAll('trip_items', 'client_id, created_at', q => q.not('client_id', 'is', null))); }
+      catch (e) { console.error('loadClientLastPurchaseMap trip_items', e); }
+    }
     const map = {};
-    (data || []).forEach(r => {
+    rows.forEach(r => {
       const ts = r.created_at ? new Date(r.created_at).getTime() : 0;
       if (!map[r.client_id] || ts > map[r.client_id]) map[r.client_id] = ts;
     });
@@ -6748,10 +7317,7 @@
   async function selectClientFromPicker(client, modeOverride) {
     const mode = modeOverride || clientPickerMode;
     if (mode === 'productLink' && productModalEntry) {
-      await updateCatalogEntry(productModalEntry.id, { client_id: client.id });
-      productModalEntry.client_id = client.id;
-      const cached = catalogRows.find(r => r.id === productModalEntry.id);
-      if (cached) cached.client_id = client.id;
+      await pmSaveClient(productModalEntry, client.id);
       closeClientPicker();
       renderPmClientRow();
     } else if (mode === 'referredBy' && currentClientDetailId) {
@@ -7266,6 +7832,7 @@
   let saveCardUrl = null;
   let saveCardFilename = '';
   let saveCardRun = 0;   // bumped on every open/close so a slow build can't land in a later sheet
+  let saveCardRate = null;   // today's €→£, fetched while asking "What did you charge?"
 
   function scMoney(n) {
     const v = Math.round(Number(n) * 100) / 100;
@@ -7382,6 +7949,7 @@
     const run = ++saveCardRun;
     saveCardEntry = entry;
     scNotes = [];
+    saveCardRate = null;
     el('saveCardTitle').textContent = 'Savings card';
     el('saveCardOverlay').classList.add('open');
     const rrp = scPositive(entry.uk_retail), market = scPositive(entry.market_price);
@@ -7390,15 +7958,19 @@
       return;
     }
     if (entry.sale_price != null) { scShowChoose(entry); return; }
-    // No price recorded yet: ask once, then remember it on the catalog row.
+    // No price recorded yet: ask once, then remember it (on the trip's item for a trip's row,
+    // otherwise on the catalog row).
     el('saveCardTitle').textContent = 'What did you charge?';
     el('scAskText').textContent = (rrp ? 'UK RRP is ' + scMoney(rrp) + '. ' : '') +
-      (market ? 'Market price is ' + scMoney(market) + '. ' : '') + 'The price you enter is saved to this product.';
+      (market ? 'Market price is ' + scMoney(market) + '. ' : '') +
+      (entry.tripItem ? 'The price you enter is saved to this item on ' + entry.tripItem.trip_label + '.' : 'The price you enter is saved to this product.');
     el('scAskErr').textContent = '';
     el('scAskPrice').value = '';
     scShowPane('scAskPane');
     const rate = await fetchRate().catch(() => null);
-    if (run !== saveCardRun || el('scAskPrice').value !== '') return;
+    if (run !== saveCardRun) return;
+    saveCardRate = rate;
+    if (el('scAskPrice').value !== '') return;
     const suggested = scSuggestedPrice(entry, rate);
     if (suggested != null) el('scAskPrice').value = suggested.toFixed(2);
   }
@@ -7415,17 +7987,23 @@
       return;
     }
     const patch = { sale_price: price };
-    // Keep the row's profit in step with the new price when its cost is on record.
-    if (entry.uk_after_tax != null) {
-      patch.profit = price - Number(entry.uk_after_tax);
+    // Keep the row's profit in step with the new price when its cost is on record. A trip item
+    // has no cost column: it's worked out from its FR price at today's rate, like the card does.
+    const item = entry.tripItem || null;
+    const cost = !item ? (entry.uk_after_tax != null ? Number(entry.uk_after_tax) : null)
+      : (item.fr_price != null && saveCardRate ? Number(item.fr_price) * (1 - settings.refund / 100) * saveCardRate : null);
+    if (cost != null && !isNaN(cost)) {
+      patch.profit = price - cost;
       patch.total_profit = patch.profit * (entry.quantity || 1);
     }
     el('scAskOk').disabled = true;
-    const ok = await updateCatalogEntry(entry.id, patch);
+    // A trip item's price is that trip's (trip_items), never the catalog's.
+    const ok = item ? await updateTripItem(item.id, patch) : await updateCatalogEntry(entry.id, patch);
     el('scAskOk').disabled = false;
     if (saveCardEntry !== entry) return;
     Object.assign(entry, patch);
-    const cached = catalogRows.find(r => r.id === entry.id);
+    if (item) Object.assign(item, patch);
+    const cached = !item ? catalogRows.find(r => r.id === entry.id) : null;
     if (cached) Object.assign(cached, patch);
     refreshAfterProductChange();
     scNotes = ok ? [] : ['The price couldn’t be saved to the catalog, so you’ll be asked again next time.'];
@@ -8007,6 +8585,7 @@
     saleOverridden = false;
     el('saleVal').value = '';
     el('tripAddRow').classList.toggle('show', !!current.tripLabel);
+    resetAddToTripBtn();
     el('cardBackBtn').classList.toggle('show', !!cardReturnTo);
     card.classList.add('show');
     document.body.classList.add('result-active');
@@ -8040,19 +8619,42 @@
   // Generic delete-confirm dialog — its only caller now is the product-detail modal (see
   // "product detail" section below); the Prices-tab card never shows a delete option since it
   // only ever displays a fresh, not-yet-existing-until-saved check.
-  let pendingDeleteId = null;
-  function closeDeleteConfirm() { el('deleteConfirmOverlay').classList.remove('open'); }
-  function confirmDeleteProduct(id) {
-    pendingDeleteId = id;
+  // Also used for "Remove from trip" and Perfect conditions' deletes (askConfirm).
+  let pendingConfirm = null;
+  function closeDeleteConfirm() { el('deleteConfirmOverlay').classList.remove('open'); pendingConfirm = null; }
+  function askConfirm(opts) {
+    pendingConfirm = opts.onConfirm;
+    el('deleteConfirmTitle').textContent = opts.title;
+    el('deleteConfirmText').textContent = opts.text;
+    el('deleteConfirmBtn').textContent = opts.button || 'Confirm';
     el('deleteConfirmOverlay').classList.add('open');
+  }
+  async function confirmDeleteProduct(id) {
+    // Trips keep their own copy (name and prices included), so deleting from the catalog doesn't
+    // take anything off a trip; say so when it's on any.
+    let onTrips = [];
+    if ((await tripItemsStatus()) === 'ready') {
+      const { data } = await db.from('trip_items').select('trip_label').eq('product_id', id);
+      onTrips = Array.from(new Set((data || []).map(r => r.trip_label)));
+    }
+    askConfirm({
+      title: 'Delete this product?',
+      text: 'This removes it from the catalog for good — it can’t be undone.' + (onTrips.length
+        ? ' It’s on ' + (onTrips.length === 1 ? 'a trip (' : onTrips.length + ' trips (') + onTrips.join(', ') + '): ' +
+          (onTrips.length === 1 ? 'that trip keeps its' : 'those trips keep their') + ' own copy, name and prices included.' : ''),
+      button: 'Delete',
+      onConfirm: () => deleteProductNow(id)
+    });
   }
   el('deleteConfirmCancel').addEventListener('click', closeDeleteConfirm);
   el('deleteConfirmClose').addEventListener('click', closeDeleteConfirm);
   el('deleteConfirmOverlay').addEventListener('click', e => { if (e.target === el('deleteConfirmOverlay')) closeDeleteConfirm(); });
   el('deleteConfirmBtn').addEventListener('click', async () => {
-    const id = pendingDeleteId;
+    const fn = pendingConfirm;
     closeDeleteConfirm();
-    pendingDeleteId = null;
+    if (fn) await fn();
+  });
+  async function deleteProductNow(id) {
     const ok = await deleteCatalogEntry(id);
     if (!ok) { alert('Could not delete — try again.'); return; }
     // Deliberately not calling closeProductDetail() — it flushes any pending debounced edit by
@@ -8062,7 +8664,7 @@
     el('productDetailOverlay').classList.remove('open');
     catalogRows = catalogRows.filter(r => r.id !== id);
     refreshAfterProductChange();
-  });
+  }
 
   function resetCardMode() {
     card.classList.remove('manual-mode');

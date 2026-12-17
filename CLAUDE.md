@@ -598,6 +598,9 @@ The client variable is named `db`, not `supabase` — the CDN script's global is
 `window.supabase`, so naming the instance the same would shadow it and break
 re-initialization when the user edits the Settings fields.
 
+`loadCatalog` reads every row, 1,000 at a time. It used to stop at the newest 300, which hid old
+trips' items (see "Trip items").
+
 Schema has an `image_url` column (added later — persists whatever image Apify's `og:image` or
 a Serper Images fallback found, so it survives reopening the entry) but no `manual_mode` or
 `rate` column: manual-mode styling on reopen is inferred by looking up the stored `brand` name
@@ -685,14 +688,23 @@ button (`#pmEyeBtn`). The settings handler updates every `.stamp`, not just the 
 This is also the only place the optional client link (`products.client_id`) lives — see Clients
 below. The main Prices tab never shows client-linking UI, on purpose.
 
-The old `deleteConfirmOverlay` confirm dialog is now generic (`confirmDeleteProduct(id)` +
-module-level `pendingDeleteId`) rather than reading `current.catalogId` — its only caller is the
-product-detail modal's delete button, since the card itself never shows a delete option anymore.
-That delete button only shows when the modal was opened from the Catalog:
-`openProductDetail(entry, from)` takes `'catalog' | 'trip' | 'client'`. Opened from Trip Detail,
-the same spot is "Remove from trip" (`trip_label: null`, no confirm since "From catalog" can add it
-back, and nothing is touched on screen if the write fails: `updateCatalogEntry` now returns
-whether it succeeded). From a client's purchases or requests it shows neither.
+The `deleteConfirmOverlay` dialog is generic: `askConfirm({ title, text, button, onConfirm })`
+(`confirmDeleteProduct(id)` is one caller; it says which trips the product is on, since they keep
+their copy). The delete button only shows when the modal was opened from the Catalog:
+`openProductDetail(entry, from)` takes `'catalog' | 'trip' | 'client' | 'legacy'`. Opened from
+Trip Detail, the same spot is "Remove from trip", which asks first and deletes that trip's
+`trip_items` row only (see "Trip items"). From a client's purchases or requests it shows neither.
+
+**Two kinds of entry.** A trip's row (from Trip Detail, or a client's purchase made on a trip) is a
+`tripItemView`: the product's name/photo/links with that trip's own figures, and `entry.tripItem`
+the `trip_items` row. Then prices, sale price, quantity, status, client and **notes** (`#pmNotes`,
+trip items only) save to `trip_items` (`buildPmItemPatch`), while a name edit goes to the product
+and the item's `product_name`, and photo/market price stay the product's. Otherwise it's a catalog
+product and everything saves to `products` as before. **Nothing is saved just by opening it**
+(`pmDirtyFigures`/`pmDirtyName`): it used to recompute profit at today's rate (and save the
+suggested sale price when there was none) the moment the rate loaded, so just looking at an old
+trip's item changed that trip's totals. The trip row says "Part of trip: X"; a catalog product says
+which trips it's on ("each keeps its own prices").
 
 ### Search by image (Prices screen, `#imgSearch`)
 
@@ -867,6 +879,8 @@ the client. Everything is in the `sc*` functions next to the pricing calc.
   `null` does the sheet ask "What did you charge?", pre-filled by `scSuggestedPrice` (same
   refund/margin/`SAVE_CAPS` rules as `recalc()`), and it writes `{ sale_price }` back (plus
   `profit`/`total_profit` when `uk_after_tax` is on the row, so the row's profit doesn't go stale).
+  A trip's row writes to its `trip_items` row instead, with profit from its FR price at today's
+  rate (`saveCardRate`), and the sheet says which trip it's saved to.
 - **Market price (rare stock).** For items a client can't buy at RRP (classic flaps, Birkins,
   Goyard) the honest comparison is a reseller's price. `products.market_price` (GBP) and
   `market_price_source` (free text, e.g. "Vestiaire, 12 Nov") hold it. **Client-facing only:
@@ -1057,13 +1071,109 @@ gets linked/set-as-referrer immediately instead of just landing on its own profi
 list (`#statsOverlay`) backed straight by the jsonb column, no fixed schema, since the whole
 point is not having to add a new column every time a new kind of detail comes up.
 
+A client's purchase history (`loadClientProducts`) is their `trip_items` rows (each with that
+trip's figures) plus any product linked to them straight from the catalog that isn't one of those
+items; "last purchase" (`loadClientLastPurchaseMap`) reads both too. Linking a client in the
+product sheet sets `trip_items.client_id` for a trip's row, `products.client_id` otherwise
+(`pmSaveClient`).
+
 A client's purchase history reuses `buildCatalogRow` (same as Catalog/Trip Detail) rather than a
 bespoke renderer — this also means the privacy-blur toggle and `.trip-net-pos`/`.trip-net-neg`
 profit coloring apply there for free. The trip label a row belongs to isn't part of
 `buildCatalogRow` itself (see above) — `renderClientPurchases` appends it to the row's
 `.catalog-sub` afterwards.
 
-### Trips tab (Catalog `trip_label` values shown as trips, plus its own `trips` table)
+### Trip items (Supabase `trip_items`): each trip keeps its own copy of each item
+
+**Why** (user report 2026-12-17: "items disappearing from old trips", "a price I put on one trip
+shouldn't change the catalog"). Read from the code, three causes:
+1. **`loadCatalog` only loaded the newest 300 products** (`.limit(300)`), and Trip Detail, the
+   Trips list and the pickers all filtered that list. Once the catalog passed 300 rows, the oldest
+   trips' items (the Excel imports first) silently vanished from their trips. Hidden, not deleted.
+   It now pages through every row; trip screens query their own rows server-side.
+2. **One `products` row held both the product and its one trip** (`trip_label`). A re-check of the
+   same product (`findExistingBySku`) updates that row, prices included, and `renderCard` resets
+   `saleOverridden`, so `recalc()` also overwrote the recorded sale price and profit with a fresh
+   suggestion. "Add to trip" and "From catalog" then re-tagged it, taking it off the old trip.
+   "Remove from trip" set `trip_label: null`.
+3. **Opening a product in the sheet saved it** at today's rate (see Product-detail modal).
+
+**Now** a trip's items are `trip_items` rows: `trip_label`, `product_id` (references `products`,
+`on delete set null`), `product_name`/`brand` (a snapshot, so a trip still shows an item whose
+product was deleted from the catalog), `fr_price`, `uk_price`, `sale_price`, `quantity`, `status`
+(stock/sold), `client_id`, `notes`, `profit`, `total_profit`. The catalog (`products`) is the
+product library: latest prices, name, photo, links; a re-check updates only that. The same product
+can be on several trips, each with its own figures. Code: the block after `findExistingBySku`
+(`tripItemsStatus`, `loadTripEntries`, `tripItemView`, `addTripItem`/`updateTripItem`/
+`deleteTripItem`, `tripItemFromProduct`).
+- **Adding**: "Add to trip →" on the card (paste a link) inserts the card's figures (it saves the
+  catalog row first); if the product is already on that trip it asks for a second tap. "From
+  catalog" inserts the product's catalog prices (quantity 1) and hides products already on the trip.
+- **Editing** in the product sheet changes only that trip's row. **"Remove from trip"** asks, then
+  deletes that row; the product stays. Deleting a product from the catalog keeps its trip rows.
+- **Reads**: Trip Detail (`renderTripDetail`, `tripDetailEntries`), the Trips list/calendar
+  (`loadTripSummaryRows`), Catalog search by trip name (`catalogTripLabels`), client history, the
+  savings card, Perfect conditions.
+- **Until `migration/trip_items.sql` is run** (`tripItemsStatus() === 'missing'`): trips are read the
+  old way (`products.trip_label`, every row), read-only. Trip Detail shows the SQL with Copy / Open
+  the SQL editor (`buildSqlSetupNote`), and both add buttons are disabled, since the old add is what
+  moved items between trips. `products.trip_label` is kept, not dropped, until the user has checked.
+- **Migration** (`migration/trip_items.sql`, run a step at a time): 1 creates the table, 2 is a
+  read-only dry run (per trip: items/sold/revenue/profit now vs after the copy, and how many of each
+  trip's items the 300 limit was hiding), 3 copies every product with a `trip_label` (status other
+  than sold becomes stock; skips anything already copied), 4 checks the copy. Tested on PGlite
+  (Postgres 17 in WASM) with 320 made-up products: dry run and check agree, re-running copies
+  nothing twice, deleting a product leaves its trip row with its name.
+- **Recovering** (`migration/compare_trips.py`, laptop, never committed data): reads
+  `Personal Shopping.xlsx` with `import_trips.py`'s own rules and compares each Excel trip with
+  Supabase (trip_items, or products.trip_label before the SQL). It lists items missing from their
+  trip (and where they are now: another trip, no trip, or gone from the catalog), items whose
+  figures differ, and which were only hidden by the 300 limit; saves a numbered list to
+  `~/.kickbros-restore/plan.json`; and `--restore 3,7` (or `all-missing`) writes only those, after
+  a typed "yes", into `trip_items` (needs the table). Same-name items on one trip (four "Goyard
+  Toiletry Bag") are paired identical-figures first. Tested against the real Excel file with a
+  made-up Supabase (one item moved, one deleted, one repriced, one untagged: all four found, restore
+  makes the trip match Excel). Not run against the live database: no keys on the machine that built it.
+- Excel totals per trip (from that dry run): JAN 2025 25 items £28,823 / £1,875.45 profit; FEB 2026
+  11 (6 sold) £11,181.22 / £925.96; JUNE 2025 12 £11,685 / £744.47; JULY 2025 10 £12,871.10 /
+  £1,156.23; DECEMBER 2025 12 £13,248 / £1,400.55; JANUARY 2026 6 £11,161.22 / £905.96; "1st time"
+  4 £4,170 / £223.13; "SALES MISSED PARIS MID JULY 202" 14 missed sales.
+- Tested headless (2026-12-17) with a fake Supabase: 350 products with the old trip past the 300
+  newest (all 20 shown, both modes), per-trip edits leaving the other trip and the catalog alone,
+  no writes on open, status/notes/client per trip, remove with confirm, From catalog, the savings
+  card, a deleted product still on its trip by name, client history, and paste-a-link for two
+  trips (the first keeps its prices).
+
+### Backups
+
+- **Nightly** (`.github/workflows/backup.yml`, 02:30 UTC, also run by hand from the Actions tab):
+  `scripts/backup_db.py` (stdlib Python) reads every table in `TABLES` (same list as the app's
+  `BACKUP_TABLES`; a table that isn't set up is skipped and listed) with the **service key**, and
+  uploads one gzipped JSON, `db/YYYY-MM-DD.json.gz`, to the **private** Storage bucket `backups`
+  (no policies, so the anon key can't see it), then deletes files older than 30 days. **The repo is
+  public, and so are its Actions logs**: the script prints table names, row counts and the size,
+  never a row, key or URL, and nothing is a workflow artifact or a repo file. A failed table or
+  upload fails the run (GitHub emails the owner). Tested against a fake Supabase (2,500-row paging,
+  a table with no `id` column, missing tables, pruning). Note: GitHub turns scheduled workflows off
+  after 60 days without a commit; re-enable it from the Actions tab if that happens.
+- **Setup, once**: run `migration/backups.sql` (the bucket, private, 50 MB a file); then GitHub
+  repo → Settings → Secrets and variables → Actions → New repository secret
+  `SUPABASE_SERVICE_KEY` = Supabase → Project Settings → API Keys → the `service_role` key (or a
+  new `sb_secret_…` key). `SUPABASE_URL` is already a secret (scan-trips uses it). Never put the
+  service key in the app or Settings: it bypasses every policy.
+- **Settings → Backups**: "Download backup now" (one JSON: `{ exported_at, tables, missing_tables,
+  failed_tables }`) and "Download as Excel (.xlsx)" (a sheet per table, written by hand with JSZip:
+  inline strings, objects as JSON, cells over 32,000 characters cut with a note), read with this
+  device's anon key; the two share one read for 5 minutes. Tested headless: 1,205 rows paged, the
+  .xlsx opens in openpyxl with `<`, `&` and quotes intact.
+- **Supabase's own backups** (docs, 2026-11-12): Free projects have none; Pro keeps 7 days of daily
+  backups, Team 14, Enterprise 30; point-in-time recovery is a paid add-on on Pro and up. The
+  project's 1 GB/500 MB limits mentioned elsewhere are the Free plan's, so there was nothing to
+  restore from; check Database → Backups in the dashboard to be sure.
+- **Restoring from a backup** is by hand and only when asked: download the file, `gunzip`, rows are
+  under `tables`.
+
+### Trips tab (`trips` table plus trip_items; see "Trip items")
 
 There's no per-check "trip label" input on the Prices card (removed — not every check is for a
 trip). A trip is any `trip_label` value that is *either* (a) present as a row in its own
@@ -1075,8 +1185,9 @@ on some catalog row that matches `TRIP_LABEL_RE` (`/^paris\s+[a-z]+\s+\d{4}$/i`,
 search/filter, they just aren't treated as a trip. `renderTrips()` unions both sources before
 rendering the list.
 
-Revenue and profit (both in the compact Trips-tab list and on the Trip Detail page) are computed
-client-side from `catalogRows`, summing only rows with `status === 'sold'` (stock hasn't sold
+Revenue and profit (on the Trip Detail page) are computed client-side from the trip's items
+(`trip_items`, or products with that `trip_label` before the SQL), summing only rows with
+`status === 'sold'` (stock hasn't sold
 yet, a missed sale made nothing) — `revenue` is `sale_price * quantity`, `profit` prefers
 `total_profit` and falls back to `profit * quantity` when it's null (older imported rows may not
 have `total_profit` populated).
@@ -1132,13 +1243,13 @@ From here you can add products two ways:
   trip's label and the app switches to the Prices tab to show the resulting card — the card
   itself doesn't change layout, it just gains a visible "Add to trip →" button
   (`#tripAddRow`/`#addToTripBtn`, toggled in `renderCard()` off `!!current.tripLabel`) that,
-  when clicked, tags the just-created catalog row with `{ trip_label }` and returns to Trip
-  Detail. `current.tripLabel` is cleared (a) on that click, (b) by `switchTab()` whenever the
+  when clicked, adds the card's figures to the trip as a `trip_items` row (see "Trip items") and
+  returns to Trip Detail. `current.tripLabel` is cleared (a) on that click, (b) by `switchTab()` whenever the
   target isn't `'prices'`, and (c) at the top of `reopenCatalogEntry()` — opening an
   *existing* item from anywhere should never be mistaken for "currently adding to a trip".
-- **"+ From catalog"** opens a picker (`#catalogPickerOverlay`) listing existing catalog rows
-  not already tagged with this trip; tapping one just calls
-  `updateCatalogEntry(id, { trip_label })` directly, no card involved.
+- **"+ From catalog"** opens a picker (`#catalogPickerOverlay`) listing catalog products not
+  already on this trip; tapping one adds a `trip_items` row with its catalog prices, no card
+  involved.
 
 The product card's "Your sale price" field (`#saleVal`) is a plain editable `<input>`, not a
 computed-only span — this is deliberate, since a trip is where the *actual* final sale price

@@ -1,0 +1,29 @@
+name: Nightly backup
+
+# Every table to the private Supabase Storage bucket `backups` (db/YYYY-MM-DD.json.gz), last 30
+# days kept. See scripts/backup_db.py and CLAUDE.md, "Backups". This repo is public: the backup
+# goes only to Supabase, never to a workflow artifact or the repo, and the log shows only counts.
+
+on:
+  schedule:
+    - cron: "30 2 * * *"   # 02:30 UTC every night
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Back up every table
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python3 scripts/backup_db.py
