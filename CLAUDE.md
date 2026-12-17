@@ -1540,7 +1540,7 @@ redone next time.
 
 **The screen** loads listings only (`is_listing = true`) with a slim column list, in parallel
 pages of 1,000; the rest (WTB posts, chat) loads straight after, for WTB (below). Chat text only
-ever goes in through `textContent`. **WTS / WTB / Groups** switch with counts (user instruction
+ever goes in through `textContent`. **WTS / WTB / Discounts / Groups** switch with counts (user instruction
 2026-12-12: "create a wtb and wts section"); WTS has Fashion / Watches under it (`#mpWtsSeg`,
 `mpWtsSub` remembers which), and `mpSection` is still `fashion | watch | wtb | links`. In WTS the
 "Show chat posts" filter adds only chat (WTB posts are in WTB, invites in Groups). Cards show no seller names (user instruction): just
@@ -1635,6 +1635,56 @@ above the Google photos block; display only, nothing is saved.
   price); matching took under a second on a laptop. Tested headless on synthetic data (budget gap,
   size clash, dial colour, the buyer's own listing, a two-item post, a stock list, hide/unhide,
   search, sorts) and against the live data, read-only.
+
+**Discounts** (`#mpDiscPane`, the "Discounts" button between WTB and Groups; `mpSection ===
+'discounts'`). Posts offering a discount: staff / VIP / friends-and-family discounts, private sales,
+codes, vouchers and gift cards, cashback, tax-free shopping, "20% off at Printemps".
+- **Read from the text when the Marketplace loads, never stored**: `MP.discountOf(raw_text,
+  { kind, posted })` in the rules block (run on listing and chat rows in `mpPrepRow`, as
+  `r._disc`). So a rule change shows at once, with no SQL, no `--reprocess` and no
+  `RULES_VERSION` bump. The importer's dry run prints "Discount posts N".
+- **What counts**: a staff/VIP/F&F/private-sale phrase, a code ("discount code", "use code",
+  "code KB25OFF", never a bag's "date code"), or cashback, on its own. "x% off", a voucher or
+  tax-free only when it's about a shop (a store in `DISC_STORES` named, "everything / all brands",
+  in store / online) or offered as a service. Never: a request (that's WTB), an invite post, spam,
+  a listing priced against retail ("30% below RRP"), an item with an asking price and no store
+  ("£450, 20% off for a quick sale"), or "bought with my staff discount" on a priced item.
+- **What it reads**: type, % (fees and the tax refund taken out first: "10% off + 12% détaxe" is
+  10% off, tax free too; several % or "up to" = "Up to"; "£500 gift card for £420" = 16%), stores
+  (`DISC_STORES`: UK, Paris, online and other department stores, each with its city and which
+  price a discount there comes off), brands (named, less excluded ones: "except / excl. / not
+  valid on / no Chanel / Hermès excluded"; "all brands / everything / storewide"), in store /
+  online / both, location (places named, else the store's city), min spend, full-price-only or
+  sale-only, fee (% or amount), code, and **end date** (`discValidUntil`: "until 24 Dec", "ends
+  31/12" (day first), "20-24 Dec", "today only", "this weekend", "end of month", "until Sunday",
+  relative to the post's date; a date with no year takes the post's year). No end date = shown as
+  live, "No end date given".
+- **One card per offer**: rows are already one per seller and text (the rules' de-dup); the screen
+  also joins rows with the same text, or the same type, % and store with ≥80% of the same words,
+  so a message forwarded by several people shows once ("2 people · 2 groups"). Card: headline
+  ("20% off", "Up to 40% off", "12% back", "Staff discount"), store (or "Gucci boutiques"),
+  kind/brands/where/location, conditions, then end date, who and where posted, age. Expired (end
+  date before today, London) at the bottom, greyed. Sort: newest, biggest %, most groups.
+  Filters: store, brand (named brands plus the app's own `BRANDS`; picking one shows the offers
+  naming it and the all-brand ones not excluding it), in store / online, at least %, location,
+  hidden only. Tab count = live, not hidden.
+- **Discount rows are left out of WTS** (`mpSectionRows`, the WTS counts).
+- **The sheet** (`mpOpenDiscount`): headline, chips, conditions, code, dates, who's offering
+  (each with Message: wa.me "Hi, is the 20% staff discount at Harrods still available?"), then
+  **"What would it cost?"** (`mpDiscCalc`): a link (`pcLinkInfo` + `catalogMatchForLink`, or
+  "find them on Google" via `lookupLinkPrices`, the same helpers as Perfect conditions) or a
+  catalog pick fills FR/UK; discount % and fee % are editable. Off the FR price (a Paris store):
+  FR × (1 − %) then détaxe at today's rate (+ fee); off the UK price: UK × (1 − %) (+ fee), no
+  refund. When the store doesn't say which (an online store, a brand with no place), it asks.
+  Then the normal FR détaxe cost, cheaper/dearer by, and profit at the normal sale price (the
+  card's pricing, `pcNormalPricing`) against the normal profit; under the min spend is flagged.
+  Then groups, the newest original post, Hide/Unhide (every row of the offer).
+- **Tested** (2026-12-17) with synthetic chats only: 21 rule cases in Node (incl. listings,
+  requests, invite posts, date codes and watch lists that must not count) and the app end to end
+  (two made-up `_chat.txt` groups imported through "Import chats" against a fake Supabase: 5 cards
+  from 6 rows, the repeated Harrods offer once, expired last, WTS without them, every filter,
+  Message links, both calculators against hand-worked figures, the min-spend warning, the
+  which-price question, Hide saving every row).
 
 **Check price**: the brand must be one `knownBrandsForRetail()` knows; the item name is cleaned
 (`mpNameForSearch`) and must name a model (`nameHasModelWord`); then `findBrandPageByName` (the

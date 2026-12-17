@@ -6,6 +6,24 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-17 — Marketplace: Discounts
+
+- **New "Discounts" section in the Marketplace**, next to WTS and WTB. It picks out the posts where
+  someone's offering a discount: staff, VIP and friends-and-family discounts, codes, vouchers and
+  gift cards, cashback, tax-free shopping, "20% off at Printemps".
+- Each card shows the discount ("20% off", "Up to 40% off"), the store, which brands ("All brands",
+  or named ones, less any excluded), in store or online, the city, conditions (minimum spend,
+  excluded brands, full price only, the offerer's fee), when it ends, who's offering it and in how
+  many groups. The same offer posted by several people or in several groups shows once. Expired
+  ones go to the bottom, greyed out.
+- Filter by store, brand, in store / online, minimum %, location; sort by newest, biggest discount
+  or most groups. "Message" opens WhatsApp to the person offering it.
+- **"What would it cost?"** on each discount: paste a link or pick a catalog item, and it shows the
+  price after the discount (and fee) next to the normal FR détaxe cost, and your profit at your
+  normal sale price.
+- These posts no longer show among the WTS listings. Nothing to set up: it works on what's
+  already imported, and is only as fresh as your last chat import.
+
 ## 2026-12-17 — Perfect conditions on each trip
 
 - **New "Perfect conditions" button on every trip**, under "Edit trip details". It shows what the

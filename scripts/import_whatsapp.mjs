@@ -460,6 +460,7 @@ Summary${opt.dryRun ? ' (dry run)' : ''} — ${((Date.now() - t0) / 1000).toFixe
     with no brand       ${fmt(L.filter(r => !r.brand).length)}  (left out on screen unless “Show listings with no brand” is ticked)
     watch references    ${fmt(new Set(L.filter(r => r.section === 'watch' && r.watch_ref).map(r => MP.refBase(r.watch_ref))).size)}
   Requests / chat rows  ${fmt(rows.filter(r => r.kind === 'request').length)} / ${fmt(rows.filter(r => r.kind !== 'listing' && r.kind !== 'request').length)}
+  Discount posts        ${fmt(rows.filter(r => MP.discountOf && MP.discountOf(r.raw_text, { kind: r.kind, posted: r.last_seen })).length)}  (the app's Discounts section; listings among them are left out of WTS)
   Group links           ${fmt(links.length)} distinct (${fmt(linkMentions)} mentions)${opt.dryRun ? '' : ` · ${fmt(namesFound)} named, ${fmt(namesGone)} no longer work`}
   Photos${pending.padEnd(16)}${fmt(totals.photos)} for ${fmt(L.filter(r => r.photos && r.photos.length).length)} listings = ${mb(totals.photoBytes)} + thumbnails ${mb(totals.thumbBytes)} = ${mb(storeBytes)}
   Storage               ${mb(storeBytes)} of the free plan's 1 GB (${(storeBytes / FREE_STORAGE_BYTES * 100).toFixed(1)}%) — ${storeBytes < FREE_STORAGE_BYTES * 0.8 ? 'fits' : 'too close or over: use --max-photos, --photo-size or --months'}

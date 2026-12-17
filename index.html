@@ -1747,6 +1747,31 @@
   .mp-seller-price small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);}
   .mp-wa{flex:none;height:32px;padding:0 12px;border-radius:var(--radius-pill);background:#25D366;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;text-decoration:none;}
   .mp-entry{display:flex;width:100%;align-items:center;gap:10px;padding:10px 0;border:none;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+  /* Discounts */
+  .mp-disc{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card-bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:12px 14px;margin:0 0 10px;cursor:pointer;}
+  .mp-disc.expired{opacity:.5;}
+  .mp-disc-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+  .mp-disc-pct{font-size:18px;font-weight:800;color:var(--profit);}
+  .mp-disc.expired .mp-disc-pct{color:var(--muted);}
+  .mp-disc-store{font-size:15px;font-weight:700;}
+  .mp-disc-line{font-size:12.5px;line-height:1.45;color:var(--ink);}
+  .mp-disc-cond{color:var(--muted);}
+  .mp-disc-foot{margin-top:6px;font-size:11.5px;color:var(--muted);}
+  .mp-disc-exp{color:var(--danger);}
+  .mp-calc{margin:14px 0 4px;padding:4px 14px 12px;border:1px solid var(--line);border-radius:var(--radius-md);}
+  .mp-calc .seg{margin:4px 0 10px;}
+  .mp-calc-src .catalog-search{width:100%;}
+  .mp-calc-name{margin:6px 0 0;font-size:13px;font-weight:700;}
+  .mp-calc-name:empty{display:none;}
+  .mp-calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:10px 0;}
+  .mp-calc-grid label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:var(--muted);}
+  .mp-calc-grid input{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:none;border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);}
+  .mp-calc-label{font-size:11.5px;font-weight:600;color:var(--muted);}
+  .mp-calc-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;}
+  .mp-calc-row:last-child{border-bottom:none;}
+  .mp-calc-row.pos b{color:var(--profit);}
+  .mp-calc-row.neg b{color:var(--danger);}
+  .mp-calc-warn{color:var(--danger);}
   .mp-raw{margin:6px 0 0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;}
   .mp-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;}
   .mp-detail-actions .mp-wide{grid-column:1/-1;}
@@ -2814,6 +2839,7 @@
     <div class="seg mp-seg" id="mpSeg" role="radiogroup" aria-label="Section">
       <button type="button" role="radio" data-sec="wts" aria-checked="true">WTS <span class="mp-n" id="mpNWts"></span></button>
       <button type="button" role="radio" data-sec="wtb" aria-checked="false">WTB <span class="mp-n" id="mpNWtb"></span></button>
+      <button type="button" role="radio" data-sec="discounts" aria-checked="false">Discounts <span class="mp-n" id="mpNDisc"></span></button>
       <button type="button" role="radio" data-sec="links" aria-checked="false">Groups <span class="mp-n" id="mpNLinks"></span></button>
     </div>
     <div class="seg mp-seg mp-subseg" id="mpWtsSeg" role="radiogroup" aria-label="WTS">
@@ -2846,6 +2872,24 @@
       </div>
       <div id="mpLinkList"></div>
       <p class="mp-empty" id="mpLinksEmpty" hidden></p>
+    </div>
+    <div class="mp-pane" id="mpDiscPane" hidden>
+      <p class="mp-wtb-intro">Discounts people in your groups are offering: staff and VIP discounts, codes, vouchers, cashback, tax-free shopping. Only as fresh as your last chat import.</p>
+      <div class="mp-search-row">
+        <input type="search" class="catalog-search" id="mpDiscSearch" placeholder="Search store, brand, who’s offering…" autocomplete="off">
+        <button type="button" class="mp-filter-btn" id="mpDiscFiltersBtn" aria-expanded="false">Filters</button>
+      </div>
+      <div class="mp-filters" id="mpDiscFilters" hidden></div>
+      <div class="mp-count-row">
+        <span id="mpDiscCount"></span>
+        <select id="mpDiscSort" aria-label="Sort">
+          <option value="newest">Newest</option>
+          <option value="pct">Biggest discount</option>
+          <option value="groups">Posted in most groups</option>
+        </select>
+      </div>
+      <div id="mpDiscList"></div>
+      <p class="mp-empty" id="mpDiscEmpty" hidden></p>
     </div>
   </main>
 
@@ -6644,6 +6688,42 @@
   el('missedSale').addEventListener('input', () => { missedSaleTyped = el('missedSale').value !== ''; missedRecalc(); });
   el('missedProfit').addEventListener('input', () => { missedProfitTyped = el('missedProfit').value !== ''; missedRecalc(); });
 
+  // The catalog product a link is for, if any: its own link, the other country's link from
+  // build(), or brand + sku. Used by the missed-order form and the Marketplace discount calculator.
+  async function catalogMatchForLink(info) {
+    if (!info) return null;
+    if (!catalogRows.length && db) catalogRows = await loadCatalog();
+    return catalogRows.find(r => r.url_uk === info.url || r.url_fr === info.url || (info.uk && r.url_uk === info.uk) || (info.fr && r.url_fr === info.fr) ||
+      (info.sku && r.sku === info.sku && r.brand === info.brand)) || null;
+  }
+  // The same Google lookup a check uses (serperLookup, one side after the other), only to fill a
+  // form's empty fields ({ fr, uk, name } inputs): no card, no catalog row. isCurrent() false =
+  // the form moved on, stop.
+  async function lookupLinkPrices(info, fields, note, isCurrent) {
+    const token = serperTokenInput.value.trim();
+    if (!token) { note.textContent = 'Add your Serper key in Settings to look the prices up, or type them.'; return; }
+    const sides = [];
+    if (info.fr) sides.push(['fr', info.fr]);
+    if (info.uk) sides.push(['uk', info.uk]);
+    if (!sides.length && info.side) sides.push([info.side, info.url]);
+    if (!sides.length) { note.textContent = 'Can’t tell if this is the UK or French page: type the prices.'; return; }
+    note.textContent = 'Looking on Google…';
+    const found = [];
+    for (const [side, link] of sides) {
+      let r = null;
+      try { r = await serperLookup(link, token, new URL(link).hostname, info.brand, side); }
+      catch (e) { console.error('lookupLinkPrices', e); }
+      if (!isCurrent()) return;
+      if (!r) continue;
+      const price = side === 'fr' ? r.eurPrice : r.gbpPrice;
+      const field = fields[side];
+      if (price && field && !field.value) { field.value = price; found.push(side === 'fr' ? 'FR' : 'UK'); }
+      const title = r.title && cleanTitle(r.title, info.brand);
+      if (title && fields.name && !fields.name.value) fields.name.value = title;
+    }
+    note.textContent = found.length ? 'Found the ' + found.join(' and ') + ' price on Google: check it.' : 'Google didn’t show a price for it: type the prices.';
+  }
+
   // What a link says on its own: brand, its UK/FR pair where build() can make one, a code to
   // match the catalog with, and a rough name from its words.
   function pcLinkInfo(raw) {
@@ -6688,11 +6768,8 @@
       if (!el('missedName').value) el('missedName').value = info.name;
       return;
     }
-    if (!catalogRows.length && db) catalogRows = await loadCatalog();
+    const hit = await catalogMatchForLink(info);
     if (run !== missedLinkRun) return;
-    const same = r => r.url_uk === info.url || r.url_fr === info.url || (info.uk && r.url_uk === info.uk) || (info.fr && r.url_fr === info.fr) ||
-      (info.sku && r.sku === info.sku && r.brand === info.brand);
-    const hit = catalogRows.find(same);
     if (hit) {
       missedProductId = hit.id;
       el('missedName').value = hit.product_name || el('missedName').value;
@@ -6717,33 +6794,9 @@
   }
   el('missedLink').addEventListener('input', () => { clearTimeout(missedLinkTimer); missedLinkTimer = setTimeout(missedFromLink, 500); });
 
-  // The same Google lookup a check uses (serperLookup, one side after the other), but only to fill
-  // this form: no card, no catalog row.
-  async function missedFindPrices(info, run) {
-    const note = el('missedLinkNote');
-    const token = serperTokenInput.value.trim();
-    if (!token) { note.textContent = 'Add your Serper key in Settings to look the prices up, or type them.'; return; }
-    const sides = [];
-    if (info.fr) sides.push(['fr', info.fr]);
-    if (info.uk) sides.push(['uk', info.uk]);
-    if (!sides.length && info.side) sides.push([info.side, info.url]);
-    if (!sides.length) { note.textContent = 'Can’t tell if this is the UK or French page: type the prices.'; return; }
-    note.textContent = 'Looking on Google…';
-    const found = [];
-    for (const [side, link] of sides) {
-      let r = null;
-      try { r = await serperLookup(link, token, new URL(link).hostname, info.brand, side); }
-      catch (e) { console.error('missedFindPrices', e); }
-      if (run !== missedLinkRun) return;
-      if (!r) continue;
-      const price = side === 'fr' ? r.eurPrice : r.gbpPrice;
-      const field = el(side === 'fr' ? 'missedFr' : 'missedUk');
-      if (price && !field.value) { field.value = price; found.push(side === 'fr' ? 'FR' : 'UK'); }
-      const title = r.title && cleanTitle(r.title, info.brand);
-      if (title && !el('missedName').value) el('missedName').value = title;
-    }
-    note.textContent = found.length ? 'Found the ' + found.join(' and ') + ' price on Google: check it.' : 'Google didn’t show a price for it: type the prices.';
-    missedRecalc();
+  function missedFindPrices(info, run) {
+    lookupLinkPrices(info, { fr: el('missedFr'), uk: el('missedUk'), name: el('missedName') }, el('missedLinkNote'), () => run === missedLinkRun)
+      .then(() => { if (run === missedLinkRun) missedRecalc(); });
   }
 
   async function renderMissedCatalog() {
@@ -13350,6 +13403,215 @@
     // The columns a listing is saved with. `hidden` is never sent, so a listing hidden in the app
     // stays hidden; a listing moved to Watches/Fashion by hand keeps its section
     // (section_set_by_user), because rows are always merged from what's already stored.
+    // ---------- discounts (the Marketplace's Discounts section) ----------
+    // A post offering a discount: a staff / VIP / friends-and-family discount, a code, a voucher,
+    // cashback, tax-free shopping, or "20% off at Printemps". The app reads it from each post's
+    // text when the Marketplace loads (nothing is stored), so changing these rules needs no
+    // re-import. A listing priced against retail ("30% below RRP") isn't one, and neither is a
+    // request: someone asking for a discount is a WTB post.
+    // [name, words, home city, which price it's off: 'fr' | 'uk' | null]
+    const DISC_STORES = [
+      ['Harrods', 'harrods', 'London', 'uk'], ['Selfridges', 'selfridges?', 'London', 'uk'],
+      ['Harvey Nichols', 'harvey ?nichols|harvey nics?', 'London', 'uk'], ['Liberty', 'liberty london|liberty store|libertys', 'London', 'uk'],
+      ['Flannels', 'flannels', null, 'uk'], ['Browns', 'browns fashion|brownsfashion|browns store', 'London', 'uk'],
+      ['Dover Street Market', 'dover street market|dsm london', 'London', 'uk'], ['Bicester Village', 'bicester( village)?', 'Bicester', 'uk'],
+      ['John Lewis', 'john lewis', null, 'uk'], ['END.', 'end clothing|endclothing', null, 'uk'], ['Matches', 'matches ?fashion', null, 'uk'],
+      ['JD Sports', 'jd sports|jd staff', null, 'uk'], ['Frasers', 'house of fraser|frasers', null, 'uk'],
+      ['Printemps', 'printemps', 'Paris', 'fr'], ['Galeries Lafayette', 'galeries? lafayette|lafayette', 'Paris', 'fr'],
+      ['Le Bon Marché', 'bon marche', 'Paris', 'fr'], ['La Samaritaine', 'samaritaine', 'Paris', 'fr'],
+      ['La Vallée Village', 'la vallee( village)?|vallee village', 'Paris', 'fr'],
+      ['Farfetch', 'farfetch', null, null], ['Net-a-Porter', 'net ?-?a ?-?porter', null, null], ['Mr Porter', 'mr ?porter', null, null],
+      ['Mytheresa', 'my ?theresa', null, null], ['SSENSE', 'ssense', null, null], ['24S', '24s\\.com|24 sevres|24s', null, null],
+      ['LuisaViaRoma', 'luisa ?via ?roma', null, null], ['Nordstrom', 'nordstrom', null, null], ['Saks', 'saks( fifth avenue)?', null, null],
+      ['Bloomingdale’s', "bloomingdale'?s", null, null], ['Neiman Marcus', 'neiman( marcus)?', null, null],
+      ['Bergdorf Goodman', 'bergdorf( goodman)?', 'New York', null], ['KaDeWe', 'kadewe', 'Berlin', null],
+      ['Rinascente', 'rinascente', 'Milan', null], ['El Corte Inglés', 'corte ingles', null, null], ['Dubai Mall', 'dubai mall', 'Dubai', null],
+      ['Foot Locker', 'foot ?locker', null, null], ['Apple Store', 'apple store', null, null]
+    ].map(([name, words, city, side]) => ({ name, city, side, re: new RegExp('(?:^|[^a-z0-9])(?:' + words + ')(?![a-z0-9])') }));
+    const DISC_PLACES = [
+      ['London', 'london|ldn'], ['Paris', 'paris'], ['Manchester', 'manchester'], ['Birmingham', 'birmingham'], ['Glasgow', 'glasgow'],
+      ['Edinburgh', 'edinburgh'], ['Leeds', 'leeds'], ['Liverpool', 'liverpool'], ['Bicester', 'bicester'], ['Milan', 'milan|milano'],
+      ['Rome', 'rome'], ['Madrid', 'madrid'], ['Barcelona', 'barcelona'], ['Berlin', 'berlin'], ['Munich', 'munich|munchen'],
+      ['Amsterdam', 'amsterdam'], ['Geneva', 'geneva|geneve'], ['Zurich', 'zurich'], ['Monaco', 'monaco'], ['Dubai', 'dubai'],
+      ['New York', 'new york|nyc'], ['Hong Kong', 'hong kong'], ['Tokyo', 'tokyo'],
+      ['UK', 'uk|united kingdom|england'], ['France', 'france'], ['Italy', 'italy|italia'], ['Spain', 'spain'], ['Germany', 'germany'],
+      ['USA', 'usa|united states'], ['UAE', 'uae'], ['Europe', 'europe|eu'], ['Worldwide', 'worldwide|world ?wide|ships? anywhere|international(ly)?']
+    ].map(([name, words]) => ({ name, re: new RegExp('(?:^|[^a-z0-9])(?:' + words + ')(?![a-z0-9])') }));
+    const DISC_PCT = '(\\d{1,2}(?:[.,]\\d)?)\\s?%';
+    const DISC_PCT_RE = new RegExp('(?:^|[^\\d.,])' + DISC_PCT + '(?!\\s*(?:authentic|genuine|legit|real|original|cotton|wool|silk|cashmere|leather|linen|polyester|nylon|positive|feedback|guaranteed|sure|battery|of (?:the|my|our)))', 'g');
+    const DISC_STAFF_RE = /(^|[^a-z])(staff|employee|colleague|team ?member|vip|private client|insider|members?|card ?holder)\s*(discount|disc|card|price|pricing|rate|sale|code)s?([^a-z]|$)|(^|[^a-z])(friends? ?(and|&|n|\+) ?family|f ?& ?f)([^a-z]|$)|(^|[^a-z])(private sale|vente privee|staff sale)([^a-z]|$)/;
+    const DISC_CODE_RE = /(^|[^a-z])((discount|promo|voucher|coupon|referral|student) ?codes?|use (my |the |this )?code|code at checkout)([^a-z]|$)/;
+    const DISC_VOUCHER_RE = /(^|[^a-z])(vouchers?|gift ?cards?|e-?gift ?cards?|store credit)([^a-z]|$)/;
+    const DISC_CASHBACK_RE = /(^|[^a-z])cash ?back([^a-z]|$)/;
+    const DISC_TAXFREE_RE = /(^|[^a-z])(tax[ -]?free|detaxe|vat (refund|back|free)|tax (refund|back)|global blue|planet tax|tourist tax refund)([^a-z]|$)/;
+    const DISC_OFF_RE = new RegExp(DISC_PCT + '\\s*(off|discount|disc\\b|reduction|remise|rebate|back|saving)|(discount|reduction|remise|save|saving|rebate)\\s*(of\\s*)?(up to\\s*)?' + DISC_PCT + '|(up ?to|till|til)\\s*' + DISC_PCT + '\\s*(off|discount)?');
+    const DISC_BELOW_RRP_RE = /(\d{1,2}\s?%\s*(below|under|less than|off|cheaper than)\s*(the )?(rrp|retail|store price|resale|market|boutique price))|((below|under|less than) (rrp|retail))/;
+    const DISC_ALL_RE = /(^|[^a-z])(all brands|any brands?|every brand|everything|storewide|store wide|sitewide|site wide|whole (store|site|shop)|entire (store|site|shop)|all (items|products|stock|departments)|across the (store|board)|any item)([^a-z]|$)/;
+    const DISC_SERVICE_RE = /(^|[^a-z])(shopping|service|personal shop(per|ping)|can (get|buy|order|source)|order(s|ing)? (through|via|with) me|i can|we can|dm (me )?(for|to)|message me)([^a-z]|$)/;
+    const DISC_INSTORE_RE = /(^|[^a-z])(in ?store|in-store|instore|in person|in shop|in the (store|shop|boutique)|boutiques?|at the till|pick ?up|collect(ion)?)([^a-z]|$)/;
+    const DISC_ONLINE_RE = /(^|[^a-z])(online|website|web ?site|on the (site|app)|app only|delivery|delivered|ships?|shipping|checkout|basket|cart)([^a-z]|$)/;
+    const DISC_FEE_RE = new RegExp(DISC_PCT + '\\s*(fee|commission|charge|cut|service|on top)|(fee|commission|charge|cut|service charge)\\s*(of|is|:|-)?\\s*' + DISC_PCT + '|(i|we) (take|charge|keep|add)\\s*' + DISC_PCT, 'g');
+    const DISC_FEE_AMOUNT_RE = /(fee|commission|charge)\s*(of|is|:|-)?\s*([£€$])\s?(\d{1,4})|([£€$])\s?(\d{1,4})\s*(fee|commission|charge)/;
+    const DISC_MIN_RE = /(min(imum)?\.?\s*(spend|order|purchase|basket)?|spend (over|above|at least|min(imum)?)|orders? (over|above)|when you spend)\s*(of\s*)?[:\-]?\s*([£€$])?\s?(\d[\d,.]*)\s?(k)?\s*([£€$]|eur|gbp|euros?|pounds?)?/;
+    const DISC_NEW_SEASON_RE = /(^|[^a-z])(new season only|ns only|new season items? only|full[ -]price (items? )?only|no sale items|not (on|valid on|for) sale( items)?|excl(udes?|uding)? sale( items)?|non[ -]sale (items )?only)([^a-z]|$)/;
+    const DISC_SALE_ONLY_RE = /(^|[^a-z])((on )?sale items only|only (on )?sale items|sale only)([^a-z]|$)/;
+    const DISC_VALID_WORD = '(valid|ends?|ending|until|till|til|untill|expires?|expiring|runs?|running|last day|before|thru|through|up to|deadline)';
+    const DISC_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    const DISC_MON = '(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
+    const DISC_DATE_RES = [
+      { re: new RegExp('(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:of\\s*)?' + DISC_MON + '(?:,?\\s*(\\d{4}|\\d{2}(?!\\d)))?', 'g'), d: 1, m: 2, y: 3 },
+      { re: new RegExp(DISC_MON + '\\s*(\\d{1,2})(?:st|nd|rd|th)?(?![\\d:])(?:,?\\s*(\\d{4}))?', 'g'), d: 2, m: 1, y: 3 },
+      { re: /(^|[^\d\/.£€$])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{4}|\d{2}))?(?![\d\/.%])/g, d: 2, m: 3, y: 4, numeric: true }
+    ];
+    const DISC_WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    function discIso(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+    function discAddDays(iso, n) { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+    // The end date, as YYYY-MM-DD: "until 24 Dec", "ends 31/12", "today only", "this weekend", "end of
+    // month". Day before month (UK). A date with no year takes the post's, or the next year's when
+    // that would be well before the post. Dates in the text with no "until"-type word only count as
+    // the end of a range ("20-24 Dec") or when it's the only date mentioned.
+    function discValidUntil(f, postedIso) {
+      const posted = (postedIso || '').slice(0, 10);
+      if (!/^\d{4}-\d\d-\d\d$/.test(posted)) return null;
+      const py = +posted.slice(0, 4);
+      if (/(^|[^a-z])(today only|only today|ends? today|until today|tonight only|just today|valid today)([^a-z]|$)/.test(f)) return posted;
+      if (new RegExp(DISC_VALID_WORD + '\\s*(tomorrow)').test(f) || /(^|[^a-z])tomorrow only([^a-z]|$)/.test(f)) return discAddDays(posted, 1);
+      if (/(^|[^a-z])(this weekend|weekend only|over the weekend|till sunday|until sunday)([^a-z]|$)/.test(f)) {
+        const dow = new Date(posted + 'T00:00:00Z').getUTCDay();
+        return discAddDays(posted, (7 - dow) % 7);
+      }
+      if (/(^|[^a-z])(end of (the )?month|month end|eom)([^a-z]|$)/.test(f)) {
+        const t = new Date(Date.UTC(py, +posted.slice(5, 7), 0));
+        return t.toISOString().slice(0, 10);
+      }
+      if (/(^|[^a-z])end of (the )?year([^a-z]|$)/.test(f)) return py + '-12-31';
+      const found = [];
+      DISC_DATE_RES.forEach(p => {
+        p.re.lastIndex = 0;
+        let m;
+        while ((m = p.re.exec(f))) {
+          const day = +m[p.d];
+          const mon = p.numeric ? +m[p.m] : DISC_MONTHS.indexOf(m[p.m].slice(0, 3)) + 1;
+          if (!(day >= 1 && day <= 31 && mon >= 1 && mon <= 12)) continue;
+          let y = m[p.y] ? +m[p.y] : null;
+          if (y != null && y < 100) y += 2000;
+          if (y == null) { y = py; if (discIso(y, mon, day) < discAddDays(posted, -30)) y++; }
+          const at = m.index + (p.numeric ? m[1].length : 0);
+          found.push({ iso: discIso(y, mon, day), at, end: at + m[0].length });
+        }
+      });
+      if (!found.length) return null;
+      found.sort((a, b) => a.at - b.at);
+      const vw = new RegExp(DISC_VALID_WORD + '\\s*(on\\s*|the\\s*|until\\s*)?$');
+      const marked = found.filter(d => vw.test(f.slice(Math.max(0, d.at - 24), d.at)));
+      if (marked.length) return marked[marked.length - 1].iso;
+      const range = /^\s*(\d{1,2})(st|nd|rd|th)?\s*[-–]\s*$/;
+      const ranged = found.filter(d => range.test(f.slice(Math.max(0, d.at - 8), d.at)) || /(\d{1,2})(st|nd|rd|th)?\s*[-–]\s*$/.test(f.slice(Math.max(0, d.at - 8), d.at)));
+      if (ranged.length) return ranged[ranged.length - 1].iso;
+      const weekday = new RegExp(DISC_VALID_WORD + '\\s*(' + DISC_WEEKDAYS.join('|') + ')').exec(f);
+      if (weekday) {
+        const want = DISC_WEEKDAYS.indexOf(weekday[2]);
+        const dow = new Date(posted + 'T00:00:00Z').getUTCDay();
+        return discAddDays(posted, (want - dow + 7) % 7);
+      }
+      return found.length === 1 ? found[0].iso : null;
+    }
+    // opts: { kind, posted (ISO) }. Returns null, or what the card shows.
+    function discountOf(text, opts) {
+      const o = opts || {};
+      if (o.kind === 'request' || o.kind === 'link') return null;
+      const raw = cleanText(text || '');
+      const f = fold(raw).replace(EMOJI_RE, ' ');
+      if (!f.trim() || SPAM_RE.test(f)) return null;
+      // "code KB25OFF" is a discount code; a bag's "date code SD1234" isn't.
+      const fCode = f.replace(/date ?code[^\n]*/g, ' ');
+      const staff = DISC_STAFF_RE.exec(f), voucher = DISC_VOUCHER_RE.test(f);
+      const code = DISC_CODE_RE.test(fCode) || /(^|[^a-z])(code|promo)\s*[:\-]?\s*["“']?[a-z0-9]*[a-z][a-z0-9]*\d[a-z0-9]*([^a-z0-9]|$)/.test(fCode);
+      const cashback = DISC_CASHBACK_RE.test(f), taxfree = DISC_TAXFREE_RE.test(f), off = DISC_OFF_RE.test(f);
+      if (!staff && !code && !voucher && !cashback && !taxfree && !off) return null;
+      const stores = DISC_STORES.filter(s => s.re.test(f));
+      // An item's asking price says it's a listing; a minimum spend or a fee isn't one.
+      const priced = findPrices(raw.replace(new RegExp(DISC_MIN_RE.source, 'gi'), ' ').replace(new RegExp(DISC_FEE_AMOUNT_RE.source, 'gi'), ' '), null, null).filter(p => !p.rrp).length > 0;
+      const service = DISC_SERVICE_RE.test(f);
+      const strong = staff || code || cashback;
+      // "x% off" alone, or only a voucher / tax-free mention: a discount offer when it's about a
+      // shop (a store named, "everything", "in store/online") or offered as a service, never a
+      // listing ("£450, 20% off for a quick sale", "30% below retail").
+      if (!strong) {
+        if (DISC_BELOW_RRP_RE.test(f) && !stores.length) return null;
+        if (priced && !stores.length) return null;
+        const aboutShop = stores.length || DISC_ALL_RE.test(f) || service || (off && (DISC_INSTORE_RE.test(f) || DISC_ONLINE_RE.test(f)));
+        if (!aboutShop) return null;
+      }
+      // Fees and commissions first, so their % isn't read as the discount.
+      let fee = null;
+      DISC_FEE_RE.lastIndex = 0;
+      const fm = DISC_FEE_RE.exec(f);
+      if (fm) { const v = parseFloat((fm[1] || fm[4] || fm[6] || '').replace(',', '.')); if (v > 0 && v < 50) fee = { pct: v }; }
+      if (!fee) { const fa = DISC_FEE_AMOUNT_RE.exec(f); if (fa) fee = { amount: +(fa[4] || fa[6]), currency: curOf(fa[3] || fa[5]) }; }
+      // The tax refund isn't the store's discount: "10% off + 12% détaxe" is 10% off, tax free too.
+      const TAX_PCT_RE = /\d{1,2}(?:[.,]\d)?\s?%\s*(back|refund|detaxe|tax|vat)|(tax[ -]?free|detaxe|vat refund|tax refund)\s*(of\s*)?(up to\s*)?\d{1,2}(?:[.,]\d)?\s?%/g;
+      const offReal = new RegExp(DISC_OFF_RE.source).test(f.replace(TAX_PCT_RE, ' '));
+      const noFee = taxfree && offReal ? f.replace(DISC_FEE_RE, ' ').replace(TAX_PCT_RE, ' ') : f.replace(DISC_FEE_RE, ' ');
+      const pcts = [];
+      DISC_PCT_RE.lastIndex = 0;
+      let pm;
+      while ((pm = DISC_PCT_RE.exec(noFee))) { const v = parseFloat(pm[1].replace(',', '.')); if (v >= 1 && v <= 90) pcts.push(v); }
+      let pct = pcts.length ? Math.max(...pcts) : null;
+      let upTo = pcts.length > 1 && new Set(pcts).size > 1 || /(^|[^a-z])(up ?to|upto|max(imum)?|as much as)\s*\d/.test(noFee) || /\d\s?%?\s*(-|–|to)\s*\d{1,2}\s?%/.test(noFee);
+      // "£500 Harrods gift card for £400" is 20% off.
+      if (pct == null && voucher) {
+        const vm = /([£€$])\s?(\d[\d,]*)\s*[a-z' ]{0,30}?(gift ?card|voucher|credit)[^£€$\n]{0,40}?(for|at|selling for|price|only)\s*[£€$]\s?(\d[\d,]*)/.exec(f);
+        if (vm) { const a = +vm[2].replace(/,/g, ''), b = +vm[5].replace(/,/g, ''); if (a > b && b > 0) { pct = Math.round((a - b) / a * 100); upTo = false; } }
+      }
+      if (strong && priced && pct == null && !stores.length) return null;   // "Dior bag £2,600, bought with my staff discount"
+      const type = staff ? (/vip|private client|insider|members?|card ?holder/.test(staff[0]) ? 'vip' : /friend|f ?&/.test(staff[0]) ? 'ff' : /private sale|vente privee/.test(staff[0]) ? 'private_sale' : 'staff')
+        : code ? 'code' : cashback ? 'cashback' : voucher ? 'voucher' : taxfree && !offReal ? 'tax_free' : 'percent';
+      // Brands: those named, less any the post excludes; "all brands" / "everything" when it says so.
+      const excluded = new Set();
+      const exclRe = /(^|[^a-z])(excl(\.|uding|udes?|usions?)?|except( for)?|not (valid |available )?(on|for)|(doesn'?t|does not|won'?t) (include|cover|work (on|for))|apart from|other than)([^\n.;]{0,80})/g;
+      let em;
+      while ((em = exclRe.exec(f))) findBrands(em[em.length - 1]).forEach(b => excluded.add(b.name));
+      const noRe = /(^|[^a-z])no ([a-z][a-z &'.\-]{1,40})/g;
+      while ((em = noRe.exec(f))) findBrands(em[2].split(/[,\n]/)[0]).forEach(b => excluded.add(b.name));
+      const postExcl = /([^\n.;]{0,60})\b(excluded|not included|exempt|don'?t count)\b/g;
+      while ((em = postExcl.exec(f))) findBrands(em[1].split(/[,:]/).pop()).forEach(b => excluded.add(b.name));
+      const storeNames = new Set(stores.map(s => fold(s.name)));
+      const brands = findBrands(raw).map(b => b.name).filter(n => !excluded.has(n) && !storeNames.has(fold(n)) && !/^apple$/i.test(n));
+      const allBrands = DISC_ALL_RE.test(f);
+      // In store / online
+      const inStore = DISC_INSTORE_RE.test(f), online = DISC_ONLINE_RE.test(f) || (code && !inStore);
+      const onlineStore = stores.length && stores.every(s => s.side == null && !s.city && /farfetch|porter|theresa|ssense|24s|luisa/i.test(s.name));
+      const where = inStore && online ? 'both' : inStore ? 'store' : online || onlineStore ? 'online' : null;
+      // Where: places the post names, else the store's own city.
+      let location = DISC_PLACES.filter(p => p.re.test(f)).map(p => p.name);
+      if (!location.length) location = [...new Set(stores.map(s => s.city).filter(Boolean))];
+      // Which price the discount comes off (the calculator): a Paris store's is the FR price, a
+      // UK store's the UK price; else by place.
+      const sides = new Set(stores.map(s => s.side).filter(Boolean));
+      let side = sides.size === 1 ? [...sides][0] : null;
+      if (!side) {
+        const fr = location.some(l => /^(Paris|France)$/.test(l)), uk = location.some(l => /^(London|UK|Manchester|Birmingham|Glasgow|Edinburgh|Leeds|Liverpool|Bicester)$/.test(l));
+        side = fr && !uk ? 'fr' : uk && !fr ? 'uk' : null;
+      }
+      // Conditions
+      let minSpend = null;
+      const mm = DISC_MIN_RE.exec(f);
+      if (mm) {
+        let amt = parseFloat(mm[9].replace(/,/g, ''));
+        if (mm[10]) amt *= 1000;
+        if (amt >= 20) minSpend = { amount: amt, currency: curOf(mm[8] || mm[11] || '') || (side === 'fr' ? 'EUR' : 'GBP') };
+      }
+      const season = DISC_NEW_SEASON_RE.test(f) ? 'new_season' : DISC_SALE_ONLY_RE.test(f) ? 'sale_only' : null;
+      const cm = /(^|[^a-z0-9])(?:code|promo|coupon)\s*[:\-]?\s*["“']?([A-Z0-9][A-Z0-9_-]{3,19})(?![A-Za-z0-9])/.exec(raw.replace(/date code[^\n]*/gi, ''));
+      const codeText = cm && /[A-Z]/.test(cm[2]) && !/^(CODE|PROMO|COUPON)$/.test(cm[2]) ? cm[2] : null;
+      return {
+        type, pct, upTo: !!(upTo && pct != null), taxFree: taxfree, stores: stores.map(s => s.name), side,
+        brands: [...new Set(brands)], allBrands, excluded: [...excluded], where, location,
+        minSpend, season, fee, validUntil: discValidUntil(f, o.posted), code: codeText
+      };
+    }
+
     function dbRow(r) {
       return {
         id: r.id, kind: r.kind, is_listing: r.is_listing, section: r.section, section_set_by_user: !!r.section_set_by_user,
@@ -13370,7 +13632,8 @@
       groupFromFileName, groupKey, parseSender, mediaKind, parseHtmlExport, parseTxtExport, parseCsvExport, parseCsvRows, parseExport,
       assignHashes, hashVariants, buildPosts, findBrands, findPrices, askingPrice, findSize, findCondition, itemName,
       findRefs, refBase, brandFromRef, mainCurrency, dollarOf, chatMoney, withoutPrices, findModel, findWatchYear, findWatchSet, postKind, analyseText, splitItems, analysePost,
-      linksFromMessages, refreshDerived, createStore, addItem, createLinkStore, addLink, waInviteName, linkLabel, prepareChat, isoOf, dbRow, dbLinkRow
+      linksFromMessages, refreshDerived, createStore, addItem, createLinkStore, addLink, waInviteName, linkLabel, prepareChat, isoOf, dbRow, dbLinkRow,
+      tokens, jaccard, discountOf, discValidUntil
     };
   })();
   // @mp-rules-end
@@ -13392,7 +13655,7 @@
   let mpLastImport = null;
   let mpLoading = null;
   let mpBusy = false;
-  let mpSection = 'fashion', mpLinkSub = 'links', mpWtsSub = 'fashion';   // mpSection: fashion | watch (WTS) | wtb | links
+  let mpSection = 'fashion', mpLinkSub = 'links', mpWtsSub = 'fashion';   // mpSection: fashion | watch (WTS) | wtb | discounts | links
   let mpCards = [], mpShown = 0;
   let mpRates = null;         // GBP per unit of each currency
   let mpRatesVersion = 0;
@@ -13533,6 +13796,7 @@
     r._s = fold4search([r.brand, r.item, r.raw_text, r.watch_ref, r.watch_model, r.size, r.condition,
       r.sellers.map(s => (s.name || '') + ' ' + (s.phone || '')).join(' '), r.groups.map(g => g.name).join(' ')].join(' '));
     r._ref = r.watch_ref ? MP.refBase(r.watch_ref) : null;
+    r._disc = r.kind === 'listing' || r.kind === 'chat' ? MP.discountOf(r.raw_text, { kind: r.kind, posted: r.last_seen || r.first_seen }) : null;
     return r;
   }
   function fold4search(s) { return MP.fold(s).replace(/\s+/g, ' '); }
@@ -13615,7 +13879,7 @@
     el('mpStats').textContent = last + (mpRows.length
       ? posts.toLocaleString('en-GB') + (posts === 1 ? ' post' : ' posts') + ' from ' + groups.size + (groups.size === 1 ? ' group, ' : ' groups, ') + mpRows.length.toLocaleString('en-GB') + ' after removing duplicates.'
       : 'Export a WhatsApp group (Export chat, with media) and tap Import chats.');
-    const vis = sec => mpRows.filter(r => r.section === sec && !r.hidden && mpNamed(r)).length;
+    const vis = sec => mpRows.filter(r => r.section === sec && !r.hidden && !r._disc && mpNamed(r)).length;
     const nf = vis('fashion'), nw = vis('watch');
     el('mpNFashion').textContent = nf.toLocaleString('en-GB');
     el('mpNWatch').textContent = nw.toLocaleString('en-GB');
@@ -13623,12 +13887,15 @@
     // WTB: the posts someone's selling for (what the section opens on).
     el('mpNWtb').textContent = mpWtb ? mpWtbCounts().matched.toLocaleString('en-GB') : '';
     el('mpNLinks').textContent = mpLinks ? mpVisibleLinks().length.toLocaleString('en-GB') : '';
+    const nd = mpDiscCount();
+    el('mpNDisc').textContent = nd == null ? '' : nd.toLocaleString('en-GB');
   }
   function mpSectionRows(sec) {
     const f = mpFilters[sec];
-    let rows = (mpRows || []).filter(r => r.section === sec);
+    // Discount offers are in Discounts, not WTS.
+    let rows = (mpRows || []).filter(r => r.section === sec && !r._disc);
     // WTB posts have their own section; this only adds the posts that are neither (chat).
-    if (f.chat && mpExtra) rows = rows.concat(mpExtra.filter(r => r.section === sec && r.kind === 'chat'));
+    if (f.chat && mpExtra) rows = rows.concat(mpExtra.filter(r => r.section === sec && r.kind === 'chat' && !r._disc));
     return rows;
   }
   function mpOptions(values) {
@@ -13639,7 +13906,7 @@
   function mpBuildFilters() {
     const box = el('mpFilters');
     box.innerHTML = '';
-    if (mpSection === 'links') return;
+    if (mpSection === 'links' || mpSection === 'discounts') return;
     if (mpSection === 'wtb') { mpWtbBuildFilters(box); return; }
     const sec = mpSection, f = mpFilters[sec], rows = mpSectionRows(sec).filter(r => !r.hidden && (f.noname || mpNamed(r)));
     const select = (label, key, opts, wide) => {
@@ -13768,7 +14035,7 @@
     return x - y;
   }
   function mpApply() {
-    if (mpSection === 'links') return;
+    if (mpSection === 'links' || mpSection === 'discounts') return;
     const sort = el('mpSort').value;
     el('mpGrid').classList.toggle('mp-wtb-list', mpSection === 'wtb');
     if (mpSection === 'wtb') {
@@ -15321,16 +15588,18 @@
   function mpRenderAll() {
     mpRenderStats();
     mpImgRenderRow();
-    const links = mpSection === 'links', wtb = mpSection === 'wtb';
-    const top = links ? 'links' : wtb ? 'wtb' : 'wts';
-    el('mpListPane').hidden = links;
+    const links = mpSection === 'links', wtb = mpSection === 'wtb', disc = mpSection === 'discounts';
+    const top = links ? 'links' : wtb ? 'wtb' : disc ? 'discounts' : 'wts';
+    el('mpListPane').hidden = links || disc;
     el('mpLinksPane').hidden = !links;
+    el('mpDiscPane').hidden = !disc;
     el('mpWtsSeg').hidden = top !== 'wts';
     el('mpWtbIntro').hidden = !wtb;
     el('mpSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sec === top)));
     el('mpWtsSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sub === mpWtsSub)));
     el('mpLinkSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sub === mpLinkSub)));
     if (links) { mpRenderLinks(); return; }
+    if (disc) { mpDiscRender(); return; }
     mpSortMenu(wtb ? 'wtb' : 'wts');
     el('mpSearch').placeholder = wtb ? 'Search what they want, brand, buyer…' : mpSection === 'watch' ? 'Search reference, model, brand, seller…' : 'Search brand, item, seller…';
     if (!el('mpFilters').hidden) mpBuildFilters();
@@ -15368,6 +15637,427 @@
     if (!box.hidden) mpBuildFilters();
   });
   el('mpBack').addEventListener('click', () => switchTab('home'));
+
+  // ---- Discounts (see "Discounts" in CLAUDE.md) ----
+  // Posts offering a discount (MP.discountOf, read from each post's text on load), the same offer
+  // from several people or groups shown once. They're left out of WTS. Expired ones (a known end
+  // date before today) go to the bottom, greyed.
+  const MP_DISC_TYPE = { staff: 'Staff discount', vip: 'VIP discount', ff: 'Friends & family', private_sale: 'Private sale', code: 'Discount code',
+    cashback: 'Cashback', voucher: 'Voucher', tax_free: 'Tax free', percent: 'Discount' };
+  const MP_DISC_SEASON = { new_season: 'Full price / new season only', sale_only: 'Sale items only' };
+  const MP_DISC_WHERE = { store: 'In store', online: 'Online', both: 'In store and online' };
+  const mpDiscFilter = { store: '', brand: '', where: '', min: '', place: '', hidden: false };
+  function mpDiscHeadline(d) {
+    if (d.pct == null) return MP_DISC_TYPE[d.type] || 'Discount';
+    const n = (d.upTo ? 'Up to ' : '') + d.pct + '%';
+    if (d.type === 'tax_free') return n + ' back';
+    if (d.type === 'cashback') return n + ' cashback';
+    return n + ' off';
+  }
+  function mpDiscWhere(d) { return d.stores.length ? d.stores.join(', ') : d.brands.length && !d.allBrands ? d.brands.slice(0, 3).join(', ') + (d.stores.length ? '' : ' boutiques') : 'Store not said'; }
+  function mpDiscBrands(d) {
+    if (d.allBrands) return 'All brands';
+    if (d.brands.length) return d.brands.join(', ');
+    return 'Brands not said';
+  }
+  function mpDiscConditions(d) {
+    const out = [];
+    if (d.minSpend) out.push('Min spend ' + mpFmtPrice(d.minSpend.amount, d.minSpend.currency));
+    if (d.excluded.length) out.push('Not ' + d.excluded.join(', '));
+    if (d.season) out.push(MP_DISC_SEASON[d.season]);
+    if (d.fee) out.push(d.fee.pct != null ? d.fee.pct + '% fee' : mpFmtPrice(d.fee.amount, d.fee.currency || 'GBP') + ' fee');
+    if (d.taxFree && d.type !== 'tax_free') out.push('Tax free too');
+    return out;
+  }
+  function mpDiscGroupsBuild() {
+    const rows = (mpRows || []).concat(mpExtra || []).filter(r => r._disc);
+    rows.sort((a, b) => (b.last_seen > a.last_seen ? 1 : b.last_seen < a.last_seen ? -1 : 0));
+    const groups = [];
+    rows.forEach(r => {
+      const key = MP.textKey(r.raw_text || ''), toks = MP.tokens(r.raw_text || ''), d = r._disc;
+      const same = groups.find(g => g.key === key || (g.d.type === d.type && g.d.pct === d.pct && g.d.stores.join() === d.stores.join() && MP.jaccard(g.toks, toks) >= 0.8));
+      if (same) { same.rows.push(r); return; }
+      groups.push({ key, toks, d: Object.assign({}, d), rows: [r] });
+    });
+    const today = londonToday();
+    groups.forEach(g => {
+      // The newest post's reading, gaps filled from the others.
+      g.rows.slice(1).forEach(r => Object.keys(r._disc).forEach(k => {
+        const v = g.d[k];
+        if (v == null || v === '' || (Array.isArray(v) && !v.length)) g.d[k] = r._disc[k];
+      }));
+      const sellers = new Map(), groupsBy = new Map();
+      g.rows.forEach(r => {
+        r.sellers.forEach(s => {
+          const x = sellers.get(s.key);
+          if (!x) sellers.set(s.key, Object.assign({}, s, { groups: (s.groups || []).slice() }));
+          else { x.count = (x.count || 1) + (s.count || 1); if (s.last > x.last) x.last = s.last; (s.groups || []).forEach(n => { if (!x.groups.includes(n)) x.groups.push(n); }); if (!x.phone) x.phone = s.phone; }
+        });
+        r.groups.forEach(gr => { const x = groupsBy.get(gr.name); if (x) x.count += gr.count || 1; else groupsBy.set(gr.name, { name: gr.name, count: gr.count || 1 }); });
+      });
+      g.sellers = [...sellers.values()].sort((a, b) => (b.last > a.last ? 1 : -1));
+      g.groups = [...groupsBy.values()].sort((a, b) => b.count - a.count);
+      g.first = g.rows.reduce((a, r) => (!a || (r.first_seen && r.first_seen < a) ? r.first_seen : a), null);
+      g.last = g.rows[0].last_seen;
+      g.posts = g.rows.reduce((a, r) => a + (r.repost_count || 1), 0);
+      g.hidden = g.rows.every(r => r.hidden);
+      g.expired = !!(g.d.validUntil && g.d.validUntil < today);
+      g._s = fold4search([g.rows.map(r => r.raw_text).join(' '), g.d.stores.join(' '), g.d.brands.join(' '), MP_DISC_TYPE[g.d.type],
+        g.sellers.map(s => (s.name || '') + ' ' + (s.phone || '')).join(' '), g.groups.map(x => x.name).join(' '), g.d.location.join(' ')].join(' '));
+    });
+    return groups;
+  }
+  function mpDiscFiltered(groups) {
+    const f = mpDiscFilter;
+    const q = fold4search(el('mpDiscSearch').value.trim());
+    const words = q ? q.split(' ') : [];
+    return groups.filter(g => {
+      if (f.hidden ? !g.hidden : g.hidden) return false;
+      const d = g.d;
+      if (f.store && !(f.store === '__brand' ? !d.stores.length : d.stores.includes(f.store))) return false;
+      if (f.brand && !(f.brand === '__all' ? d.allBrands : (d.brands.includes(f.brand) || (d.allBrands && !d.excluded.includes(f.brand))))) return false;
+      if (f.where && !(d.where === f.where || d.where === 'both')) return false;
+      if (f.min && !(d.pct != null && d.pct >= +f.min)) return false;
+      if (f.place && !d.location.includes(f.place)) return false;
+      return !words.length || words.every(w => g._s.includes(w));
+    });
+  }
+  function mpDiscBuildFilters(groups) {
+    const box = el('mpDiscFilters');
+    box.innerHTML = '';
+    const vis = groups.filter(g => !g.hidden);
+    const select = (label, key, opts, first) => {
+      const l = mpEl('label', '', label);
+      const s = document.createElement('select');
+      s.appendChild(new Option(first || 'Any', ''));
+      opts.forEach(([v, t]) => s.appendChild(new Option(t, v)));
+      s.value = mpDiscFilter[key];
+      s.addEventListener('change', () => { mpDiscFilter[key] = s.value; mpDiscRender(); });
+      l.appendChild(s);
+      box.appendChild(l);
+    };
+    const stores = mpOptions([].concat(...vis.map(g => g.d.stores)));
+    const noStore = vis.filter(g => !g.d.stores.length).length;
+    select('Store', 'store', stores.concat(noStore ? [['__brand', 'Brand boutiques / not said (' + noStore + ')']] : []));
+    // Brands named in the posts plus the app's own brands: picking one shows the offers that name
+    // it and the all-brand ones that don't exclude it.
+    const allN = vis.filter(g => g.d.allBrands).length;
+    const brandNames = new Set([].concat(...vis.map(g => g.d.brands)).concat(Object.keys(BRANDS).map(k => BRANDS[k].name)));
+    const fits = (g, b) => g.d.brands.includes(b) || (g.d.allBrands && !g.d.excluded.includes(b));
+    const brandOpts = [...brandNames].map(b => [b, vis.filter(g => fits(g, b)).length]).filter(x => x[1])
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([b, n]) => [b, b + ' (' + n + ')']);
+    select('Brand', 'brand', (allN ? [['__all', 'All brands (' + allN + ')']] : []).concat(brandOpts));
+    select('In store / online', 'where', [['store', 'In store'], ['online', 'Online']]);
+    select('At least', 'min', [10, 15, 20, 25, 30, 40, 50].map(n => [String(n), n + '% off']));
+    select('Location', 'place', mpOptions([].concat(...vis.map(g => g.d.location))));
+    const l = mpEl('label', 'mp-check mp-wide');
+    const c = document.createElement('input');
+    c.type = 'checkbox'; c.checked = mpDiscFilter.hidden;
+    c.addEventListener('change', () => { mpDiscFilter.hidden = c.checked; mpDiscRender(); });
+    l.appendChild(c);
+    l.appendChild(document.createTextNode('Show only hidden discounts'));
+    box.appendChild(l);
+    const foot = mpEl('div', 'mp-filters-foot');
+    const clear = mpEl('button', '', 'Clear filters');
+    clear.type = 'button';
+    clear.addEventListener('click', () => { Object.assign(mpDiscFilter, { store: '', brand: '', where: '', min: '', place: '', hidden: false }); mpDiscRender(); });
+    foot.appendChild(mpEl('span', ''));
+    foot.appendChild(clear);
+    box.appendChild(foot);
+  }
+  function mpDiscCount() {
+    if (!mpExtra) return null;
+    return mpDiscGroupsBuild().filter(g => !g.hidden && !g.expired).length;
+  }
+  async function mpDiscRender() {
+    const list = el('mpDiscList'), empty = el('mpDiscEmpty');
+    if (!db || !mpRows) {
+      list.innerHTML = '';
+      empty.hidden = false;
+      empty.textContent = !db ? 'Add your Supabase details in Settings to use the Marketplace.' : 'Loading…';
+      return;
+    }
+    if (!mpExtra) {
+      list.innerHTML = '';
+      empty.hidden = false;
+      empty.textContent = 'Reading the chat posts…';
+      try { await mpLoadExtra(); } catch (e) { empty.textContent = 'Couldn’t load the chat posts: ' + (e.message || e); return; }
+      mpRenderStats();
+      if (mpSection !== 'discounts') return;
+    }
+    const all = mpDiscGroupsBuild();
+    if (!el('mpDiscFilters').hidden) mpDiscBuildFilters(all);
+    const shown = mpDiscFiltered(all);
+    const sort = el('mpDiscSort').value;
+    shown.sort((a, b) => (a.expired - b.expired) ||
+      (sort === 'pct' ? (b.d.pct || 0) - (a.d.pct || 0) : sort === 'groups' ? b.groups.length - a.groups.length : 0) ||
+      (b.last > a.last ? 1 : b.last < a.last ? -1 : 0));
+    const nf = ['store', 'brand', 'where', 'min', 'place'].filter(k => mpDiscFilter[k]).length + (mpDiscFilter.hidden ? 1 : 0);
+    el('mpDiscFiltersBtn').textContent = nf ? 'Filters · ' + nf : 'Filters';
+    el('mpDiscFiltersBtn').classList.toggle('on', !!nf);
+    const live = shown.filter(g => !g.expired).length;
+    el('mpDiscCount').textContent = shown.length.toLocaleString('en-GB') + (shown.length === 1 ? ' discount' : ' discounts') + (shown.length > live ? ' · ' + (shown.length - live) + ' expired' : '');
+    list.innerHTML = '';
+    empty.hidden = !!shown.length;
+    if (!shown.length) empty.textContent = all.length ? 'Nothing matches. Try clearing a filter.' : 'No discounts found in your groups yet. They show up here after an import: staff and VIP discounts, codes, vouchers, cashback, tax-free shopping.';
+    const frag = document.createDocumentFragment();
+    shown.forEach(g => frag.appendChild(mpDiscCard(g)));
+    list.appendChild(frag);
+  }
+  function mpDiscCard(g) {
+    const d = g.d;
+    const b = mpEl('button', 'mp-disc' + (g.expired ? ' expired' : ''));
+    b.type = 'button';
+    const top = mpEl('div', 'mp-disc-top');
+    top.appendChild(mpEl('span', 'mp-disc-pct', mpDiscHeadline(d)));
+    top.appendChild(mpEl('span', 'mp-disc-store', mpDiscWhere(d)));
+    b.appendChild(top);
+    const kind = d.type !== 'percent' && d.pct != null ? MP_DISC_TYPE[d.type] : null;
+    b.appendChild(mpEl('div', 'mp-disc-line', [kind, mpDiscBrands(d), MP_DISC_WHERE[d.where], d.location.join(', ')].filter(Boolean).join(' · ')));
+    const cond = mpDiscConditions(d);
+    if (cond.length) b.appendChild(mpEl('div', 'mp-disc-line mp-disc-cond', cond.join(' · ')));
+    const who = g.sellers.length > 1 ? g.sellers.length + ' people' : g.sellers.length ? mpSellerLabel(g.sellers[0]) : 'Unknown';
+    b.appendChild(mpEl('div', 'mp-disc-foot', [
+      g.expired ? 'Expired ' + mpDay(d.validUntil) : d.validUntil ? 'Until ' + mpDay(d.validUntil) : 'No end date given',
+      who + ' · ' + g.groups.length + (g.groups.length === 1 ? ' group' : ' groups'),
+      mpAgo(g.last)
+    ].join(' · ')));
+    b.addEventListener('click', () => mpOpenDiscount(g));
+    return b;
+  }
+  // "Hi, is the 20% staff discount at Harrods still available?"
+  function mpDiscWaText(d) {
+    const what = d.type === 'tax_free' ? 'tax-free shopping' : (d.pct != null ? d.pct + '% ' : '') + (MP_DISC_TYPE[d.type] || 'discount').toLowerCase();
+    return 'Hi, is the ' + what + (d.stores.length ? ' at ' + d.stores[0] : '') + ' still available?';
+  }
+  function mpOpenDiscount(g) {
+    const d = g.d;
+    const body = mpDetailOpen('Discount');
+    const head = mpEl('div', 'mp-disc-top');
+    head.appendChild(mpEl('span', 'mp-disc-pct', mpDiscHeadline(d)));
+    head.appendChild(mpEl('span', 'mp-disc-store', mpDiscWhere(d)));
+    body.appendChild(head);
+    const chips = [MP_DISC_TYPE[d.type], mpDiscBrands(d), MP_DISC_WHERE[d.where] || 'In store / online not said', d.location.length ? d.location.join(', ') : 'Location not said'].filter(Boolean);
+    const c = mpEl('div', 'mp-chips');
+    chips.forEach(t => c.appendChild(mpEl('span', '', t)));
+    body.appendChild(c);
+    const cond = mpDiscConditions(d);
+    body.appendChild(mpEl('div', 'mp-d-h', 'Conditions'));
+    body.appendChild(mpEl('p', 'mp-d-reposts', cond.length ? cond.join(' · ') : 'None mentioned. Check with them.'));
+    if (d.code) {
+      const row = mpEl('p', 'mp-d-reposts', 'Code: ');
+      row.appendChild(mpEl('b', '', d.code));
+      body.appendChild(row);
+    }
+    body.appendChild(mpEl('p', 'mp-d-reposts' + (g.expired ? ' mp-disc-exp' : ''), (g.expired ? 'Expired ' + mpDay(d.validUntil) : d.validUntil ? 'Valid until ' + mpDay(d.validUntil) : 'No end date given') +
+      ' · posted ' + mpDay(g.first) + (g.last && mpDay(g.last) !== mpDay(g.first) ? ', latest ' + mpDay(g.last) : '') +
+      ' · in ' + g.groups.length + (g.groups.length === 1 ? ' group' : ' groups') + ' · ' + g.posts + (g.posts === 1 ? ' post' : ' posts')));
+    body.appendChild(mpEl('div', 'mp-d-h', g.sellers.length > 1 ? 'Who’s offering it' : 'Offered by'));
+    g.sellers.forEach(s => {
+      const row = mpEl('div', 'mp-seller');
+      const main = mpEl('div', 'mp-seller-main');
+      main.appendChild(mpEl('div', 'mp-seller-name', mpSellerLabel(s)));
+      main.appendChild(mpEl('div', 'mp-seller-sub', [s.name && s.phone ? mpPhone(s.phone) : '', (s.count || 1) + '× in ' + (s.groups || []).length + ((s.groups || []).length === 1 ? ' group' : ' groups'), mpAgo(s.last)].filter(Boolean).join(' · ')));
+      row.appendChild(main);
+      const digits = String(s.phone || '').replace(/\D/g, '');
+      if (digits.length >= 8) {
+        const a = mpEl('a', 'mp-wa', 'Message');
+        a.href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(mpDiscWaText(d));
+        a.target = '_blank'; a.rel = 'noopener';
+        row.appendChild(a);
+      }
+      body.appendChild(row);
+    });
+    body.appendChild(mpDiscCalc(g));
+    body.appendChild(mpEl('div', 'mp-d-h', 'Groups'));
+    body.appendChild(mpEl('p', 'mp-d-reposts', g.groups.map(x => x.name + (x.count > 1 ? ' ×' + x.count : '')).join(' · ')));
+    body.appendChild(mpEl('div', 'mp-d-h', g.rows.length > 1 ? 'Original post (newest)' : 'Original post'));
+    body.appendChild(mpEl('div', 'mp-raw', g.rows[0].raw_text || ''));
+    const actions = mpEl('div', 'mp-detail-actions');
+    const note = mpEl('p', 'mp-d-note');
+    const hide = mpEl('button', 'btn-secondary', g.hidden ? 'Unhide' : 'Hide');
+    hide.type = 'button';
+    hide.addEventListener('click', async () => {
+      const next = !g.hidden;
+      note.textContent = 'Saving…';
+      const { error } = await db.from('marketplace_posts').update({ hidden: next }).in('id', g.rows.map(r => r.id));
+      if (error) { note.textContent = 'Couldn’t save: ' + error.message; note.classList.add('err'); return; }
+      g.rows.forEach(r => { r.hidden = next; });
+      mpCloseDetail();
+      mpRenderAll();
+    });
+    actions.appendChild(hide);
+    body.appendChild(actions);
+    body.appendChild(note);
+  }
+
+  // A quick "what would it cost with this discount" for one product: a link (matched to the
+  // catalog, or typed / found on Google) or a catalog pick, against the normal FR détaxe cost.
+  function mpDiscCalc(g) {
+    const d = g.d;
+    const box = mpEl('div', 'mp-calc');
+    box.appendChild(mpEl('div', 'mp-d-h', 'What would it cost?'));
+    let run = 0, side = d.side;
+    const seg = mpEl('div', 'seg');
+    const mkSeg = (wrap, items, current, onPick) => items.map(([v, t]) => {
+      const b = mpEl('button', '', t);
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(v === current));
+      b.addEventListener('click', () => { wrap.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x === b))); onPick(v); });
+      wrap.appendChild(b);
+      return b;
+    });
+    const linkWrap = mpEl('div', 'mp-calc-src');
+    const link = document.createElement('input');
+    link.type = 'url'; link.className = 'catalog-search'; link.placeholder = 'Paste a product link'; link.autocomplete = 'off';
+    const linkNote = mpEl('p', 'pc-hint');
+    linkWrap.append(link, linkNote);
+    const catWrap = mpEl('div', 'mp-calc-src');
+    catWrap.hidden = true;
+    const search = document.createElement('input');
+    search.type = 'text'; search.className = 'catalog-search'; search.placeholder = 'Search catalog…'; search.autocomplete = 'off';
+    const catList = mpEl('div', 'catalog-list pc-pick');
+    catWrap.append(search, catList);
+    mkSeg(seg, [['link', 'Link'], ['catalog', 'From catalog']], 'link', v => {
+      linkWrap.hidden = v !== 'link';
+      catWrap.hidden = v !== 'catalog';
+      if (v === 'catalog') renderCat();
+    });
+    box.append(seg, linkWrap, catWrap);
+    const nameLine = mpEl('p', 'mp-calc-name');
+    box.appendChild(nameLine);
+    const grid = mpEl('div', 'mp-calc-grid');
+    const field = (label, value, step) => {
+      const l = mpEl('label', '', label);
+      const i = document.createElement('input');
+      i.type = 'number'; i.min = '0'; i.step = step || '0.01'; i.inputMode = 'decimal';
+      if (value != null) i.value = value;
+      i.addEventListener('input', calc);
+      l.appendChild(i);
+      grid.appendChild(l);
+      return i;
+    };
+    const fr = field('FR price €'), uk = field('UK price £');
+    const pct = field('Discount %', d.pct, '0.5');
+    const feePct = field('Fee %', d.fee && d.fee.pct != null ? d.fee.pct : null, '0.5');
+    box.appendChild(grid);
+    const name = { value: '' };
+    if (!d.side) {
+      box.appendChild(mpEl('div', 'mp-calc-label', 'The discount comes off the'));
+      const sideSeg = mpEl('div', 'seg');
+      mkSeg(sideSeg, [['fr', 'FR price (Paris)'], ['uk', 'UK price']], null, v => { side = v; calc(); });
+      box.appendChild(sideSeg);
+    }
+    const out = mpEl('div', 'mp-calc-out');
+    box.appendChild(out);
+    const feeAmount = d.fee && d.fee.amount != null ? d.fee : null;
+    const setProduct = p => {
+      fr.value = p.eu_retail != null ? p.eu_retail : '';
+      uk.value = p.uk_retail != null ? p.uk_retail : '';
+      nameLine.textContent = [p.brand, p.product_name].filter(Boolean).join(' · ');
+      calc();
+    };
+    let linkTimer = null;
+    link.addEventListener('input', () => {
+      clearTimeout(linkTimer);
+      linkTimer = setTimeout(async () => {
+        const mine = ++run;
+        linkNote.textContent = '';
+        const raw = link.value.trim();
+        if (!raw) return;
+        const info = pcLinkInfo(raw);
+        if (!info) { linkNote.textContent = 'That isn’t a link.'; return; }
+        if (info.retailer) { linkNote.textContent = info.retailer + ' is a shop, not the brand: type the FR and UK prices, or paste the brand’s own link.'; return; }
+        const hit = await catalogMatchForLink(info);
+        if (mine !== run) return;
+        if (hit) { setProduct(hit); linkNote.textContent = 'In the catalog: its prices are filled in.'; return; }
+        nameLine.textContent = [info.brand, info.name].filter(Boolean).join(' · ');
+        linkNote.textContent = 'Not in the catalog. Type the prices, or ';
+        const find = mpEl('button', 'pc-link-btn', 'find them on Google');
+        find.type = 'button';
+        find.addEventListener('click', () => lookupLinkPrices(info, { fr, uk, name }, linkNote, () => mine === run).then(calc));
+        linkNote.appendChild(find);
+        linkNote.appendChild(document.createTextNode(' (uses Serper credits).'));
+      }, 500);
+    });
+    async function renderCat() {
+      if (!catalogRows.length && db) { catList.innerHTML = '<p class="pc-none">Loading the catalog…</p>'; catalogRows = await loadCatalog(); }
+      catList.innerHTML = '';
+      const q = search.value.trim().toLowerCase();
+      const rows = catalogRows.filter(e => !q || (e.product_name || '').toLowerCase().includes(q) || (e.brand || '').toLowerCase().includes(q));
+      if (!rows.length) { catList.innerHTML = '<p class="pc-none">No matching items.</p>'; return; }
+      rows.slice(0, 40).forEach(entry => {
+        const row = buildCatalogRow(entry, () => {
+          catList.querySelectorAll('.catalog-item.sel').forEach(n => n.classList.remove('sel'));
+          row.classList.add('sel');
+          setProduct(entry);
+        });
+        catList.appendChild(row);
+      });
+    }
+    search.addEventListener('input', renderCat);
+    async function calc() {
+      const mine = ++run;
+      const F = pcNum(fr.value), U = pcNum(uk.value), P = pcNum(pct.value) || 0, FP = pcNum(feePct.value) || 0;
+      out.innerHTML = '';
+      const line = (label, value, cls) => {
+        const r = mpEl('div', 'mp-calc-row' + (cls ? ' ' + cls : ''));
+        r.appendChild(mpEl('span', '', label));
+        const v = mpEl('b', 'trip-figure', value);
+        r.appendChild(v);
+        out.appendChild(r);
+        return v;
+      };
+      if (!side) { out.appendChild(mpEl('p', 'pc-hint', 'Pick which price the discount comes off.')); return; }
+      if (side === 'fr' ? !(F > 0) : !(U > 0)) { out.appendChild(mpEl('p', 'pc-hint', 'Add the ' + (side === 'fr' ? 'FR' : 'UK') + ' price (or pick a product) to see what it would cost.')); return; }
+      const rate = F > 0 || side === 'fr' || (feeAmount && feeAmount.currency === 'EUR') ? await pcGetRate() : null;
+      if (mine !== run) return;
+      if ((side === 'fr' || F > 0) && !rate) { out.appendChild(mpEl('p', 'pc-hint', 'Couldn’t get today’s exchange rate. Try again in a moment.')); return; }
+      const normal = F > 0 ? pcNormalPricing(F, U, rate) : null;
+      let cost, priceText;
+      if (side === 'fr') {
+        const after = F * (1 - P / 100);
+        cost = after * (1 - settings.refund / 100) * rate + after * FP / 100 * rate;
+        priceText = '€' + after.toLocaleString('en-GB', { maximumFractionDigits: 2 });
+        line('FR price after ' + P + '% off', priceText);
+        line('Cost after ' + settings.refund + '% détaxe' + (FP ? ' and ' + FP + '% fee' : ''), fmtGBP(cost));
+      } else {
+        const after = U * (1 - P / 100);
+        cost = after * (1 + FP / 100);
+        line('UK price after ' + P + '% off', fmtGBP(after));
+        if (FP) line('With the ' + FP + '% fee', fmtGBP(cost));
+      }
+      if (feeAmount) {
+        const add = feeAmount.currency === 'EUR' ? feeAmount.amount * rate : feeAmount.amount;
+        cost += add;
+        line('With the ' + mpFmtPrice(feeAmount.amount, feeAmount.currency || 'GBP') + ' fee', fmtGBP(cost));
+      }
+      if (d.minSpend) {
+        const spend = side === 'fr' ? F : U, cur = side === 'fr' ? 'EUR' : 'GBP';
+        if (d.minSpend.currency === cur && spend < d.minSpend.amount) out.appendChild(mpEl('p', 'pc-hint mp-calc-warn', 'Under the ' + mpFmtPrice(d.minSpend.amount, cur) + ' minimum spend.'));
+      }
+      if (normal) {
+        line('Normal FR détaxe cost', fmtGBP(normal.cost));
+        const diff = normal.cost - cost;
+        line(diff >= 0 ? 'Cheaper than the normal route by' : 'Dearer than the normal route by', fmtGBP(Math.abs(diff)), diff >= 0 ? 'pos' : 'neg');
+        line('Profit at your normal sale price (' + fmtGBP(normal.sale) + ')', (normal.sale - cost >= 0 ? '+' : '−') + fmtGBP(Math.abs(normal.sale - cost)) + ' (normally ' + fmtGBP(normal.profit) + ')');
+      } else {
+        out.appendChild(mpEl('p', 'pc-hint', 'Add the FR price to compare with the normal FR détaxe cost.'));
+      }
+    }
+    calc();
+    return box;
+  }
+  el('mpDiscSearch').addEventListener('input', () => { clearTimeout(mpSearchTimer); mpSearchTimer = setTimeout(mpDiscRender, 150); });
+  el('mpDiscSort').addEventListener('change', mpDiscRender);
+  el('mpDiscFiltersBtn').addEventListener('click', () => {
+    const box = el('mpDiscFilters');
+    box.hidden = !box.hidden;
+    el('mpDiscFiltersBtn').setAttribute('aria-expanded', String(!box.hidden));
+    mpDiscRender();
+  });
+
 
   // ---- Import chats (top-ups; the first big load is the laptop script) ----
   function mpProgress(text, frac) {
