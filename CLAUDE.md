@@ -1264,6 +1264,41 @@ unrelated to what one customer happened to pay). Reopening an existing entry via
 overridden — so revisiting an item to fix its FR/UK RRP never silently nudges an
 already-recorded sale price.
 
+### Perfect conditions (Trip Detail, `#perfectOverlay`)
+
+"What the trip made against what it could have made." A button under "Edit trip details" opens a
+sheet: a summary ("Made £X · could have made £Y · gap £Z", profit before flight and hotel, plus
+revenue the same way, and one headline line like "£1,100 lost to out of stock, all Goyard"), gap
+by reason and gap by brand (bars, each saying "N orders, mostly/all …"), the missed orders, then
+Actual (the trip's sold items, from `tripDetailEntries`, so trip_items or the old products rows).
+Code: the `pc*`/`missed*` functions after the catalog picker. Its own eye button (`#pcEyeBtn`);
+figures are `.trip-figure`.
+
+- **Missed orders live only in `trip_missed_orders`** (`migration/trip_missed_orders.sql`): never in
+  `products`, `trip_items`, stock counts, Trip Detail's figures or the Trips list. The test checks
+  that adding, editing and deleting them writes to no other table and leaves the trip's stats as
+  they were. No figure on the Trips list (kept uncluttered).
+- **Columns**: `trip_label`, `product_id` (a catalog product, when picked or matched by link),
+  `item_name`, `item_url`, `brand`, `client_id`, `fr_price`, `uk_price`, `expected_sale_price` and
+  `expected_profit` (**each**; the totals multiply by `quantity`), `reason`, `note`. Reasons
+  (`MISSED_REASONS`, also the SQL check): out_of_stock, price_too_high, client_dropped, not_found,
+  detaxe_refused, no_time, budget, other ("Other" needs a note).
+- **The form** (`#missedOverlay`): Link / From catalog / Type it. A link is matched to the catalog
+  (its own link, the other country's link from `build()`, or brand + sku) and fills that product's
+  prices; otherwise brand comes from `BRANDS`/`genericBrandName`, a name from the link's words, and
+  "find them on Google" runs `serperLookup` for each side one after the other (only when tapped;
+  fills empty fields only; no card, no catalog row). A retailer's link (`retailerFor`) is never
+  priced. **Expected sale and profit use the card's normal pricing** (`pcNormalPricing`: FR ×
+  (1 − refund) × today's rate, plus margin, floored at UK − `SAVE_CAPS`) until typed over; a typed
+  sale with no typed profit gives profit = sale − cost. The note under them says how it was worked
+  out.
+- Until the table exists the sheet shows the SQL (Copy / Open the SQL editor) and "Add" is off.
+- **Tested** headless (2026-12-17, fake Supabase): table missing; summary, headline and both
+  groupings; another trip's rows left out; add by typing (cap applied, "Other" needs a note), from
+  the catalog (typed sale changes profit, client saved), by a catalog product's FR link, by an
+  unknown brand's link (brand and name from the link, no Serper key message); edit, delete with
+  confirm; eye; trip totals unchanged.
+
 ### Store finder (Trip Detail, `#storeFinder`)
 
 A map of the supported brands' main Paris stores, at the bottom of every trip page. **MapLibre GL

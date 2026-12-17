@@ -1418,6 +1418,41 @@
   .sql-setup-row .btn-secondary{flex:1 1 140px;text-align:center;text-decoration:none;font-size:13px;}
   .sql-setup-err{margin:0;font-size:13px;color:var(--danger);}
   .td-add-btn:disabled{opacity:.45;}
+  /* Perfect conditions (Trip Detail) */
+  #missedOverlay{z-index:41;}
+  .pc-modal{max-height:92vh;}
+  .pc-trip{font-size:12px;color:var(--muted);margin-top:2px;}
+  .pc-summary{background:var(--ink);color:var(--on-ink);border-radius:var(--radius-md);padding:14px 16px;margin-bottom:6px;}
+  .pc-line{font-size:14px;line-height:1.6;}
+  .pc-line b{font-size:18px;font-weight:800;}
+  .pc-line .pc-gap{color:#ff8a7a;}
+  .pc-sub{font-size:12px;opacity:.75;margin-top:4px;line-height:1.45;}
+  .pc-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 6px;}
+  .pc-bar-row{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:8px 0;border-bottom:1px solid var(--line);}
+  .pc-name{font-weight:700;font-size:14px;}
+  .pc-amt{font-weight:800;font-size:14px;text-align:right;}
+  .pc-meta{grid-column:1 / -1;font-size:12px;color:var(--muted);}
+  .pc-bar{grid-column:1 / -1;height:6px;border-radius:3px;background:var(--surface);overflow:hidden;}
+  .pc-bar span{display:block;height:100%;background:var(--danger);border-radius:3px;}
+  .pc-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  button.pc-item{width:100%;background:none;border:none;border-bottom:1px solid var(--line);text-align:left;font:inherit;font-size:13.5px;color:inherit;cursor:pointer;}
+  .pc-item-name{font-weight:600;}
+  .pc-item-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+  .pc-item-fig{text-align:right;white-space:nowrap;font-weight:700;}
+  .pc-item-fig small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;}
+  .pc-reason{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:var(--radius-pill);background:var(--surface);color:var(--ink);}
+  .pc-add{width:100%;margin:6px 0 4px;}
+  .pc-none{font-size:13px;color:var(--muted);margin:6px 0;}
+  .pc-hint{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.45;}
+  .pc-hint:empty{display:none;}
+  .pc-link-btn{font:inherit;font-size:12px;font-weight:700;background:none;border:none;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;}
+  .pc-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .pc-src{margin-bottom:4px;}
+  #missedOverlay .seg{margin-bottom:14px;}
+  #missedCalcNote{margin:-4px 0 12px;}
+  .field select{width:100%;font-family:inherit;font-size:14px;padding:9px 11px;border:none;border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);}
+  .pc-pick{max-height:210px;overflow-y:auto;margin:8px 0 12px;}
+  .pc-pick .catalog-item.sel{box-shadow:inset 0 0 0 2px var(--ink);border-radius:var(--radius-sm);}
 
   /* plan next trip */
   .plan-trip-btn{width:100%;margin-bottom:14px;}
@@ -2354,6 +2389,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
       Edit trip details
     </button>
+    <button type="button" class="td-edit-btn" id="tripPerfectBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+      Perfect conditions
+    </button>
 
     <h2 class="td-section-title">Products <span class="td-count" id="tripDetailCount"></span></h2>
     <div class="td-add">
@@ -2484,6 +2523,95 @@
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="newTripCancel">Cancel</button>
         <button type="button" class="btn-primary" id="newTripCreate">Create trip</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="perfectOverlay">
+    <!-- Perfect conditions: what the trip made against what it could have made. -->
+    <div class="modal pc-modal">
+      <div class="modal-header">
+        <div><h3>Perfect conditions</h3><div class="pc-trip" id="pcTitle"></div></div>
+        <div class="pm-head-btns">
+          <button type="button" class="eye-btn" id="pcEyeBtn" aria-label="Hide profit and revenue" aria-pressed="false"></button>
+          <button type="button" class="modal-close" id="perfectClose" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="pcBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="missedOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="missedTitle">Missed order</h3>
+        <button type="button" class="modal-close" id="missedClose" aria-label="Close">×</button>
+      </div>
+      <div class="seg" id="missedSrc" role="radiogroup" aria-label="The item">
+        <button type="button" role="radio" data-src="link" aria-checked="true">Link</button>
+        <button type="button" role="radio" data-src="catalog" aria-checked="false">From catalog</button>
+        <button type="button" role="radio" data-src="text" aria-checked="false">Type it</button>
+      </div>
+      <div class="field pc-src" id="missedLinkField">
+        <label for="missedLink">Product link</label>
+        <input type="url" id="missedLink" placeholder="https://…" autocomplete="off">
+        <p class="pc-hint" id="missedLinkNote"></p>
+      </div>
+      <div class="pc-src" id="missedCatalogField" hidden>
+        <input type="text" class="catalog-search" id="missedCatalogSearch" placeholder="Search catalog…" autocomplete="off">
+        <div class="catalog-list pc-pick" id="missedCatalogList"></div>
+      </div>
+      <div class="field">
+        <label for="missedName">Item</label>
+        <input type="text" id="missedName" placeholder="e.g. Saint Louis PM, black" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="missedBrand">Brand</label>
+        <input type="text" id="missedBrand" placeholder="e.g. Goyard" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="missedClient">Client <span class="hint">optional</span></label>
+        <select id="missedClient"></select>
+      </div>
+      <div class="pc-row2">
+        <div class="field">
+          <label for="missedFr">FR price <span class="hint">€</span></label>
+          <input type="number" id="missedFr" step="0.01" min="0" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="missedUk">UK price <span class="hint">£</span></label>
+          <input type="number" id="missedUk" step="0.01" min="0" inputmode="decimal">
+        </div>
+      </div>
+      <div class="pc-row2">
+        <div class="field">
+          <label for="missedSale">Expected sale <span class="hint">£ each</span></label>
+          <input type="number" id="missedSale" step="0.01" min="0" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="missedProfit">Expected profit <span class="hint">£ each</span></label>
+          <input type="number" id="missedProfit" step="0.01" inputmode="decimal">
+        </div>
+      </div>
+      <p class="pc-hint" id="missedCalcNote"></p>
+      <div class="pc-row2">
+        <div class="field">
+          <label for="missedQty">Quantity</label>
+          <input type="number" id="missedQty" min="1" step="1" value="1">
+        </div>
+        <div class="field">
+          <label for="missedReason">Reason</label>
+          <select id="missedReason"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="missedNote">Note <span class="hint" id="missedNoteHint">optional</span></label>
+        <input type="text" id="missedNote" placeholder="e.g. sold out in every Paris store" autocomplete="off">
+      </div>
+      <p class="sc-err" id="missedErr"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="missedDelete" hidden>Delete</button>
+        <button type="button" class="btn-primary" id="missedSave">Save</button>
       </div>
     </div>
   </div>
@@ -4373,7 +4501,7 @@
   let hideSensitive = localStorage.getItem(HIDE_SENSITIVE_KEY) === '1';
   function applyHideSensitive() {
     document.body.classList.toggle('hide-sensitive', hideSensitive);
-    [el('pricesEyeBtn'), el('catalogEyeBtn'), el('tripEyeBtn'), el('pmEyeBtn')].forEach(btn => {
+    [el('pricesEyeBtn'), el('catalogEyeBtn'), el('tripEyeBtn'), el('pmEyeBtn'), el('pcEyeBtn')].forEach(btn => {
       if (!btn) return;
       btn.innerHTML = hideSensitive ? EYE_OFF_SVG : EYE_SVG;
       btn.setAttribute('aria-pressed', String(hideSensitive));
@@ -4388,6 +4516,7 @@
   el('catalogEyeBtn').addEventListener('click', toggleHideSensitive);
   el('tripEyeBtn').addEventListener('click', toggleHideSensitive);
   el('pmEyeBtn').addEventListener('click', toggleHideSensitive);
+  el('pcEyeBtn').addEventListener('click', toggleHideSensitive);
   applyHideSensitive();
 
   el('clearFilterBtn').addEventListener('click', () => {
@@ -6190,6 +6319,516 @@
   el('catalogPickerClose').addEventListener('click', closeCatalogPicker);
   el('catalogPickerOverlay').addEventListener('click', (e) => { if (e.target === el('catalogPickerOverlay')) closeCatalogPicker(); });
   el('catalogPickerSearch').addEventListener('input', () => renderCatalogPickerList(el('catalogPickerSearch').value));
+
+  // ---- Perfect conditions (Trip Detail): what the trip made against what it could have made ----
+  // Missed orders (an order that should have happened, and why it didn't) live in their own table,
+  // trip_missed_orders, and nowhere else: never in the catalog, stock counts or the trip's real
+  // totals (Trip Detail's figures, the Trips list). See CLAUDE.md "Perfect conditions".
+  const MISSED_REASONS = [
+    ['out_of_stock', 'Out of stock'],
+    ['price_too_high', 'Price too high'],
+    ['client_dropped', 'Client dropped out'],
+    ['not_found', 'Couldn’t find it'],
+    ['detaxe_refused', 'Détaxe refused'],
+    ['no_time', 'Ran out of time'],
+    ['budget', 'Budget / cash limit'],
+    ['other', 'Other']
+  ];
+  const MISSED_REASON_LABEL = Object.fromEntries(MISSED_REASONS);
+  const MISSED_SQL_URLS = TRIP_ITEMS_SQL_URLS.map(u => u.replace('trip_items.sql', 'trip_missed_orders.sql'));
+  let pcLabel = null;          // the trip whose sheet is open
+  let pcMissed = [];           // its missed orders
+  let pcRate = null;           // EUR -> GBP today, for "normal pricing"
+  let pcRatePromise = null;
+
+  function pcGetRate() {
+    if (pcRate) return Promise.resolve(pcRate);
+    if (!pcRatePromise) {
+      pcRatePromise = fetchRate().then(r => { pcRate = r; return r; })
+        .catch(e => { console.error('pcGetRate', e); pcRatePromise = null; return null; });
+    }
+    return pcRatePromise;
+  }
+  // The card's rules (recalc): cost after the détaxe refund, plus margin, but never saving the
+  // customer more than SAVE_CAPS allows. Each, not times quantity.
+  function pcNormalPricing(fr, uk, rate) {
+    if (!(fr > 0) || !rate) return null;
+    const cost = fr * (1 - settings.refund / 100) * rate;
+    let sale = cost * (1 + settings.margin / 100);
+    let capped = false;
+    if (uk > 0) {
+      const cap = maxSaveFor(uk);
+      if (cap != null && sale < uk - cap) { sale = uk - cap; capped = true; }
+    }
+    const r2 = n => Math.round(n * 100) / 100;
+    return { cost: r2(cost), sale: r2(sale), profit: r2(sale - cost), capped };
+  }
+  const pcNum = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+  const pcWhole = n => (n < 0 ? '−' : '') + '£' + Math.round(Math.abs(n)).toLocaleString('en-GB');
+
+  async function loadMissedOrders(label) {
+    if (!db) return { rows: [], missing: false };
+    const { data, error } = await db.from('trip_missed_orders').select('*').eq('trip_label', label).order('created_at', { ascending: false });
+    if (error) {
+      if (isMissingTableError(error)) return { rows: [], missing: true };
+      console.error('loadMissedOrders', error);
+      return { rows: [], error: true };
+    }
+    return { rows: data || [] };
+  }
+
+  function openPerfect(label) {
+    if (!label) return;
+    pcLabel = label;
+    pcMissed = [];
+    el('pcTitle').textContent = label;
+    el('pcBody').innerHTML = '<p class="pc-none">Loading…</p>';
+    el('perfectOverlay').classList.add('open');
+    el('perfectOverlay').querySelector('.modal').scrollTop = 0;
+    pcGetRate();
+    renderPerfect();
+  }
+  function closePerfect() {
+    el('perfectOverlay').classList.remove('open');
+    pcLabel = null;
+  }
+
+  async function renderPerfect() {
+    const label = pcLabel;
+    if (!label) return;
+    const loaded = await loadMissedOrders(label);
+    if (pcLabel !== label) return;
+    pcMissed = loaded.rows;
+    // Actual: the trip's items as Trip Detail shows them (trip_items, or the old products rows).
+    const items = currentTripDetailLabel === label ? tripDetailEntries : [];
+    const sold = items.filter(e => e.status === 'sold');
+    const qtyOf = e => e.quantity || 1;
+    const profitOf = e => e.total_profit != null ? Number(e.total_profit) : (e.profit != null ? Number(e.profit) * qtyOf(e) : 0);
+    const revenueOf = e => e.sale_price != null ? Number(e.sale_price) * qtyOf(e) : 0;
+    const made = sold.reduce((s, e) => s + profitOf(e), 0);
+    const revenue = sold.reduce((s, e) => s + revenueOf(e), 0);
+    const mProfit = m => m.expected_profit != null ? Number(m.expected_profit) * (m.quantity || 1) : 0;
+    const mSale = m => m.expected_sale_price != null ? Number(m.expected_sale_price) * (m.quantity || 1) : 0;
+    const gap = pcMissed.reduce((s, m) => s + mProfit(m), 0);
+    const missedRevenue = pcMissed.reduce((s, m) => s + mSale(m), 0);
+    const noFigure = pcMissed.filter(m => m.expected_profit == null).length;
+
+    const body = el('pcBody');
+    body.innerHTML = '';
+    const add = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; body.appendChild(n); return n; };
+    const fig = (text, extra) => '<span class="trip-figure' + (extra ? ' ' + extra : '') + '">' + text + '</span>';
+
+    // Summary
+    const sum = add('div', 'pc-summary');
+    sum.innerHTML =
+      '<div class="pc-line">Made ' + fig('<b>' + pcWhole(made) + '</b>') + ' · could have made ' + fig('<b>' + pcWhole(made + gap) + '</b>') +
+      ' · gap ' + fig('<b class="pc-gap">' + pcWhole(gap) + '</b>') + '</div>' +
+      '<div class="pc-sub">Profit, before flight and hotel. Revenue ' + fig(pcWhole(revenue)) + ', could have been ' + fig(pcWhole(revenue + missedRevenue)) + '. ' +
+      sold.length + ' sold, ' + pcMissed.length + ' missed' + (noFigure ? ' (' + noFigure + ' without a figure)' : '') +
+      '. Missed orders never count in the trip’s real totals.</div>';
+    // The biggest reason in one line: "£2,400 lost to out of stock, mostly Goyard".
+    const byReason = {};
+    pcMissed.forEach(m => {
+      const r = m.reason || 'other';
+      byReason[r] = byReason[r] || { total: 0, brands: {} };
+      byReason[r].total += mProfit(m);
+      const b = (m.brand || '').trim();
+      if (b) byReason[r].brands[b] = (byReason[r].brands[b] || 0) + mProfit(m);
+    });
+    const topReason = Object.entries(byReason).sort((a, b) => b[1].total - a[1].total)[0];
+    if (topReason && topReason[1].total > 0) {
+      const brands = Object.entries(topReason[1].brands).sort((a, b) => b[1] - a[1]);
+      const mostly = brands.length === 1 ? ', all ' + brands[0][0]
+        : (brands.length && brands[0][1] / topReason[1].total >= 0.5 ? ', mostly ' + brands[0][0] : '');
+      const head = document.createElement('div');
+      head.className = 'pc-sub';
+      head.innerHTML = fig(pcWhole(topReason[1].total)) + ' lost to ' + (MISSED_REASON_LABEL[topReason[0]] || 'other').toLowerCase();
+      head.appendChild(document.createTextNode(mostly + '.'));
+      sum.appendChild(head);
+    }
+
+    if (loaded.missing) {
+      body.appendChild(buildSqlSetupNote(
+        'One-time setup: missed orders need their own table. Run migration/trip_missed_orders.sql in Supabase’s SQL editor, then open this again.',
+        MISSED_SQL_URLS, /create table if not exists trip_missed_orders/, 'migration/trip_missed_orders.sql'));
+    } else if (loaded.error) {
+      add('p', 'sql-setup-err', 'Couldn’t load the missed orders. Check your connection and try again.');
+    }
+
+    // Gap by reason / by brand
+    if (pcMissed.length) {
+      const group = (keyOf, otherOf, nameOf, otherName) => {
+        const map = new Map();
+        pcMissed.forEach(m => {
+          const k = keyOf(m);
+          if (!map.has(k)) map.set(k, { key: k, total: 0, count: 0, other: new Map() });
+          const g = map.get(k);
+          g.total += mProfit(m);
+          g.count += m.quantity || 1;
+          const o = otherOf(m);
+          if (o) g.other.set(o, (g.other.get(o) || 0) + mProfit(m));
+        });
+        const list = Array.from(map.values()).sort((a, b) => b.total - a.total);
+        const top = Math.max(...list.map(g => Math.abs(g.total)), 1);
+        list.forEach(g => {
+          const row = add('div', 'pc-bar-row');
+          const name = document.createElement('span');
+          name.className = 'pc-name';
+          name.textContent = nameOf(g.key);
+          const amt = document.createElement('span');
+          amt.className = 'pc-amt';
+          amt.innerHTML = fig(pcWhole(g.total));
+          const meta = document.createElement('span');
+          meta.className = 'pc-meta';
+          const others = Array.from(g.other.entries()).sort((a, b) => b[1] - a[1]);
+          let text = g.count + (g.count === 1 ? ' order' : ' orders');
+          if (others.length === 1) text += (g.count === 1 ? ': ' : ', all ') + otherName(others[0][0]);
+          else if (others.length > 1 && g.total > 0 && others[0][1] / g.total >= 0.5) text += ', mostly ' + otherName(others[0][0]);
+          meta.textContent = text;
+          const bar = document.createElement('span');
+          bar.className = 'pc-bar';
+          bar.innerHTML = '<span style="width:' + Math.max(2, Math.round(Math.abs(g.total) / top * 100)) + '%"></span>';
+          row.append(name, amt, meta, bar);
+        });
+      };
+      add('div', 'pc-h', 'Gap by reason');
+      group(m => m.reason || 'other', m => (m.brand || '').trim(), k => MISSED_REASON_LABEL[k] || k, b => b);
+      add('div', 'pc-h', 'Gap by brand');
+      group(m => (m.brand || '').trim() || 'No brand', m => m.reason || 'other', k => k, r => (MISSED_REASON_LABEL[r] || r).toLowerCase());
+    }
+
+    // Missed orders
+    add('div', 'pc-h', 'Missed (' + pcMissed.length + ')');
+    const addBtn = add('button', 'btn-primary pc-add', '+ Add a missed order');
+    addBtn.type = 'button';
+    addBtn.disabled = !!(loaded.missing || loaded.error || !db);
+    addBtn.addEventListener('click', () => openMissedForm(null));
+    if (!pcMissed.length && !loaded.missing) add('p', 'pc-none', 'Nothing missed yet. Add an order that should have happened: an item out of stock, a client who dropped out…');
+    const clients = pcMissed.some(m => m.client_id) ? await ensureClientsCache() : [];
+    if (pcLabel !== label) return;
+    pcMissed.forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pc-item';
+      const left = document.createElement('div');
+      const nm = document.createElement('div');
+      nm.className = 'pc-item-name';
+      nm.textContent = m.item_name || m.brand || 'Missed order';
+      const meta = document.createElement('div');
+      meta.className = 'pc-item-meta';
+      const chip = document.createElement('span');
+      chip.className = 'pc-reason';
+      chip.textContent = MISSED_REASON_LABEL[m.reason] || 'Other';
+      meta.appendChild(chip);
+      const client = m.client_id && clients.find(c => c.id === m.client_id);
+      const bits = [m.item_name && m.brand ? m.brand : null, client ? client.name : null, (m.quantity || 1) > 1 ? '× ' + m.quantity : null, m.note || null].filter(Boolean);
+      if (bits.length) meta.appendChild(document.createTextNode(' ' + bits.join(' · ')));
+      left.append(nm, meta);
+      const right = document.createElement('div');
+      right.className = 'pc-item-fig';
+      right.innerHTML = m.expected_profit != null
+        ? fig((mProfit(m) >= 0 ? '+' : '') + fmtGBP(mProfit(m)), mProfit(m) >= 0 ? 'trip-net-pos' : 'trip-net-neg') +
+          (m.expected_sale_price != null ? '<small>' + fig('sale ' + fmtGBP(Number(m.expected_sale_price))) + '</small>' : '')
+        : '<small>no figure</small>';
+      b.append(left, right);
+      b.addEventListener('click', () => openMissedForm(m));
+      body.appendChild(b);
+    });
+
+    // Actual
+    add('div', 'pc-h', 'Actual (' + sold.length + ' sold' + (items.length > sold.length ? ', ' + (items.length - sold.length) + ' still in stock' : '') + ')');
+    if (!sold.length) add('p', 'pc-none', 'Nothing marked sold on this trip yet.');
+    sold.forEach(e => {
+      const row = add('div', 'pc-item');
+      const left = document.createElement('div');
+      const nm = document.createElement('div');
+      nm.className = 'pc-item-name';
+      nm.textContent = e.product_name || e.brand || 'Item';
+      const meta = document.createElement('div');
+      meta.className = 'pc-item-meta';
+      meta.textContent = [e.product_name ? e.brand : null, qtyOf(e) > 1 ? '× ' + qtyOf(e) : null].filter(Boolean).join(' · ');
+      left.append(nm, meta);
+      const right = document.createElement('div');
+      right.className = 'pc-item-fig';
+      const p = profitOf(e);
+      right.innerHTML = fig((p >= 0 ? '+' : '') + fmtGBP(p), p >= 0 ? 'trip-net-pos' : 'trip-net-neg') + '<small>' + fig('revenue ' + fmtGBP(revenueOf(e))) + '</small>';
+      row.append(left, right);
+    });
+  }
+
+  el('tripPerfectBtn').addEventListener('click', () => openPerfect(currentTripDetailLabel));
+  el('perfectClose').addEventListener('click', closePerfect);
+  el('perfectOverlay').addEventListener('click', e => { if (e.target === el('perfectOverlay')) closePerfect(); });
+
+  // ---- the missed-order form ----
+  let missedEditing = null;    // the row being edited, or null for a new one
+  let missedProductId = null;  // a catalog product it's for (picked, or its link matched one)
+  let missedSaleTyped = false, missedProfitTyped = false;
+  let missedLinkTimer = null, missedLinkRun = 0;
+
+  el('missedReason').innerHTML = MISSED_REASONS.map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('');
+
+  function setMissedSrc(src) {
+    el('missedSrc').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.src === src)));
+    el('missedLinkField').hidden = src !== 'link';
+    el('missedCatalogField').hidden = src !== 'catalog';
+    if (src === 'catalog') renderMissedCatalog();
+  }
+  el('missedSrc').querySelectorAll('button').forEach(b => b.addEventListener('click', () => setMissedSrc(b.dataset.src)));
+
+  async function openMissedForm(row) {
+    missedEditing = row;
+    missedProductId = row ? row.product_id : null;
+    missedSaleTyped = !!(row && row.expected_sale_price != null);
+    missedProfitTyped = !!(row && row.expected_profit != null);
+    el('missedTitle').textContent = row ? 'Missed order' : 'Add a missed order';
+    el('missedLink').value = (row && row.item_url) || '';
+    el('missedLinkNote').textContent = '';
+    el('missedCatalogSearch').value = '';
+    el('missedName').value = (row && row.item_name) || '';
+    el('missedBrand').value = (row && row.brand) || '';
+    el('missedFr').value = row && row.fr_price != null ? row.fr_price : '';
+    el('missedUk').value = row && row.uk_price != null ? row.uk_price : '';
+    el('missedSale').value = row && row.expected_sale_price != null ? row.expected_sale_price : '';
+    el('missedProfit').value = row && row.expected_profit != null ? row.expected_profit : '';
+    el('missedQty').value = (row && row.quantity) || 1;
+    el('missedReason').value = (row && row.reason) || 'out_of_stock';
+    el('missedNote').value = (row && row.note) || '';
+    el('missedErr').textContent = '';
+    el('missedDelete').hidden = !row;
+    el('missedSave').disabled = false;
+    setMissedSrc(row ? (row.item_url ? 'link' : (row.product_id ? 'catalog' : 'text')) : 'link');
+    updateMissedNoteHint();
+    el('missedOverlay').classList.add('open');
+    el('missedOverlay').querySelector('.modal').scrollTop = 0;
+    const sel = el('missedClient');
+    sel.innerHTML = '<option value="">No client</option>';
+    const clients = await ensureClientsCache();
+    clients.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; sel.appendChild(o); });
+    sel.value = (row && row.client_id) || '';
+    missedRecalc();
+  }
+  function closeMissedForm() {
+    el('missedOverlay').classList.remove('open');
+    missedEditing = null;
+    missedLinkRun++;
+  }
+  el('missedClose').addEventListener('click', closeMissedForm);
+  el('missedOverlay').addEventListener('click', e => { if (e.target === el('missedOverlay')) closeMissedForm(); });
+
+  function updateMissedNoteHint() {
+    el('missedNoteHint').textContent = el('missedReason').value === 'other' ? 'say what happened' : 'optional';
+  }
+  el('missedReason').addEventListener('change', updateMissedNoteHint);
+
+  // Expected sale and profit follow the card's normal pricing from the FR/UK prices, until typed
+  // over. A typed sale price with no typed profit gives profit = sale − cost.
+  async function missedRecalc() {
+    const fr = pcNum(el('missedFr').value), uk = pcNum(el('missedUk').value);
+    const note = el('missedCalcNote');
+    if (!(fr > 0)) {
+      note.textContent = missedSaleTyped || missedProfitTyped ? '' : 'Add the FR price to work out the sale price and profit the normal way, or type them.';
+      return;
+    }
+    const rate = await pcGetRate();
+    if (pcNum(el('missedFr').value) !== fr) return;   // typed on meanwhile
+    if (!rate) { note.textContent = 'Couldn’t get today’s exchange rate: type the sale price and profit.'; return; }
+    const calc = pcNormalPricing(fr, uk, rate);
+    const typedSale = missedSaleTyped ? pcNum(el('missedSale').value) : null;
+    if (!missedSaleTyped) el('missedSale').value = calc.sale.toFixed(2);
+    if (!missedProfitTyped) el('missedProfit').value = ((typedSale != null ? typedSale : calc.sale) - calc.cost).toFixed(2);
+    note.textContent = 'Normal pricing: cost ' + fmtGBP(calc.cost) + ' after ' + settings.refund + '% détaxe at €1 = £' + rate.toFixed(4) +
+      (missedSaleTyped ? '' : (calc.capped ? ', sale at the UK price less the most a client may save' : ', sale at your ' + settings.margin + '% margin')) + '.';
+  }
+  ['missedFr', 'missedUk'].forEach(id => el(id).addEventListener('input', missedRecalc));
+  el('missedSale').addEventListener('input', () => { missedSaleTyped = el('missedSale').value !== ''; missedRecalc(); });
+  el('missedProfit').addEventListener('input', () => { missedProfitTyped = el('missedProfit').value !== ''; missedRecalc(); });
+
+  // What a link says on its own: brand, its UK/FR pair where build() can make one, a code to
+  // match the catalog with, and a rough name from its words.
+  function pcLinkInfo(raw) {
+    let u;
+    try { u = new URL(String(raw || '').trim()); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    const href = u.href;
+    const key = Object.keys(BRANDS).find(k => BRANDS[k].test(u.hostname));
+    const slugName = () => {
+      const segs = u.pathname.split('/').filter(Boolean).map(s => decodeURIComponent(s).replace(/\.html?$/i, ''));
+      const seg = segs.slice().reverse().find(s => /[a-z]{3,}-[a-z]{3,}/i.test(s)) || '';
+      const words = seg.split(/[-_]+/).filter(w => w && !/\d/.test(w) && w.length > 1 && !/^(p|en|fr|gb|uk|products?|produits?|item|detail)$/i.test(w));
+      return words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    };
+    if (key) {
+      const b = BRANDS[key];
+      let pair = null;
+      try { pair = b.build(href); } catch (e) { pair = null; }
+      const both = pair && pair.uk && pair.fr && pair.uk !== pair.fr;
+      return {
+        url: href, key, brand: b.name, sku: b.sku ? b.sku(href) : getSku(href),
+        uk: both ? pair.uk : null, fr: both ? pair.fr : null,
+        side: both ? null : detectLocale(b, href),
+        name: (key === 'lv' && typeof guessLvName === 'function' && guessLvName(href)) || slugName()
+      };
+    }
+    if (retailerFor(u.hostname)) return { url: href, retailer: retailerFor(u.hostname).name, name: slugName() };
+    const loc = detectLocaleGeneric(href);
+    return { url: href, brand: genericBrandName(u.hostname).name, sku: getSku(href), side: loc ? loc.locale : null, name: slugName() };
+  }
+
+  async function missedFromLink() {
+    const run = ++missedLinkRun;
+    const raw = el('missedLink').value.trim();
+    const note = el('missedLinkNote');
+    note.textContent = '';
+    if (!raw) return;
+    const info = pcLinkInfo(raw);
+    if (!info) { note.textContent = 'That isn’t a link.'; return; }
+    if (info.retailer) {
+      note.textContent = info.retailer + ' is a shop, not the brand: its price isn’t used. Fill in the brand and prices, or paste the brand’s own link.';
+      if (!el('missedName').value) el('missedName').value = info.name;
+      return;
+    }
+    if (!catalogRows.length && db) catalogRows = await loadCatalog();
+    if (run !== missedLinkRun) return;
+    const same = r => r.url_uk === info.url || r.url_fr === info.url || (info.uk && r.url_uk === info.uk) || (info.fr && r.url_fr === info.fr) ||
+      (info.sku && r.sku === info.sku && r.brand === info.brand);
+    const hit = catalogRows.find(same);
+    if (hit) {
+      missedProductId = hit.id;
+      el('missedName').value = hit.product_name || el('missedName').value;
+      el('missedBrand').value = hit.brand || info.brand || '';
+      if (hit.eu_retail != null) el('missedFr').value = hit.eu_retail;
+      if (hit.uk_retail != null) el('missedUk').value = hit.uk_retail;
+      note.textContent = 'In the catalog: its prices are filled in (nothing is added to the catalog or the trip).';
+      missedRecalc();
+      return;
+    }
+    missedProductId = null;
+    if (!el('missedBrand').value) el('missedBrand').value = info.brand || '';
+    if (!el('missedName').value) el('missedName').value = info.name || '';
+    note.textContent = 'Not in the catalog. Type the FR and UK prices, or ';
+    const find = document.createElement('button');
+    find.type = 'button';
+    find.className = 'pc-link-btn';
+    find.textContent = 'find them on Google';
+    find.addEventListener('click', () => missedFindPrices(info, run));
+    note.appendChild(find);
+    note.appendChild(document.createTextNode(' (uses Serper credits; nothing is added to the catalog).'));
+  }
+  el('missedLink').addEventListener('input', () => { clearTimeout(missedLinkTimer); missedLinkTimer = setTimeout(missedFromLink, 500); });
+
+  // The same Google lookup a check uses (serperLookup, one side after the other), but only to fill
+  // this form: no card, no catalog row.
+  async function missedFindPrices(info, run) {
+    const note = el('missedLinkNote');
+    const token = serperTokenInput.value.trim();
+    if (!token) { note.textContent = 'Add your Serper key in Settings to look the prices up, or type them.'; return; }
+    const sides = [];
+    if (info.fr) sides.push(['fr', info.fr]);
+    if (info.uk) sides.push(['uk', info.uk]);
+    if (!sides.length && info.side) sides.push([info.side, info.url]);
+    if (!sides.length) { note.textContent = 'Can’t tell if this is the UK or French page: type the prices.'; return; }
+    note.textContent = 'Looking on Google…';
+    const found = [];
+    for (const [side, link] of sides) {
+      let r = null;
+      try { r = await serperLookup(link, token, new URL(link).hostname, info.brand, side); }
+      catch (e) { console.error('missedFindPrices', e); }
+      if (run !== missedLinkRun) return;
+      if (!r) continue;
+      const price = side === 'fr' ? r.eurPrice : r.gbpPrice;
+      const field = el(side === 'fr' ? 'missedFr' : 'missedUk');
+      if (price && !field.value) { field.value = price; found.push(side === 'fr' ? 'FR' : 'UK'); }
+      const title = r.title && cleanTitle(r.title, info.brand);
+      if (title && !el('missedName').value) el('missedName').value = title;
+    }
+    note.textContent = found.length ? 'Found the ' + found.join(' and ') + ' price on Google: check it.' : 'Google didn’t show a price for it: type the prices.';
+    missedRecalc();
+  }
+
+  async function renderMissedCatalog() {
+    const wrap = el('missedCatalogList');
+    if (!catalogRows.length && db) {
+      wrap.innerHTML = '<p class="pc-none">Loading the catalog…</p>';
+      catalogRows = await loadCatalog();
+    }
+    wrap.innerHTML = '';
+    const q = el('missedCatalogSearch').value.trim().toLowerCase();
+    const list = catalogRows.filter(e => !q || (e.product_name || '').toLowerCase().includes(q) || (e.brand || '').toLowerCase().includes(q));
+    if (!list.length) { wrap.innerHTML = '<p class="pc-none">No matching items.</p>'; return; }
+    list.slice(0, 60).forEach(entry => {
+      const row = buildCatalogRow(entry, () => {
+        missedProductId = entry.id;
+        el('missedName').value = entry.product_name || '';
+        el('missedBrand').value = entry.brand || '';
+        el('missedFr').value = entry.eu_retail != null ? entry.eu_retail : '';
+        el('missedUk').value = entry.uk_retail != null ? entry.uk_retail : '';
+        wrap.querySelectorAll('.catalog-item.sel').forEach(n => n.classList.remove('sel'));
+        row.classList.add('sel');
+        missedRecalc();
+      });
+      if (entry.id === missedProductId) row.classList.add('sel');
+      wrap.appendChild(row);
+    });
+  }
+  el('missedCatalogSearch').addEventListener('input', renderMissedCatalog);
+
+  el('missedSave').addEventListener('click', async () => {
+    const err = el('missedErr');
+    err.textContent = '';
+    const name = el('missedName').value.trim(), brand = el('missedBrand').value.trim();
+    if (!name && !brand) { err.textContent = 'Say what the item was (or at least its brand).'; return; }
+    const reason = el('missedReason').value;
+    const noteText = el('missedNote').value.trim();
+    if (reason === 'other' && !noteText) { err.textContent = 'For “Other”, add a note saying what happened.'; return; }
+    const label = pcLabel;
+    if (!db || !label) return;
+    const src = el('missedSrc').querySelector('[aria-checked="true"]').dataset.src;
+    const row = {
+      trip_label: label,
+      product_id: src === 'text' ? null : missedProductId,
+      item_name: name || null,
+      item_url: src === 'link' ? (el('missedLink').value.trim() || null) : null,
+      brand: brand || null,
+      client_id: el('missedClient').value || null,
+      fr_price: pcNum(el('missedFr').value),
+      uk_price: pcNum(el('missedUk').value),
+      expected_sale_price: pcNum(el('missedSale').value),
+      expected_profit: pcNum(el('missedProfit').value),
+      quantity: Math.max(1, parseInt(el('missedQty').value, 10) || 1),
+      reason,
+      note: noteText || null,
+      updated_at: new Date().toISOString()
+    };
+    el('missedSave').disabled = true;
+    const res = missedEditing
+      ? await db.from('trip_missed_orders').update(row).eq('id', missedEditing.id)
+      : await db.from('trip_missed_orders').insert(row);
+    el('missedSave').disabled = false;
+    if (res.error) {
+      console.error('save missed order', res.error);
+      err.textContent = isMissingTableError(res.error) ? 'The missed-orders table isn’t set up yet: run migration/trip_missed_orders.sql in Supabase first.' : 'Couldn’t save it. Try again.';
+      return;
+    }
+    closeMissedForm();
+    renderPerfect();
+  });
+
+  el('missedDelete').addEventListener('click', () => {
+    const row = missedEditing;
+    if (!row) return;
+    askConfirm({
+      title: 'Delete this missed order?',
+      text: 'It comes off this trip’s Perfect conditions. Nothing else changes.',
+      button: 'Delete',
+      onConfirm: async () => {
+        const { error } = await db.from('trip_missed_orders').delete().eq('id', row.id);
+        if (error) { console.error('delete missed order', error); alert('Couldn’t delete it. Try again.'); return; }
+        closeMissedForm();
+        renderPerfect();
+      }
+    });
+  });
 
   el('statusBtn').addEventListener('click', async () => {
     const btn = el('statusBtn');

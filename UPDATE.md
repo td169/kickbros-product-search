@@ -6,6 +6,22 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-17 — Perfect conditions on each trip
+
+- **New "Perfect conditions" button on every trip**, under "Edit trip details". It shows what the
+  trip made against what it could have made: "Made £400 · could have made £1,850 · gap £1,450",
+  the biggest reason in one line ("£1,100 lost to out of stock, all Goyard"), then the gap by
+  reason and by brand, the missed orders, and the orders that actually happened.
+- **Add a missed order** from a link, the catalog, or by typing it: brand, client, quantity, reason
+  (out of stock, price too high, client dropped out, couldn't find it, détaxe refused, ran out of
+  time, budget / cash limit, other + a note). The expected sale price and profit are worked out the
+  normal way from the FR/UK prices (same détaxe, margin and savings caps as the Prices card), and
+  you can type over them. For a link that isn't in the catalog, "find them on Google" looks the
+  prices up (uses Serper credits) without adding anything to the catalog.
+- Missed orders are kept apart: they never show in the catalog, stock, or the trip's real totals.
+- **One-time setup:** run `migration/trip_missed_orders.sql` in Supabase's SQL editor. Until then
+  the sheet shows the SQL with a Copy button.
+
 ## 2026-12-17 — Trips keep their own copy of each item, and nightly backups
 
 - **Why items vanished from old trips:** the app only ever loaded your newest 300 products, so once
