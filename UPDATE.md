@@ -6,6 +6,28 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-18 — Lookbooks (Clients tab)
+
+- **New "Lookbooks" section at the top of the Clients tab.** Make a PDF of products and your
+  prices to send to clients who aren't sure what they want, instead of messaging them one by one.
+  No client needs to be picked.
+- Every page is white with the KickBros logo (with its text) in black, centred at the top. The PDF
+  has a cover (your title, "LOOKBOOK", an optional line under it), then one product per page: the
+  photo, brand, name and **our price**. Nothing about savings, RRP or profit.
+- Add products **from your catalog** (tick several, add them at once; the price is the sale price
+  in the catalog, or the suggested one if it has none), or a **custom product**: type its name,
+  brand and price and add a photo (choose one, or paste an image link). Leave the price blank for
+  "Price on request".
+- Optional **section pages** ("Bags", "Shoes") with just a title, an optional line at the bottom of
+  every page ("Message us on WhatsApp to order"), and the prices in £, €, $ or AED (converted at
+  today's rate, whole numbers; no rate, no PDF).
+- Reorder with the arrows, tap a page to change it. Changes stay in the lookbook: the catalog is
+  never touched.
+- **Make the PDF** shows a preview of every page, then **Share PDF** (on the phone: straight to
+  WhatsApp) or **Download PDF**. Lookbooks save as you go, so you can reuse or update one later.
+- **One-time setup:** run `migration/lookbooks.sql` in Supabase's SQL editor. Until then lookbooks
+  are kept on the device that made them, and move in by themselves once the table exists.
+
 ## 2026-12-18 — Marketplace: WTB "To quote"
 
 - **WTB now opens on "To quote"**: what people in your groups want, for brands you can buy in

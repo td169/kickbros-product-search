@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -1324,6 +1324,93 @@
   }
   .client-filter-row button.active{background:var(--ink);color:var(--on-ink);}
 
+  /* Lookbooks (Clients tab): a PDF of products and prices to send to a client. See CLAUDE.md. */
+  .lb-sec{background:var(--surface);border-radius:var(--radius-lg);padding:14px 14px 10px;margin:0 0 16px;}
+  .lb-sec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+  .lb-sec-text{min-width:0;}
+  .lb-sec-title{margin:0 0 2px;font-size:16px;font-weight:800;}
+  .lb-sec-sub{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted);}
+  .lb-sec .btn-pill{flex:none;}
+  .lb-books{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+  .lb-books:empty{display:none;}
+  .lb-book{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;cursor:pointer;
+    background:var(--card-bg);border-radius:var(--radius-sm);padding:10px 12px;font-family:inherit;color:var(--ink);
+  }
+  .lb-book-icon{
+    width:34px;height:44px;flex:none;border-radius:4px;background:#fff;border:1px solid var(--line, rgba(0,0,0,.12));
+    display:flex;align-items:flex-start;justify-content:center;padding-top:5px;overflow:hidden;
+  }
+  .lb-book-icon svg{width:14px;height:15px;}
+  .lb-book-text{min-width:0;flex:1;}
+  .lb-book-name{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lb-book-sub{display:block;font-size:12px;color:var(--muted);margin-top:1px;}
+  .lb-book-chev{color:var(--muted-2);font-size:18px;flex:none;}
+  #lbMore{margin:8px 0 2px;}
+  .lb-h1{margin:0 0 14px;}
+  .lb-saved{font-size:12px;color:var(--muted);}
+  .lb-saved.err{color:var(--danger);}
+  .lb-pages-head{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 8px;}
+  .lb-h2{margin:0;font-size:16px;font-weight:800;}
+  .lb-count{font-size:12.5px;color:var(--muted);}
+  .lb-items{display:flex;flex-direction:column;gap:6px;}
+  .lb-items:empty{display:none;}
+  .lb-item{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:var(--radius-sm);padding:8px;}
+  .lb-item-open{
+    display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:none;background:none;padding:0;
+    font-family:inherit;color:var(--ink);text-align:left;cursor:pointer;
+  }
+  .lb-item-thumb{width:48px;height:48px;flex:none;border-radius:6px;background:#fff;object-fit:contain;}
+  .lb-item-thumb.none{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted-2);text-align:center;line-height:1.2;}
+  .lb-item-text{min-width:0;flex:1;}
+  .lb-item-brand{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+  .lb-item-name{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .lb-item-price{display:block;font-size:12.5px;color:var(--muted);margin-top:1px;}
+  .lb-item-warn{color:var(--danger);}
+  .lb-item.sec{background:transparent;border:1px dashed var(--muted-2);}
+  .lb-item.sec .lb-item-name{text-transform:uppercase;letter-spacing:.08em;}
+  .lb-move{display:flex;flex-direction:column;gap:2px;flex:none;}
+  .lb-move button{
+    width:34px;height:26px;border:none;border-radius:6px;background:var(--card-bg);color:var(--ink);
+    font-size:13px;line-height:1;cursor:pointer;font-family:inherit;
+  }
+  .lb-move button:disabled{opacity:.35;cursor:default;}
+  .lb-empty{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.5;}
+  .lb-empty[hidden]{display:none;}
+  .lb-add-row{display:flex;gap:8px;margin-top:12px;}
+  .lb-add-sec{display:block;margin:10px 0 0;}
+  .lb-make{margin-top:22px;padding-top:16px;border-top:1px solid var(--line, rgba(0,0,0,.1));}
+  .lb-make .btn-primary{width:100%;}
+  /* .modal-actions is display:flex, which beats the hidden attribute on its own. */
+  .lb-make [hidden]{display:none !important;}
+  .lb-make .btn-primary:disabled{opacity:.5;cursor:default;}
+  .lb-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+  .lb-preview:empty{display:none;}
+  .lb-preview img{width:100%;aspect-ratio:1240/1754;object-fit:contain;background:#fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.18);}
+  .lb-delete{display:block;margin:26px auto 10px;color:var(--danger);}
+  .lb-photo-btn{
+    display:flex;align-items:center;justify-content:center;width:100%;height:180px;margin-bottom:14px;
+    border:none;border-radius:var(--radius-sm);background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
+    cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);overflow:hidden;
+  }
+  .lb-photo-btn img{max-width:100%;max-height:100%;object-fit:contain;}
+  .lb-photo-btn img[hidden]{display:none;}
+  .lb-pick-list{display:flex;flex-direction:column;gap:6px;}
+  .lb-pick{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;cursor:pointer;
+    background:var(--surface);border-radius:var(--radius-sm);padding:8px;font-family:inherit;color:var(--ink);
+  }
+  .lb-pick[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink);}
+  .lb-pick:disabled{opacity:.5;cursor:default;}
+  .lb-pick-tick{
+    width:22px;height:22px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 2px var(--muted-2);
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--on-ink);
+  }
+  .lb-pick[aria-pressed="true"] .lb-pick-tick{background:var(--ink);box-shadow:none;}
+  .lb-pick-actions{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin:12px -20px 0;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--card-bg);}
+  .lb-pick-actions .btn-primary{width:100%;}
+  .lb-pick-actions .btn-primary:disabled{opacity:.5;cursor:default;}
+
   /* client profile */
   .client-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
   .client-header-avatar{
@@ -2033,6 +2120,17 @@
       <h1>Clients</h1>
       <button type="button" class="text-link" id="exportClientsBtn">Export CSV</button>
     </div>
+    <section class="lb-sec" id="lbSection" aria-labelledby="lbSecTitle">
+      <div class="lb-sec-head">
+        <div class="lb-sec-text">
+          <h2 class="lb-sec-title" id="lbSecTitle">Lookbooks</h2>
+          <p class="lb-sec-sub">A PDF of products and your prices, for clients who aren’t sure what they want.</p>
+        </div>
+        <button type="button" class="btn-pill" id="lbNewBtn">+ New</button>
+      </div>
+      <div class="lb-books" id="lbBooks"></div>
+      <button type="button" class="text-link" id="lbMore" hidden>Show all</button>
+    </section>
     <input type="text" class="catalog-search" id="clientSearch" placeholder="Search clients…" autocomplete="off">
     <div class="client-filter-row" id="clientStatusFilterRow">
       <button type="button" class="active" data-status="">All</button>
@@ -2047,6 +2145,58 @@
     <button type="button" class="btn-pill" id="newClientBtn" style="width:100%;margin-bottom:14px;">+ New client</button>
     <div class="catalog-list" id="clientList"></div>
     <p class="empty-state" id="clientsEmpty">No clients yet — add your first one above.</p>
+  </main>
+
+  <main class="view" id="lookbookView">
+    <div class="view-header">
+      <button type="button" class="text-link" id="lbBack">← Clients</button>
+      <span class="lb-saved" id="lbSaved" aria-live="polite"></span>
+    </div>
+    <h1 class="lb-h1">Lookbook</h1>
+    <div id="lbSetup"></div>
+    <div class="field">
+      <label for="lbTitle">Title <span class="hint">on the cover</span></label>
+      <input type="text" id="lbTitle" maxlength="80" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="lbSubtitle">Under the title <span class="hint">optional</span></label>
+      <input type="text" id="lbSubtitle" maxlength="80" placeholder="e.g. Winter picks for Sarah" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="lbFooter">Bottom of every page <span class="hint">optional</span></label>
+      <input type="text" id="lbFooter" maxlength="90" placeholder="e.g. Message us on WhatsApp to order" autocomplete="off">
+    </div>
+    <div class="field">
+      <label id="lbCurLabel">Prices in</label>
+      <div class="seg" id="lbCurSeg" role="radiogroup" aria-labelledby="lbCurLabel">
+        <button type="button" role="radio" data-v="GBP" aria-checked="true">£ GBP</button>
+        <button type="button" role="radio" data-v="EUR" aria-checked="false">€ EUR</button>
+        <button type="button" role="radio" data-v="USD" aria-checked="false">$ USD</button>
+        <button type="button" role="radio" data-v="AED" aria-checked="false">AED</button>
+      </div>
+      <p class="pc-hint" id="lbCurNote"></p>
+    </div>
+    <div class="lb-pages-head">
+      <h2 class="lb-h2">Pages</h2>
+      <span class="lb-count" id="lbCount"></span>
+    </div>
+    <div class="lb-items" id="lbItems"></div>
+    <p class="lb-empty" id="lbItemsEmpty">No products yet. Add some from your catalog, or make your own.</p>
+    <div class="lb-add-row">
+      <button type="button" class="btn-secondary" id="lbAddCatalog">+ From catalog</button>
+      <button type="button" class="btn-secondary" id="lbAddCustom">+ Custom product</button>
+    </div>
+    <button type="button" class="text-link lb-add-sec" id="lbAddSection">+ Add a section page (e.g. Bags, Shoes)</button>
+    <div class="lb-make">
+      <button type="button" class="btn-primary" id="lbMakeBtn">Make the PDF</button>
+      <p class="pc-hint" id="lbMakeMsg"></p>
+      <div class="lb-preview" id="lbPreview"></div>
+      <div class="modal-actions" id="lbOutActions" hidden>
+        <button type="button" class="btn-primary" id="lbShareBtn" hidden>Share PDF</button>
+        <button type="button" class="btn-secondary" id="lbDownloadBtn">Download PDF</button>
+      </div>
+    </div>
+    <button type="button" class="text-link lb-delete" id="lbDeleteBtn">Delete this lookbook</button>
   </main>
 
   <main class="view" id="clientDetailView">
@@ -2194,6 +2344,61 @@
         </div>
       </div>
       <p class="photo-msg" id="photoMsg"></p>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="lbItemOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="lbItemHead">Custom product</h3>
+        <button type="button" class="modal-close" id="lbItemClose" aria-label="Close">×</button>
+      </div>
+      <div id="lbItemProduct">
+        <button type="button" class="lb-photo-btn" id="lbItemPhotoBtn" aria-label="Product photo: tap to change">
+          <img id="lbItemPhoto" alt="" hidden>
+          <span id="lbItemPhotoText">Tap to add a photo</span>
+        </button>
+        <div class="field">
+          <label for="lbItemBrand">Brand <span class="hint">optional</span></label>
+          <input type="text" id="lbItemBrand" maxlength="60" placeholder="e.g. Goyard" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="lbItemName">Product name</label>
+          <input type="text" id="lbItemName" maxlength="120" placeholder="e.g. Saint Louis PM tote" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="lbItemPrice">Our price <span class="hint">£, leave blank for “Price on request”</span></label>
+          <input type="number" id="lbItemPrice" min="0" step="1" inputmode="decimal">
+        </div>
+        <p class="pc-hint" id="lbItemNote"></p>
+      </div>
+      <div id="lbItemSection" hidden>
+        <div class="field">
+          <label for="lbItemSecTitle">Section title</label>
+          <input type="text" id="lbItemSecTitle" maxlength="60" placeholder="e.g. Bags" autocomplete="off">
+        </div>
+        <p class="pc-hint">A page with just this title on it, before the products that follow.</p>
+      </div>
+      <p class="sc-err" id="lbItemErr"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="lbItemRemove" hidden>Remove</button>
+        <button type="button" class="btn-primary" id="lbItemSave">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="lbPickOverlay">
+    <div class="modal modal-list">
+      <div class="modal-header">
+        <h3>Add from catalog</h3>
+        <button type="button" class="modal-close" id="lbPickClose" aria-label="Close">×</button>
+      </div>
+      <input type="text" class="catalog-search" id="lbPickSearch" placeholder="Search name or brand…" autocomplete="off">
+      <p class="pc-hint" id="lbPickNote"></p>
+      <div class="lb-pick-list" id="lbPickList"></div>
+      <div class="lb-pick-actions">
+        <button type="button" class="btn-primary" id="lbPickAdd" disabled>Add</button>
+      </div>
     </div>
   </div>
 
@@ -3499,7 +3704,7 @@
     ['clients', 'id'], ['client_requests', 'id'], ['brand_profiles', 'domain'], ['tracked_hotels', null],
     ['flight_prices', 'id'], ['hotel_prices', 'id'], ['scan_progress', 'id'],
     ['marketplace_posts', 'id'], ['marketplace_messages', 'hash'], ['marketplace_group_links', 'code'],
-    ['marketplace_images', 'key'], ['marketplace_wtb', 'id']
+    ['marketplace_images', 'key'], ['marketplace_wtb', 'id'], ['lookbooks', 'id']
   ];
   async function backupReadTable(table, orderCol) {
     const rows = [];
@@ -4863,6 +5068,8 @@
     // from outside the Trips tab; the screen it came from must not stay up underneath.
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
+    el('lookbookView').classList.remove('active');
+    lbLeave();
     el('tripDetailView').classList.add('active');
     current.tripLabel = null;
     el('tripAddRow').classList.remove('show');
@@ -5675,6 +5882,9 @@
     Object.keys(views).forEach(k => views[k].classList.remove('active'));
     el('tripDetailView').classList.remove('active');
     sfStopWatch();
+    el('clientDetailView').classList.remove('active');
+    el('lookbookView').classList.remove('active');
+    lbLeave();
     el('planTripView').classList.add('active');
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'trips'));
     document.body.dataset.tab = 'trips';
@@ -7840,6 +8050,7 @@
   let clientLastPurchaseMap = {};
 
   async function renderClients() {
+    lbRenderBooks();
     if (!db) {
       clientsCache = [];
       el('clientList').innerHTML = '';
@@ -8072,6 +8283,8 @@
     el('tripDetailView').classList.remove('active');
     sfStopWatch();
     el('planTripView').classList.remove('active');
+    el('lookbookView').classList.remove('active');
+    lbLeave();
     el('clientDetailView').classList.add('active');
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'clients'));
     document.body.dataset.tab = 'clients';
@@ -8418,6 +8631,8 @@
     sfStopWatch();  // the store map's location tracking only runs on a trip page
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
+    el('lookbookView').classList.remove('active');
+    lbLeave();
     // Settings and Marketplace have no tab of their own (they're tiles on Home), so Home stays
     // highlighted there.
     const tabName = name === 'settings' || name === 'marketplace' ? 'home' : name;
@@ -16988,6 +17203,927 @@
       out.textContent = 'Stopped: ' + (e.message || e) + '. Tap again to carry on.';
     }
   });
+
+  // ---- Lookbooks (Clients tab) ----
+  // A PDF to send a client who isn't sure what they want, instead of a run of WhatsApp messages:
+  // a cover, optional section pages, then one product per page (photo, brand, name, our price).
+  // Never a saving, an RRP or a profit. No client is needed to make one. Each page is drawn on a
+  // canvas, kept as a JPEG and written into a PDF by hand (lbBuildPdf); the logo is the vector
+  // MP_LOGO_PATH in black. Lookbooks live in the `lookbooks` table (migration/lookbooks.sql), or
+  // on this device until it exists. See CLAUDE.md "Lookbooks".
+  const LB_LOCAL_KEY = 'kickbros_lookbooks';
+  const LB_SQL_URLS = TRIP_ITEMS_SQL_URLS.map(u => u.replace('trip_items.sql', 'lookbooks.sql'));
+  const LB_W = 1240, LB_H = 1754;            // A4 at 150 dpi
+  const LB_PT_W = '595.28', LB_PT_H = '841.89';
+  const LB_FONT = 'Inter, "Helvetica Neue", Arial, sans-serif';
+  const LB_CUR_NOTE = {
+    GBP: '',
+    EUR: 'Prices are kept in £ here and turned into euros at today’s rate when the PDF is made, rounded to whole euros.',
+    USD: 'Prices are kept in £ here and turned into dollars at today’s rate when the PDF is made, rounded to whole dollars.',
+    AED: 'Prices are kept in £ here and turned into dirhams (by today’s US dollar rate) when the PDF is made, rounded to whole dirhams.'
+  };
+  // var, not let: switchTab() calls lbLeave(), and can run before these lines have.
+  var lbBooks = null;        // every lookbook, newest first
+  var lbState = null;        // 'ok' | 'missing' (run the SQL) | 'local' (no Supabase) | 'error'
+  var lbCur = null;          // the lookbook open in the editor
+  var lbSaveTimer = null;
+  var lbSavingP = null;
+  var lbShowAll = false;
+  var lbPdf = null;          // { blob, url, name } the PDF last made for lbCur
+  var lbMakeRun = 0;
+  var lbEditIdx = -1;        // the page open in the item sheet (-1 = adding one)
+  var lbEditKind = 'product';
+  var lbEditPhoto = '';
+  var lbPicked = [];         // catalog ids ticked in the picker, in the order they were tapped
+  var lbPickRate = null;
+
+  function lbUuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function lbNormal(b) {
+    return {
+      id: b.id, title: b.title || '', subtitle: b.subtitle || '', footer: b.footer || '',
+      currency: SC_SYMBOL[b.currency] ? b.currency : 'GBP',
+      items: Array.isArray(b.items) ? b.items : [],
+      created_at: b.created_at || new Date().toISOString(), updated_at: b.updated_at || new Date().toISOString()
+    };
+  }
+  function lbDbRow(b) {
+    return { id: b.id, title: b.title, subtitle: b.subtitle, footer: b.footer, currency: b.currency, items: b.items, updated_at: b.updated_at };
+  }
+  function lbSort(list) {
+    return list.slice().sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
+  }
+  function lbLocalRead() {
+    try { const a = JSON.parse(localStorage.getItem(LB_LOCAL_KEY) || '[]'); return Array.isArray(a) ? a.map(lbNormal) : []; }
+    catch (e) { return []; }
+  }
+  function lbLocalWrite(list) {
+    try {
+      if (list.length) localStorage.setItem(LB_LOCAL_KEY, JSON.stringify(list));
+      else localStorage.removeItem(LB_LOCAL_KEY);
+      return true;
+    } catch (e) { console.error('lookbooks: saving on this device', e); return false; }
+  }
+  function lbProducts(book) { return book.items.filter(it => it.type !== 'section'); }
+
+  async function lbLoad() {
+    if (lbSavingP) { try { await lbSavingP; } catch (e) { /* said where it happened */ } }
+    const local = lbLocalRead();
+    if (!db) { lbState = 'local'; lbBooks = lbSort(local); return lbBooks; }
+    const { data, error } = await db.from('lookbooks').select('*').order('updated_at', { ascending: false });
+    if (error) {
+      lbState = isMissingTableError(error) ? 'missing' : 'error';
+      if (lbState === 'error') console.error('lookbooks', error);
+      lbBooks = lbSort(local);
+      return lbBooks;
+    }
+    lbState = 'ok';
+    const rows = (data || []).map(lbNormal);
+    // Made on this device before the table existed (or while Supabase couldn't be reached): move
+    // them in now. A device copy newer than the table's wins.
+    if (local.length) {
+      const up = await db.from('lookbooks').upsert(local.map(lbDbRow), { onConflict: 'id' });
+      if (up.error) console.error('lookbooks: moving this device’s copies', up.error);
+      else lbLocalWrite([]);
+      local.forEach(b => {
+        const i = rows.findIndex(r => r.id === b.id);
+        if (i === -1) rows.push(b);
+        else if (String(b.updated_at) > String(rows[i].updated_at)) rows[i] = b;
+      });
+    }
+    lbBooks = lbSort(rows);
+    return lbBooks;
+  }
+  function lbSetSaved(text, err) {
+    el('lbSaved').textContent = text || '';
+    el('lbSaved').classList.toggle('err', !!err);
+  }
+  function lbQueueSave() {
+    if (!lbCur) return;
+    lbCur.updated_at = new Date().toISOString();
+    lbSetSaved('Saving…');
+    lbPdfClear();
+    clearTimeout(lbSaveTimer);
+    const book = lbCur;
+    lbSaveTimer = setTimeout(() => { lbSaveTimer = null; lbSaveNow(book); }, 600);
+  }
+  function lbSaveNow(book) {
+    clearTimeout(lbSaveTimer);
+    lbSaveTimer = null;
+    if (!book) return Promise.resolve(true);
+    const p = (async () => {
+      if (lbState === 'ok' && db) {
+        const { error } = await db.from('lookbooks').upsert(lbDbRow(book), { onConflict: 'id' });
+        if (!error) {
+          const local = lbLocalRead();
+          if (local.some(b => b.id === book.id)) lbLocalWrite(local.filter(b => b.id !== book.id));
+          if (book === lbCur) lbSetSaved('Saved');
+          return true;
+        }
+        console.error('lookbook save', error);
+        if (isMissingTableError(error)) { lbState = 'missing'; if (book === lbCur) lbRenderSetup(); }
+      }
+      const local = lbLocalRead().filter(b => b.id !== book.id);
+      local.unshift(book);
+      const ok = lbLocalWrite(local);
+      if (book === lbCur) {
+        lbSetSaved(!ok ? 'Couldn’t save: too big for this device' : (lbState === 'ok' ? 'Couldn’t reach Supabase: saved on this device' : 'Saved on this device'), !ok || lbState === 'ok');
+      }
+      return ok;
+    })();
+    lbSavingP = p;
+    p.finally(() => { if (lbSavingP === p) lbSavingP = null; });
+    return p;
+  }
+  // Leaving the editor (another tab, a trip, a client): save what's waiting at once.
+  function lbLeave() {
+    if (lbSaveTimer && lbCur) lbSaveNow(lbCur);
+  }
+
+  function lbWhen(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const day = x => x.toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    const today = londonToday();
+    if (day(d) === today) return 'today';
+    const y = new Date(Date.now() - 86400000);
+    if (day(d) === day(y)) return 'yesterday';
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: 'Europe/London' });
+  }
+  function lbLogoSvg(cls) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + MP_LOGO_W + ' ' + MP_LOGO_H);
+    svg.setAttribute('aria-hidden', 'true');
+    if (cls) svg.setAttribute('class', cls);
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', MP_LOGO_PATH);
+    path.setAttribute('fill', '#000');
+    svg.appendChild(path);
+    return svg;
+  }
+  async function lbRenderBooks() {
+    const wrap = el('lbBooks');
+    try { await lbLoad(); } catch (e) { console.error('lookbooks', e); lbBooks = lbBooks || []; }
+    wrap.innerHTML = '';
+    const list = lbBooks || [];
+    const shown = lbShowAll ? list : list.slice(0, 3);
+    shown.forEach(b => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lb-book';
+      const icon = document.createElement('span');
+      icon.className = 'lb-book-icon';
+      icon.appendChild(lbLogoSvg());
+      const text = document.createElement('span');
+      text.className = 'lb-book-text';
+      const name = document.createElement('span');
+      name.className = 'lb-book-name';
+      name.textContent = b.title || 'Untitled lookbook';
+      const sub = document.createElement('span');
+      sub.className = 'lb-book-sub';
+      const n = lbProducts(b).length;
+      sub.textContent = (n === 1 ? '1 product' : n + ' products') + ' · edited ' + lbWhen(b.updated_at);
+      text.appendChild(name);
+      text.appendChild(sub);
+      const chev = document.createElement('span');
+      chev.className = 'lb-book-chev';
+      chev.textContent = '›';
+      btn.appendChild(icon);
+      btn.appendChild(text);
+      btn.appendChild(chev);
+      btn.addEventListener('click', () => lbOpen(b));
+      wrap.appendChild(btn);
+    });
+    el('lbMore').hidden = list.length <= 3;
+    el('lbMore').textContent = lbShowAll ? 'Show fewer' : 'Show all ' + list.length;
+  }
+
+  function lbShowView() {
+    Object.keys(views).forEach(k => views[k].classList.remove('active'));
+    el('tripDetailView').classList.remove('active');
+    sfStopWatch();
+    el('planTripView').classList.remove('active');
+    el('clientDetailView').classList.remove('active');
+    el('lookbookView').classList.add('active');
+    tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'clients'));
+    document.body.dataset.tab = 'clients';
+    filterPanel.classList.remove('open');
+    el('tripsDock').classList.remove('show');
+    window.scrollTo(0, 0);
+  }
+  function lbOpen(book) {
+    if (lbCur && lbCur !== book) lbLeave();
+    lbCur = book;
+    lbMakeRun++;
+    lbPdfClear();
+    lbShowView();
+    el('lbTitle').value = book.title;
+    el('lbSubtitle').value = book.subtitle;
+    el('lbFooter').value = book.footer;
+    lbSetCurrency(book.currency);
+    lbRenderSetup();
+    lbRenderItems();
+    lbSetSaved(lbState === 'ok' ? '' : (lbState === 'missing' || lbState === 'local' ? 'Saved on this device' : ''));
+  }
+  function lbNew() {
+    const now = new Date().toISOString();
+    const book = lbNormal({
+      id: lbUuid(),
+      title: new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/London' }),
+      currency: 'GBP', items: [], created_at: now, updated_at: now
+    });
+    lbBooks = [book].concat(lbBooks || []);
+    lbOpen(book);
+    lbSetSaved('Saving…');
+    lbSaveNow(book);
+  }
+  function lbRenderSetup() {
+    const box = el('lbSetup');
+    box.innerHTML = '';
+    if (lbState === 'missing') {
+      box.appendChild(buildSqlSetupNote('Lookbooks are saved on this device only until the lookbooks table is set up. Run this once in Supabase’s SQL editor and they’ll be on every device (this one moves in by itself).',
+        LB_SQL_URLS, /create table if not exists lookbooks/, 'migration/lookbooks.sql'));
+    } else if (lbState === 'local') {
+      const p = document.createElement('p');
+      p.className = 'pc-hint';
+      p.textContent = 'Saved on this device only. Add your Supabase details in Settings to keep lookbooks on every device and upload photos.';
+      box.appendChild(p);
+    } else if (lbState === 'error') {
+      const p = document.createElement('p');
+      p.className = 'pc-hint';
+      p.textContent = 'Couldn’t reach Supabase, so this is saved on this device for now. It moves across next time the lookbooks load.';
+      box.appendChild(p);
+    }
+  }
+  function lbSetCurrency(cur) {
+    el('lbCurSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === cur)));
+    el('lbCurNote').textContent = LB_CUR_NOTE[cur] || '';
+  }
+  function lbPriceText(it) {
+    return it.price > 0 ? '£' + Math.round(it.price).toLocaleString('en-GB') : 'Price on request';
+  }
+  function lbRenderItems() {
+    const wrap = el('lbItems');
+    wrap.innerHTML = '';
+    if (!lbCur) return;
+    const items = lbCur.items;
+    items.forEach((it, i) => wrap.appendChild(lbItemRow(it, i, items.length)));
+    const n = lbProducts(lbCur).length;
+    el('lbItemsEmpty').hidden = items.length > 0;
+    el('lbCount').textContent = n ? (n === 1 ? '1 product' : n + ' products') + ' · ' + (items.length + 1) + ' pages with the cover' : '';
+    el('lbMakeBtn').disabled = !n;
+    if (!lbPdf) el('lbMakeMsg').textContent = n ? '' : 'Add at least one product to make the PDF.';
+  }
+  function lbItemRow(it, i, count) {
+    const row = document.createElement('div');
+    const isSec = it.type === 'section';
+    row.className = 'lb-item' + (isSec ? ' sec' : '');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'lb-item-open';
+    let thumb;
+    if (!isSec && it.image_url) {
+      thumb = document.createElement('img');
+      thumb.className = 'lb-item-thumb';
+      thumb.alt = '';
+      thumb.loading = 'lazy';
+      thumb.referrerPolicy = 'no-referrer';
+      thumb.src = it.image_url;
+    } else {
+      thumb = document.createElement('span');
+      thumb.className = 'lb-item-thumb none';
+      thumb.textContent = isSec ? 'Section' : 'No photo';
+    }
+    const text = document.createElement('span');
+    text.className = 'lb-item-text';
+    const brand = document.createElement('span');
+    brand.className = 'lb-item-brand';
+    brand.textContent = isSec ? 'Section page' : (it.brand || (it.src === 'catalog' ? '' : 'Custom'));
+    const name = document.createElement('span');
+    name.className = 'lb-item-name';
+    name.textContent = isSec ? it.title : (it.name || 'No name');
+    text.appendChild(brand);
+    text.appendChild(name);
+    if (!isSec) {
+      const price = document.createElement('span');
+      price.className = 'lb-item-price';
+      price.textContent = lbPriceText(it);
+      if (!it.image_url) {
+        const warn = document.createElement('span');
+        warn.className = 'lb-item-warn';
+        warn.textContent = ' · no photo, tap to add one';
+        price.appendChild(warn);
+      }
+      text.appendChild(price);
+    }
+    open.appendChild(thumb);
+    open.appendChild(text);
+    open.addEventListener('click', () => lbOpenItem(i));
+    const move = document.createElement('span');
+    move.className = 'lb-move';
+    [['↑', -1, 'Move up'], ['↓', 1, 'Move down']].forEach(([label, d, aria]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-label', aria + ': ' + (isSec ? it.title : it.name));
+      b.disabled = i + d < 0 || i + d >= count;
+      b.addEventListener('click', () => lbMove(i, d));
+      move.appendChild(b);
+    });
+    row.appendChild(open);
+    row.appendChild(move);
+    return row;
+  }
+  function lbMove(i, d) {
+    const items = lbCur.items, j = i + d;
+    if (j < 0 || j >= items.length) return;
+    const t = items[i]; items[i] = items[j]; items[j] = t;
+    lbRenderItems();
+    lbQueueSave();
+  }
+
+  // ---- one page: a product (custom or from the catalog) or a section title ----
+  function lbShowEditPhoto() {
+    const img = el('lbItemPhoto');
+    if (lbEditPhoto) {
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => { img.hidden = true; el('lbItemPhotoText').hidden = false; el('lbItemPhotoText').textContent = 'This photo didn’t load. Tap to change it.'; };
+      img.src = lbEditPhoto;
+      img.hidden = false;
+      el('lbItemPhotoText').hidden = true;
+    } else {
+      img.removeAttribute('src');
+      img.hidden = true;
+      el('lbItemPhotoText').hidden = false;
+      el('lbItemPhotoText').textContent = 'Tap to add a photo';
+    }
+  }
+  function lbOpenItem(i, kind) {
+    if (!lbCur) return;
+    lbEditIdx = i;
+    const it = i >= 0 ? lbCur.items[i] : null;
+    lbEditKind = it ? (it.type === 'section' ? 'section' : 'product') : (kind || 'product');
+    const isSec = lbEditKind === 'section';
+    el('lbItemHead').textContent = isSec ? (it ? 'Section page' : 'Add a section page')
+      : (it ? (it.src === 'catalog' ? 'Product' : 'Custom product') : 'Custom product');
+    el('lbItemProduct').hidden = isSec;
+    el('lbItemSection').hidden = !isSec;
+    el('lbItemSecTitle').value = isSec && it ? it.title : '';
+    el('lbItemBrand').value = !isSec && it ? (it.brand || '') : '';
+    el('lbItemName').value = !isSec && it ? (it.name || '') : '';
+    el('lbItemPrice').value = !isSec && it && it.price > 0 ? Math.round(it.price) : '';
+    lbEditPhoto = !isSec && it ? (it.image_url || '') : '';
+    lbShowEditPhoto();
+    let note = '';
+    if (it && it.src === 'catalog') {
+      note = 'From your catalog. Changes here only change this lookbook.';
+      if (it.price_from === 'suggested') note += ' The price is the suggested sale price (normal pricing at the rate when it was added).';
+      else if (it.price_from === 'sale') note += ' The price is its sale price in the catalog.';
+    }
+    el('lbItemNote').textContent = note;
+    el('lbItemErr').textContent = '';
+    el('lbItemRemove').hidden = !it;
+    el('lbItemSave').textContent = it ? 'Save' : 'Add';
+    el('lbItemOverlay').classList.add('open');
+    if (!it) setTimeout(() => el(isSec ? 'lbItemSecTitle' : 'lbItemName').focus(), 50);
+  }
+  function lbCloseItem() {
+    el('lbItemOverlay').classList.remove('open');
+    lbEditIdx = -1;
+  }
+  function lbSaveItem() {
+    if (!lbCur) return;
+    const err = t => { el('lbItemErr').textContent = t; };
+    if (lbEditKind === 'section') {
+      const t = el('lbItemSecTitle').value.trim();
+      if (!t) { err('Give the section a title, e.g. Bags.'); return; }
+      if (lbEditIdx >= 0) lbCur.items[lbEditIdx].title = t;
+      else lbCur.items.push({ id: lbUuid(), type: 'section', title: t });
+    } else {
+      const name = el('lbItemName').value.trim();
+      if (!name) { err('Add the product’s name.'); return; }
+      const raw = String(el('lbItemPrice').value).trim();
+      let price = null;
+      if (raw !== '') {
+        const n = Number(raw);
+        if (!(n > 0)) { err('The price should be more than £0, or leave it blank for “Price on request”.'); return; }
+        price = Math.round(n);
+      }
+      const fields = { name, brand: el('lbItemBrand').value.trim(), price, image_url: lbEditPhoto || '' };
+      if (lbEditIdx >= 0) {
+        const it = lbCur.items[lbEditIdx];
+        if ((it.price || null) !== price) it.price_from = 'typed';
+        Object.assign(it, fields);
+      } else {
+        lbCur.items.push(Object.assign({ id: lbUuid(), type: 'product', src: 'custom', price_from: 'typed' }, fields));
+      }
+    }
+    const added = lbEditIdx < 0;
+    lbCloseItem();
+    lbRenderItems();
+    lbQueueSave();
+    if (added) { const last = el('lbItems').lastElementChild; if (last) last.scrollIntoView({ block: 'nearest' }); }
+  }
+  function lbRemoveItem() {
+    if (!lbCur || lbEditIdx < 0) return;
+    lbCur.items.splice(lbEditIdx, 1);
+    lbCloseItem();
+    lbRenderItems();
+    lbQueueSave();
+  }
+
+  // ---- add from the catalog: tick several, then Add ----
+  function lbCatalogPrice(entry, rate) {
+    const sale = Number(entry.sale_price);
+    if (entry.sale_price != null && entry.sale_price !== '' && sale > 0) return { price: Math.round(sale), from: 'sale' };
+    const s = rate ? scSuggestedPrice(entry, rate) : null;
+    if (s > 0) return { price: Math.round(s), from: 'suggested' };
+    return { price: null, from: null };
+  }
+  async function lbOpenPicker() {
+    if (!lbCur) return;
+    lbPicked = [];
+    el('lbPickSearch').value = '';
+    el('lbPickNote').textContent = '';
+    el('lbPickList').innerHTML = '<p class="lb-empty" style="padding:20px 4px;text-align:center;">Loading the catalog…</p>';
+    lbPickUpdateBtn();
+    el('lbPickOverlay').classList.add('open');
+    const book = lbCur;
+    const [rows, rate] = await Promise.all([
+      catalogRows.length ? Promise.resolve(catalogRows) : loadCatalog().catch(e => { console.error('lookbook catalog', e); return []; }),
+      pcGetRate()
+    ]);
+    if (rows !== catalogRows && rows.length) catalogRows = rows;
+    if (lbCur !== book || !el('lbPickOverlay').classList.contains('open')) return;
+    lbPickRate = rate;
+    el('lbPickNote').textContent = rate ? '' : 'Couldn’t get today’s exchange rate, so a product with no sale price comes in without a price (you can type one).';
+    lbRenderPicker();
+  }
+  function lbClosePicker() {
+    el('lbPickOverlay').classList.remove('open');
+    lbPicked = [];
+  }
+  function lbPickUpdateBtn() {
+    const n = lbPicked.length;
+    el('lbPickAdd').disabled = !n;
+    el('lbPickAdd').textContent = n ? 'Add ' + (n === 1 ? '1 product' : n + ' products') : 'Add';
+  }
+  function lbRenderPicker() {
+    const wrap = el('lbPickList');
+    wrap.innerHTML = '';
+    if (!lbCur) return;
+    const q = el('lbPickSearch').value.trim().toLowerCase();
+    const inBook = new Set(lbCur.items.map(it => it.product_id).filter(Boolean));
+    const list = (catalogRows || []).filter(e => !q ||
+      (e.product_name && e.product_name.toLowerCase().includes(q)) ||
+      (e.brand && e.brand.toLowerCase().includes(q)));
+    if (!list.length) {
+      const p = document.createElement('p');
+      p.className = 'lb-empty';
+      p.style.cssText = 'padding:20px 4px;text-align:center;';
+      p.textContent = (catalogRows || []).length ? 'Nothing in the catalog matches that.'
+        : (db ? 'Nothing in the catalog yet. Products you check in Prices show up here.' : 'The catalog needs your Supabase details in Settings. You can still add custom products.');
+      wrap.appendChild(p);
+      return;
+    }
+    list.slice(0, 150).forEach(entry => {
+      const added = inBook.has(entry.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lb-pick';
+      btn.disabled = added;
+      btn.setAttribute('aria-pressed', String(lbPicked.indexOf(entry.id) !== -1));
+      let thumb;
+      if (entry.image_url) {
+        thumb = document.createElement('img');
+        thumb.className = 'lb-item-thumb';
+        thumb.alt = '';
+        thumb.loading = 'lazy';
+        thumb.referrerPolicy = 'no-referrer';
+        thumb.src = entry.image_url;
+      } else {
+        thumb = document.createElement('span');
+        thumb.className = 'lb-item-thumb none';
+        thumb.textContent = 'No photo';
+      }
+      const text = document.createElement('span');
+      text.className = 'lb-item-text';
+      const brand = document.createElement('span');
+      brand.className = 'lb-item-brand';
+      brand.textContent = entry.brand || '';
+      const name = document.createElement('span');
+      name.className = 'lb-item-name';
+      name.textContent = entry.product_name || 'No name';
+      const price = document.createElement('span');
+      price.className = 'lb-item-price';
+      const cp = lbCatalogPrice(entry, lbPickRate);
+      price.textContent = added ? 'Already in this lookbook'
+        : (cp.price ? '£' + cp.price.toLocaleString('en-GB') + (cp.from === 'suggested' ? ' (suggested)' : '') : 'No price yet');
+      text.appendChild(brand);
+      text.appendChild(name);
+      text.appendChild(price);
+      const tick = document.createElement('span');
+      tick.className = 'lb-pick-tick';
+      tick.textContent = '✓';
+      btn.appendChild(thumb);
+      btn.appendChild(text);
+      if (!added) btn.appendChild(tick);
+      btn.addEventListener('click', () => {
+        const k = lbPicked.indexOf(entry.id);
+        if (k === -1) lbPicked.push(entry.id); else lbPicked.splice(k, 1);
+        btn.setAttribute('aria-pressed', String(k === -1));
+        lbPickUpdateBtn();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+  function lbAddPicked() {
+    if (!lbCur || !lbPicked.length) return;
+    const byId = new Map((catalogRows || []).map(e => [e.id, e]));
+    let n = 0;
+    lbPicked.forEach(id => {
+      const e = byId.get(id);
+      if (!e) return;
+      const cp = lbCatalogPrice(e, lbPickRate);
+      lbCur.items.push({
+        id: lbUuid(), type: 'product', src: 'catalog', product_id: e.id,
+        name: e.product_name || '', brand: e.brand || '', price: cp.price, price_from: cp.from,
+        image_url: e.image_url || ''
+      });
+      n++;
+    });
+    lbClosePicker();
+    if (!n) return;
+    lbRenderItems();
+    lbQueueSave();
+  }
+
+  // ---- drawing the pages ----
+  function lbTextWidth(ctx, text, spacing) {
+    if (!spacing) return ctx.measureText(text).width;
+    const chars = Array.from(text);
+    let w = 0;
+    chars.forEach(c => { w += ctx.measureText(c).width; });
+    return w + spacing * Math.max(0, chars.length - 1);
+  }
+  // Centred on cx, with letter spacing drawn by hand (canvas letterSpacing isn't in every Safari).
+  function lbDrawText(ctx, text, cx, y, spacing) {
+    ctx.textAlign = 'left';
+    if (!spacing) { ctx.fillText(text, cx - ctx.measureText(text).width / 2, y); return; }
+    const chars = Array.from(text);
+    let x = cx - lbTextWidth(ctx, text, spacing) / 2;
+    chars.forEach(c => { ctx.fillText(c, x, y); x += ctx.measureText(c).width + spacing; });
+  }
+  function lbWrap(ctx, text, maxW, maxLines, spacing) {
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    let cut = false;
+    for (let i = 0; i < words.length; i++) {
+      const next = line ? line + ' ' + words[i] : words[i];
+      if (!line || lbTextWidth(ctx, next, spacing) <= maxW) { line = next; continue; }
+      if (lines.length === maxLines - 1) { cut = true; line = next; break; }
+      lines.push(line);
+      line = words[i];
+    }
+    if (line) lines.push(line);
+    let fits = !cut && lines.every(l => lbTextWidth(ctx, l, spacing) <= maxW);
+    if (!fits) {
+      let last = lines[lines.length - 1];
+      while (last.length > 1 && lbTextWidth(ctx, last + '…', spacing) > maxW) last = last.slice(0, -1).trimEnd();
+      if (cut || lbTextWidth(ctx, lines[lines.length - 1], spacing) > maxW) lines[lines.length - 1] = last + '…';
+    }
+    return { lines, fits };
+  }
+  // The biggest of `sizes` at which the text fits in maxLines without being cut short.
+  function lbFit(ctx, text, weight, sizes, maxW, maxLines, spacingPer) {
+    let out = null;
+    for (const size of sizes) {
+      ctx.font = weight + ' ' + size + 'px ' + LB_FONT;
+      const w = lbWrap(ctx, text, maxW, maxLines, size * spacingPer);
+      out = { size, lines: w.lines, spacing: size * spacingPer };
+      if (w.fits) break;
+    }
+    return out;
+  }
+  function lbDrawLogo(ctx, cx, top, h) {
+    const w = h * MP_LOGO_W / MP_LOGO_H;
+    ctx.save();
+    ctx.translate(cx - w / 2, top);
+    ctx.scale(w / MP_LOGO_W, h / MP_LOGO_H);
+    ctx.fillStyle = '#000';
+    ctx.fill(new Path2D(MP_LOGO_PATH));
+    ctx.restore();
+  }
+  function lbDrawFooter(ctx, book) {
+    const t = (book.footer || '').trim();
+    if (!t) return;
+    ctx.fillStyle = '#8a8a8a';
+    ctx.font = '400 21px ' + LB_FONT;
+    const w = lbWrap(ctx, t, LB_W - 260, 1, 1.2);
+    lbDrawText(ctx, w.lines[0], LB_W / 2, LB_H - 78, 1.2);
+  }
+  function lbDrawPage(ctx, page, book, rate, img) {
+    const cx = LB_W / 2;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, LB_W, LB_H);
+    ctx.textBaseline = 'alphabetic';
+    if (page.kind === 'cover') {
+      lbDrawLogo(ctx, cx, 170, 270);
+      const title = (book.title || 'Lookbook').toUpperCase();
+      const t = lbFit(ctx, title, 300, [86, 74, 62, 52], LB_W - 240, 3, 0.11);
+      const lh = Math.round(t.size * 1.22);
+      const showWord = !/LOOKBOOK/.test(title);
+      const sub = (book.subtitle || '').trim();
+      let blockH = t.lines.length * lh + (showWord ? 90 : 0) + (sub ? 80 : 0);
+      let y = Math.round(LB_H * 0.56 - blockH / 2) + t.size;
+      ctx.fillStyle = '#000';
+      ctx.font = '300 ' + t.size + 'px ' + LB_FONT;
+      t.lines.forEach(l => { lbDrawText(ctx, l, cx, y, t.spacing); y += lh; });
+      y += 90 - lh + 26;
+      if (showWord) {
+        ctx.font = '500 26px ' + LB_FONT;
+        lbDrawText(ctx, 'LOOKBOOK', cx, y, 14);
+        y += 80;
+      }
+      if (sub) {
+        ctx.fillStyle = '#5a5a5a';
+        ctx.font = '400 30px ' + LB_FONT;
+        const s = lbWrap(ctx, sub, LB_W - 300, 1, 1);
+        lbDrawText(ctx, s.lines[0], cx, y, 1);
+      }
+      lbDrawFooter(ctx, book);
+      return;
+    }
+    lbDrawLogo(ctx, cx, 90, 140);
+    if (page.type === 'section') {
+      const t = lbFit(ctx, String(page.title || '').toUpperCase(), 300, [72, 62, 52, 44], LB_W - 260, 2, 0.14);
+      const lh = Math.round(t.size * 1.25);
+      let y = Math.round(LB_H / 2 - (t.lines.length * lh) / 2) + t.size;
+      ctx.fillStyle = '#000';
+      ctx.font = '300 ' + t.size + 'px ' + LB_FONT;
+      t.lines.forEach(l => { lbDrawText(ctx, l, cx, y, t.spacing); y += lh; });
+      lbDrawFooter(ctx, book);
+      return;
+    }
+    // A product: photo, then brand, name and our price. Positions are worked out from the top of
+    // each line of capitals (CAP: Inter's capital height as a share of the font size).
+    const CAP = 0.73;
+    const brand = (page.brand || '').trim().toUpperCase();
+    const name = lbFit(ctx, (page.name || '').trim().toUpperCase(), 300, [40, 35, 31], LB_W - 280, 2, 0.075);
+    const nameLh = Math.round(name.size * 1.36);
+    const hasPrice = page.price > 0;
+    const priceSize = hasPrice ? 38 : 30;
+    const priceText = hasPrice ? scFmt(page.price * rate, book.currency) : 'Price on request';
+    const nameH = name.lines.length ? (name.lines.length - 1) * nameLh + name.size * CAP + 40 : 0;
+    const blockH = (brand ? 24 * CAP + 34 : 0) + nameH + priceSize * CAP;
+    let top;
+    if (img) {
+      const boxTop = 290, boxH = 1000, boxW = 1000;
+      const sc = Math.min(boxW / img.naturalWidth, boxH / img.naturalHeight);
+      const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, cx - w / 2, boxTop + (boxH - h) / 2, w, h);
+      top = 1385;
+    } else {
+      top = Math.round(LB_H / 2 + 60 - blockH / 2);   // no photo: the words in the middle of the page
+    }
+    if (brand) {
+      ctx.fillStyle = '#7a7a7a';
+      ctx.font = '600 24px ' + LB_FONT;
+      const b = lbWrap(ctx, brand, LB_W - 280, 1, 6);
+      lbDrawText(ctx, b.lines[0], cx, top + 24 * CAP, 6);
+      top += 24 * CAP + 34;
+    }
+    ctx.fillStyle = '#000';
+    ctx.font = '300 ' + name.size + 'px ' + LB_FONT;
+    name.lines.forEach((l, i) => lbDrawText(ctx, l, cx, top + i * nameLh + name.size * CAP, name.spacing));
+    top += nameH;
+    ctx.fillStyle = hasPrice ? '#000' : '#5a5a5a';
+    ctx.font = (hasPrice ? '500 ' : '400 ') + priceSize + 'px ' + LB_FONT;
+    lbDrawText(ctx, priceText, cx, top + priceSize * CAP, hasPrice ? 1.5 : 2);
+    lbDrawFooter(ctx, book);
+  }
+
+  // ---- the PDF: one full-page JPEG per page, written by hand ----
+  function lbPdfString(s) {
+    let h = 'FEFF';
+    for (const ch of String(s || '')) {
+      const cp = ch.codePointAt(0);
+      if (cp > 0xffff) {
+        const v = cp - 0x10000;
+        h += (0xd800 + (v >> 10)).toString(16).padStart(4, '0') + (0xdc00 + (v & 0x3ff)).toString(16).padStart(4, '0');
+      } else h += cp.toString(16).padStart(4, '0');
+    }
+    return '<' + h.toUpperCase() + '>';
+  }
+  function lbBuildPdf(pages, title) {
+    const enc = new TextEncoder();
+    const chunks = [];
+    const offsets = [];
+    let len = 0;
+    const push = d => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); len += b.length; };
+    const obj = (num, write) => { offsets[num] = len; push(num + ' 0 obj\n'); write(); push('\nendobj\n'); };
+    push('%PDF-1.4\n');
+    push(new Uint8Array([37, 226, 227, 207, 211, 10]));   // %âãÏÓ: says the file has binary in it
+    const n = pages.length;
+    obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => push('<< /Type /Pages /Kids [' + pages.map((_, i) => (4 + 3 * i) + ' 0 R').join(' ') + '] /Count ' + n + ' >>'));
+    const d = new Date();
+    const stamp = d.getUTCFullYear() + [d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()].map(v => String(v).padStart(2, '0')).join('') + 'Z';
+    obj(3, () => push('<< /Title ' + lbPdfString(title) + ' /Producer (KickBros) /Creator (KickBros) /CreationDate (D:' + stamp + ') >>'));
+    pages.forEach((p, i) => {
+      const pg = 4 + 3 * i, ct = pg + 1, im = pg + 2;
+      obj(pg, () => push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + LB_PT_W + ' ' + LB_PT_H + '] /Resources << /XObject << /Im' + i + ' ' + im + ' 0 R >> >> /Contents ' + ct + ' 0 R >>'));
+      const content = 'q ' + LB_PT_W + ' 0 0 ' + LB_PT_H + ' 0 0 cm /Im' + i + ' Do Q';
+      obj(ct, () => { push('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'); });
+      obj(im, () => {
+        push('<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.bytes.length + ' >>\nstream\n');
+        push(p.bytes);
+        push('\nendstream');
+      });
+    });
+    const xref = len;
+    const size = 4 + 3 * n;
+    let x = 'xref\n0 ' + size + '\n0000000000 65535 f \n';
+    for (let k = 1; k < size; k++) x += String(offsets[k]).padStart(10, '0') + ' 00000 n \n';
+    push(x);
+    push('trailer\n<< /Size ' + size + ' /Root 1 0 R /Info 3 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    return new Blob(chunks, { type: 'application/pdf' });
+  }
+  function lbPdfClear() {
+    if (lbPdf && lbPdf.url) URL.revokeObjectURL(lbPdf.url);
+    lbPdf = null;
+    el('lbPreview').innerHTML = '';
+    el('lbOutActions').hidden = true;
+    el('lbMakeMsg').textContent = '';
+    el('lbMakeMsg').classList.remove('sc-err');
+  }
+  function lbFileName(book) {
+    const t = String(book.title || '').replace(/[\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    return 'KickBros Lookbook' + (t ? ' - ' + t : '') + '.pdf';
+  }
+  async function lbMake() {
+    const book = lbCur;
+    if (!book || !lbProducts(book).length) return;
+    const run = ++lbMakeRun;
+    lbPdfClear();
+    const msg = (t, err) => { if (run !== lbMakeRun) return; el('lbMakeMsg').textContent = t; el('lbMakeMsg').classList.toggle('sc-err', !!err); };
+    el('lbMakeBtn').disabled = true;
+    try {
+      let rate = 1;
+      if (book.currency !== 'GBP') {
+        msg('Getting today’s exchange rate…');
+        try { rate = await scRate(book.currency); }
+        catch (e) {
+          console.error('lookbook rate', e);
+          msg('Couldn’t get today’s exchange rate, so no PDF was made (a guessed rate would put wrong prices in it). Check your connection and try again, or pick £.', true);
+          return;
+        }
+      }
+      msg('Getting the fonts…');
+      try {
+        await Promise.all(['300 40px Inter', '400 30px Inter', '500 38px Inter', '600 24px Inter'].map(f => document.fonts.load(f, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ £€$0123456789')));
+        await document.fonts.ready;
+      } catch (e) { /* the fallback font will do */ }
+      const pages = [{ kind: 'cover' }].concat(book.items);
+      const canvas = document.createElement('canvas');
+      canvas.width = LB_W;
+      canvas.height = LB_H;
+      const ctx = canvas.getContext('2d');
+      const thumbC = document.createElement('canvas');
+      thumbC.width = 310;
+      thumbC.height = Math.round(310 * LB_H / LB_W);
+      const tctx = thumbC.getContext('2d');
+      const out = [];
+      const thumbs = [];
+      const failed = [];
+      for (let i = 0; i < pages.length; i++) {
+        if (run !== lbMakeRun) return;
+        msg('Drawing page ' + (i + 1) + ' of ' + pages.length + '…');
+        const p = pages[i];
+        let img = null;
+        if (p.kind !== 'cover' && p.type !== 'section' && p.image_url) {
+          img = await scLoadProductImage(p.image_url);
+          if (!img) failed.push(p.name || 'a product');
+        }
+        lbDrawPage(ctx, p, book, rate, img);
+        const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('the page couldn’t be turned into a JPEG'))), 'image/jpeg', 0.88));
+        out.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: LB_W, h: LB_H });
+        tctx.drawImage(canvas, 0, 0, thumbC.width, thumbC.height);
+        thumbs.push(thumbC.toDataURL('image/jpeg', 0.75));
+      }
+      if (run !== lbMakeRun) return;
+      const pdf = lbBuildPdf(out, (book.title || 'Lookbook') + ' · KickBros');
+      lbPdf = { blob: pdf, url: URL.createObjectURL(pdf), name: lbFileName(book) };
+      const prev = el('lbPreview');
+      prev.innerHTML = '';
+      thumbs.forEach((src, i) => {
+        const im = document.createElement('img');
+        im.src = src;
+        im.alt = i === 0 ? 'Cover' : 'Page ' + (i + 1);
+        prev.appendChild(im);
+      });
+      const file = new File([pdf], lbPdf.name, { type: 'application/pdf' });
+      el('lbShareBtn').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+      el('lbOutActions').hidden = false;
+      const mb = pdf.size / 1048576;
+      let text = pages.length + ' pages, ' + (mb < 1 ? Math.max(1, Math.round(pdf.size / 1024)) + ' KB' : mb.toFixed(1) + ' MB') + '.';
+      if (book.currency !== 'GBP') text += ' Prices in ' + book.currency + ' at today’s rate.';
+      if (failed.length) text += ' ' + (failed.length === 1 ? 'The photo for “' + failed[0] + '” couldn’t be loaded, so its page' : failed.length + ' photos couldn’t be loaded, so those pages') + ' show just the name and price. Tap it to add another photo.';
+      msg(text, false);
+    } catch (e) {
+      console.error('lookbook pdf', e);
+      msg('Couldn’t make the PDF: ' + (e.message || e), true);
+    } finally {
+      if (run === lbMakeRun) el('lbMakeBtn').disabled = !(lbCur && lbProducts(lbCur).length);
+    }
+  }
+  function lbDownload() {
+    if (!lbPdf) return;
+    const a = document.createElement('a');
+    a.href = lbPdf.url;
+    a.download = lbPdf.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  async function lbShare() {
+    if (!lbPdf) return;
+    const file = new File([lbPdf.blob], lbPdf.name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    lbDownload();
+  }
+  function lbDelete() {
+    const book = lbCur;
+    if (!book) return;
+    const n = lbProducts(book).length;
+    askConfirm({
+      title: 'Delete this lookbook?',
+      text: '“' + (book.title || 'Untitled lookbook') + '” (' + (n === 1 ? '1 product' : n + ' products') + ') will be deleted for good. The catalog and any PDFs you’ve already sent aren’t affected.',
+      button: 'Delete',
+      onConfirm: async () => {
+        clearTimeout(lbSaveTimer);
+        lbSaveTimer = null;
+        if (lbSavingP) { try { await lbSavingP; } catch (e) { /* fine */ } }
+        if (db && lbState === 'ok') {
+          const { error } = await db.from('lookbooks').delete().eq('id', book.id);
+          if (error) { console.error('lookbook delete', error); alert('Couldn’t delete it: ' + error.message); return; }
+        }
+        lbLocalWrite(lbLocalRead().filter(b => b.id !== book.id));
+        lbBooks = (lbBooks || []).filter(b => b.id !== book.id);
+        lbCur = null;
+        lbPdfClear();
+        switchTab('clients');
+      }
+    });
+  }
+
+  el('lbNewBtn').addEventListener('click', lbNew);
+  el('lbMore').addEventListener('click', () => { lbShowAll = !lbShowAll; lbRenderBooks(); });
+  el('lbBack').addEventListener('click', async () => {
+    if (lbSaveTimer && lbCur) lbSaveNow(lbCur);
+    switchTab('clients');
+  });
+  [['lbTitle', 'title'], ['lbSubtitle', 'subtitle'], ['lbFooter', 'footer']].forEach(([id, key]) => {
+    el(id).addEventListener('input', () => { if (!lbCur) return; lbCur[key] = el(id).value; lbQueueSave(); });
+  });
+  el('lbCurSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (!lbCur || lbCur.currency === b.dataset.v) return;
+    lbCur.currency = b.dataset.v;
+    lbSetCurrency(lbCur.currency);
+    lbQueueSave();
+  }));
+  el('lbAddCatalog').addEventListener('click', lbOpenPicker);
+  el('lbAddCustom').addEventListener('click', () => lbOpenItem(-1, 'product'));
+  el('lbAddSection').addEventListener('click', () => lbOpenItem(-1, 'section'));
+  el('lbItemClose').addEventListener('click', lbCloseItem);
+  el('lbItemOverlay').addEventListener('click', e => { if (e.target === el('lbItemOverlay')) lbCloseItem(); });
+  el('lbItemSave').addEventListener('click', lbSaveItem);
+  el('lbItemRemove').addEventListener('click', lbRemoveItem);
+  ['lbItemName', 'lbItemBrand', 'lbItemPrice', 'lbItemSecTitle'].forEach(id => el(id).addEventListener('keydown', e => { if (e.key === 'Enter') lbSaveItem(); }));
+  el('lbItemPhotoBtn').addEventListener('click', () => {
+    openPhotoSheet({ id: 'lookbook', apply: url => { lbEditPhoto = url; lbShowEditPhoto(); return true; } }, lbEditPhoto);
+  });
+  el('lbPickClose').addEventListener('click', lbClosePicker);
+  el('lbPickOverlay').addEventListener('click', e => { if (e.target === el('lbPickOverlay')) lbClosePicker(); });
+  el('lbPickSearch').addEventListener('input', lbRenderPicker);
+  el('lbPickAdd').addEventListener('click', lbAddPicked);
+  el('lbMakeBtn').addEventListener('click', lbMake);
+  el('lbShareBtn').addEventListener('click', lbShare);
+  el('lbDownloadBtn').addEventListener('click', lbDownload);
+  el('lbDeleteBtn').addEventListener('click', lbDelete);
 
   // A #setup= link was opened: show Settings with what happened.
   if (setupResult && setupResult.locked) {

@@ -31,7 +31,7 @@ TABLES = [
     ('clients', 'id'), ('client_requests', 'id'), ('brand_profiles', 'domain'), ('tracked_hotels', None),
     ('flight_prices', 'id'), ('hotel_prices', 'id'), ('scan_progress', 'id'),
     ('marketplace_posts', 'id'), ('marketplace_messages', 'hash'), ('marketplace_group_links', 'code'),
-    ('marketplace_images', 'key'), ('marketplace_wtb', 'id'),
+    ('marketplace_images', 'key'), ('marketplace_wtb', 'id'), ('lookbooks', 'id'),
 ]
 BUCKET = 'backups'
 FOLDER = 'db'

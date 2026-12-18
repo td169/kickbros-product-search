@@ -1083,6 +1083,50 @@ profit coloring apply there for free. The trip label a row belongs to isn't part
 `buildCatalogRow` itself (see above) — `renderClientPurchases` appends it to the row's
 `.catalog-sub` afterwards.
 
+### Lookbooks (Clients tab, Supabase `lookbooks`)
+
+A PDF of products and our prices to send clients who aren't sure what they want (user request
+2026-12-18: instead of bulk WhatsApp messages; no client needs to be picked; reference was an LV
+lookbook). Code: the `lb*` functions just before the `#setup=` handling at the end of the script.
+- **Where**: a "Lookbooks" section at the top of the Clients tab (`#lbSection`, newest 3, "Show
+  all N"; `renderClients` calls `lbRenderBooks`). A lookbook opens in `#lookbookView`, a view like
+  `#clientDetailView` (not in `views`; `switchTab`, `openTripDetail`, `openPlanTrip` and
+  `openClientDetail` remove its `active` and call `lbLeave()`, which saves anything waiting).
+- **The PDF**: A4 portrait, each page drawn on a 1240x1754 canvas (150 dpi), saved as JPEG 88% and
+  written into a PDF by hand (`lbBuildPdf`: one DCTDecode image per page, xref with byte offsets;
+  checked by parsing the output). White pages, the black vector logo-with-text (`MP_LOGO_PATH`, the
+  Marketplace's) centred at the top of every page (user instruction). Cover: title (Inter 300,
+  uppercase, letter-spaced, shrinks to fit 3 lines), "LOOKBOOK" (left out when the title says it),
+  optional subtitle. Section page: a title. Product page: the photo contained in a 1000x1000 box,
+  then brand, name (2 lines at most), our price; no photo (or one that won't load) puts the words
+  mid-page and the message says which. Optional footer line on every page. **Never a saving, RRP,
+  profit or source.** Letter spacing is drawn character by character (`lbDrawText`), since canvas
+  `letterSpacing` isn't in every Safari. Inter 300 was added to the Google Fonts link for it; the
+  weights used are awaited with `document.fonts.load` first.
+- **Prices**: stored per page in GBP, whole pounds; `null` prints "Price on request". From the
+  catalog (`lbCatalogPrice`): `sale_price`, else `scSuggestedPrice` at today's rate (normal pricing
+  with the SAVE_CAPS floor), else none. The PDF converts with `scRate` (GBP/EUR/USD/AED, AED by the
+  USD peg) and `scFmt` (whole units); no rate means no PDF, never a guessed one.
+- **Pages are snapshots** (`items` jsonb: `{ type: 'product', src: 'catalog' | 'custom',
+  product_id, brand, name, price, price_from: 'sale' | 'suggested' | 'typed', image_url }` or
+  `{ type: 'section', title }`). Editing one never writes to `products`. "From catalog" is a
+  multi-select picker (`#lbPickOverlay`); products already in the lookbook are greyed. A custom
+  product's photo goes through the Change photo sheet (`openPhotoSheet`), so it's uploaded to the
+  `lookup-images` bucket under `products/` (no new SQL) or taken from a pasted link.
+- **Saving**: debounced 600ms (`lbQueueSave`), upsert on `id` (made by the app with
+  `crypto.randomUUID`). Any change clears the PDF already made, so an out-of-date one can't be sent.
+  Until `migration/lookbooks.sql` is run (or with no Supabase, or Supabase unreachable) lookbooks
+  are kept in `localStorage` `kickbros_lookbooks` with a setup note; `lbLoad` moves them into the
+  table the next time it can (a newer device copy wins). Photos pasted as links are fine there; a
+  photo file needs Supabase. In the nightly backup and Settings' backups.
+- **Share PDF** (`navigator.share` with the file, shown only where `canShare` accepts it, i.e. the
+  phone) and **Download PDF**; file name `KickBros Lookbook - <title>.pdf`. Delete asks first.
+- **Tested** (2026-12-18, headless, fake Supabase, made-up catalog and photos): table missing then
+  created (device copy moved in), catalog multi-add with sale/suggested/no price, custom product
+  with an uploaded photo, section page reordered, a broken photo, edits not touching the catalog,
+  PDF in £ and €, rate down refusing, reload, remove, delete, no Supabase at all; the SQL on PGlite
+  (re-runnable, bad currency refused). The PDF's pages were looked at; not yet opened on an iPhone.
+
 ### Trip items (Supabase `trip_items`): each trip keeps its own copy of each item
 
 **Why** (user report 2026-12-17: "items disappearing from old trips", "a price I put on one trip
