@@ -29,7 +29,7 @@ create table if not exists trip_items (
   sale_price numeric,
   quantity int not null default 1,
   status text not null default 'stock' check (status in ('stock', 'sold')),
-  client_id uuid references clients(id) on delete set null,
+  client_id uuid,   -- linked to clients(id) below, once the clients table exists
   notes text,
   profit numeric,
   total_profit numeric,
@@ -43,6 +43,15 @@ alter table trip_items enable row level security;
 do $$ begin
   if not exists (select 1 from pg_policies where tablename = 'trip_items' and policyname = 'allow all') then
     create policy "allow all" on trip_items for all using (true) with check (true);
+  end if;
+end $$;
+-- The client link: only possible once the Clients tables exist (migration/clients.sql). If
+-- they don't yet, this does nothing, and clients.sql adds it when it's run.
+do $$ begin
+  if to_regclass('public.clients') is not null and not exists (
+    select 1 from pg_constraint where conname = 'trip_items_client_id_fkey') then
+    alter table trip_items add constraint trip_items_client_id_fkey
+      foreign key (client_id) references clients(id) on delete set null;
   end if;
 end $$;
 
@@ -111,14 +120,16 @@ order by 1;
 
 -- ===== Step 3: copy ======================================================================
 -- One trip_items row per product with a trip_label, with that product's prices as they are
--- now. created_at is kept, so trips still sort by when items were added.
+-- now. created_at is kept, so trips still sort by when items were added. The product's client
+-- is read through to_jsonb so this also works when products has no client_id column (the
+-- Clients tables not set up yet): it's just left empty then.
 
 insert into trip_items (trip_label, product_id, product_name, brand, fr_price, uk_price, sale_price,
                         quantity, status, client_id, profit, total_profit, created_at, updated_at)
 select p.trip_label, p.id, p.product_name, p.brand, p.eu_retail, p.uk_retail, p.sale_price,
        greatest(1, round(coalesce(p.quantity, 1)::numeric))::int,
        case when p.status = 'sold' then 'sold' else 'stock' end,
-       p.client_id, p.profit, p.total_profit, coalesce(p.created_at, now()), now()
+       (to_jsonb(p) ->> 'client_id')::uuid, p.profit, p.total_profit, coalesce(p.created_at, now()), now()
 from products p
 where p.trip_label is not null and btrim(p.trip_label) <> ''
   and not exists (select 1 from trip_items t where t.product_id = p.id and t.trip_label = p.trip_label);

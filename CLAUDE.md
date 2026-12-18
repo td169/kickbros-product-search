@@ -1002,48 +1002,24 @@ the client. Everything is in the `sc*` functions next to the pricing calc.
 
 ### Clients (Supabase `clients` / `client_requests` tables, plus `products.client_id`)
 
-All three must be created manually in the Supabase SQL editor first (the anon key can't run
-DDL, same as `trips`/`flight_prices`/`hotel_prices`):
+All three are created by **`migration/clients.sql`**, run once in the Supabase SQL editor (the
+anon key can't run DDL). It's re-runnable (`if not exists`, policies and foreign keys added only
+when missing). **They had never been created on the live database** (found 2026-12-18: running
+`trip_items.sql` failed with `relation "clients" does not exist`), so the Clients tab had been
+silently empty. Compared with the SQL that used to be here: `client_requests.linked_product_id`,
+`products.client_id` and `clients.referred_by` are `on delete set null` (deleting a catalog
+product that a request points at used to fail on the foreign key), plus indexes on `client_id`.
 
-```sql
-create table clients (
-  id uuid primary key default gen_random_uuid(),
-  created_at timestamptz default now(),
-  updated_at timestamptz default now(),
-  name text not null,
-  whatsapp text,
-  email text,
-  source text,
-  status text default 'active' check (status in ('active', 'inactive', 'prospect')),
-  notes text,
-  is_vip boolean default false,
-  birthday date,
-  referred_by uuid references clients(id),
-  last_contact_at timestamptz,
-  stats jsonb default '{}'::jsonb
-);
-alter table clients enable row level security;
-create policy "allow all" on clients for all using (true) with check (true);
+**Nothing else depends on it.** `trip_items.sql` and `trip_missed_orders.sql` create `client_id`
+as a plain uuid and add its foreign key to `clients` only when that table exists; `clients.sql`
+adds those two keys when the trip tables exist, so either order ends linked. `trip_items.sql`'s
+copy step reads a product's client as `(to_jsonb(p) ->> 'client_id')::uuid`, which is null when
+`products` has no `client_id` column. The app never joins through these keys (no embedded
+selects), so a missing key changes nothing on screen. Tested on PGlite both ways round.
 
-alter table products add column client_id uuid references clients(id);
-
-create table client_requests (
-  id uuid primary key default gen_random_uuid(),
-  created_at timestamptz default now(),
-  client_id uuid references clients(id) not null,
-  item_description text,
-  brand text,
-  budget numeric,
-  deposit_status text default 'unpaid' check (deposit_status in ('unpaid', 'deposit_paid', 'paid_in_full')),
-  fulfilled boolean default false,
-  linked_product_id uuid references products(id)
-);
-alter table client_requests enable row level security;
-create policy "allow all" on client_requests for all using (true) with check (true);
-```
-
-Until those exist, `renderClients()`/`loadClients()` fail closed the same way `loadTripCosts`
-does — empty list, logged error, the Clients tab just shows its empty state.
+Until the tables exist, `loadClients()` sets `clientsTableMissing` (`isMissingTableError`) and the
+Clients tab shows the SQL (`#clientsSetup`, `buildSqlSetupNote`, `CLIENTS_SQL_URLS`) instead of
+"No clients yet". Lookbooks, above it, don't need these tables.
 
 "Gone quiet" (`isGoneQuiet`) is computed purely from `last_contact_at` being unset or more than
 60 days old — never from `last_contact_at` vs a purchase date, since there's no real WhatsApp

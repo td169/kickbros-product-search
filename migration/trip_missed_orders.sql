@@ -9,7 +9,7 @@ create table if not exists trip_missed_orders (
   item_name text,
   item_url text,
   brand text,
-  client_id uuid references clients(id) on delete set null,
+  client_id uuid,   -- linked to clients(id) below, once the clients table exists
   fr_price numeric,
   uk_price numeric,
   expected_sale_price numeric,   -- each
@@ -27,5 +27,14 @@ alter table trip_missed_orders enable row level security;
 do $$ begin
   if not exists (select 1 from pg_policies where tablename = 'trip_missed_orders' and policyname = 'allow all') then
     create policy "allow all" on trip_missed_orders for all using (true) with check (true);
+  end if;
+end $$;
+-- The client link: only possible once the Clients tables exist (migration/clients.sql). If
+-- they don't yet, this does nothing, and clients.sql adds it when it's run.
+do $$ begin
+  if to_regclass('public.clients') is not null and not exists (
+    select 1 from pg_constraint where conname = 'trip_missed_orders_client_id_fkey') then
+    alter table trip_missed_orders add constraint trip_missed_orders_client_id_fkey
+      foreign key (client_id) references clients(id) on delete set null;
   end if;
 end $$;

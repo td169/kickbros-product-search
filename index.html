@@ -2131,6 +2131,7 @@
       <div class="lb-books" id="lbBooks"></div>
       <button type="button" class="text-link" id="lbMore" hidden>Show all</button>
     </section>
+    <div id="clientsSetup" style="margin-bottom:14px;" hidden></div>
     <input type="text" class="catalog-search" id="clientSearch" placeholder="Search clients…" autocomplete="off">
     <div class="client-filter-row" id="clientStatusFilterRow">
       <button type="button" class="active" data-status="">All</button>
@@ -7941,10 +7942,17 @@
   // See CLAUDE.md for the schema — both tables must be created manually in the Supabase SQL
   // editor first (the anon key can't run DDL), same as `trips`/`flight_prices`/`hotel_prices`.
   let clientsCache = [];
+  // The Clients tables weren't set up on the live database (found 2026-12-18 when trip_items.sql
+  // failed on "relation clients does not exist"), and the tab just said "No clients yet".
+  // Now a missing table shows the SQL to run (migration/clients.sql).
+  let clientsTableMissing = false;
+  const CLIENTS_SQL_URLS = ['migration/clients.sql',
+    'https://raw.githubusercontent.com/td169/kickbros-product-search/main/migration/clients.sql'];
   async function loadClients() {
     if (!db) return [];
     const { data, error } = await db.from('clients').select('*').order('name', { ascending: true });
-    if (error) { console.error('loadClients', error); return []; }
+    if (error) { console.error('loadClients', error); clientsTableMissing = isMissingTableError(error); return []; }
+    clientsTableMissing = false;
     return data || [];
   }
   async function ensureClientsCache() {
@@ -8059,8 +8067,17 @@
       return;
     }
     clientsCache = await loadClients();
-    clientLastPurchaseMap = await loadClientLastPurchaseMap();
+    renderClientsSetup();
+    clientLastPurchaseMap = clientsTableMissing ? {} : await loadClientLastPurchaseMap();
     applyClientFilters();
+  }
+  function renderClientsSetup() {
+    const box = el('clientsSetup');
+    box.innerHTML = '';
+    box.hidden = !clientsTableMissing;
+    if (!clientsTableMissing) return;
+    box.appendChild(buildSqlSetupNote('One-time setup: the Clients tables aren’t in Supabase yet, so clients, their requests and linking a client to a product can’t be saved. Run this once in Supabase’s SQL editor (all of it at once is fine), then open Clients again. Lookbooks above don’t need it.',
+      CLIENTS_SQL_URLS, /create table if not exists clients/, 'migration/clients.sql'));
   }
 
   function applyClientFilters() {
@@ -8128,6 +8145,7 @@
     const empty = el('clientsEmpty');
     wrap.innerHTML = '';
     if (!list.length) {
+      if (clientsTableMissing) { empty.style.display = 'none'; return; }
       empty.textContent = clientsCache.length === 0 ? 'No clients yet — add your first one above.' : 'Nothing matches that search/filter.';
       empty.style.display = 'block';
       return;
@@ -16914,7 +16932,7 @@
     let created = false;
     if (!client) {
       client = await addClient({ name: (it.poster && it.poster.name) || (phone ? mpPhone(phone) : 'WTB buyer'), whatsapp: phone, source: 'Marketplace WTB', status: 'active' });
-      if (!client) return { error: 'Couldn’t add the client. Are the Clients tables set up (SQL under “Clients” in CLAUDE.md)?' };
+      if (!client) return { error: 'Couldn’t add the client. Are the Clients tables set up (migration/clients.sql, see the Clients tab)?' };
       clientsCache.push(client);
       created = true;
     }

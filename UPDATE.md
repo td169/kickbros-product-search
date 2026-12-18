@@ -6,6 +6,17 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-18 — Fix: trip SQL failed with "relation clients does not exist"
+
+- Running `migration/trip_items.sql` stopped at the first line because the trip tables pointed at
+  the **clients** table, and the Clients tab's tables had never been created in Supabase. Nothing
+  was changed by that failed run.
+- `trip_items.sql` and `trip_missed_orders.sql` now work **without** the Clients tables. Run
+  `trip_items.sql` again, a step at a time as before.
+- New **`migration/clients.sql`** sets the Clients tables up (clients, their requests, linking a
+  client to a product). Safe to run whole and to run again. Until it's run, the Clients tab now
+  shows that SQL with a Copy button, instead of just saying "No clients yet".
+
 ## 2026-12-18 — Lookbooks (Clients tab)
 
 - **New "Lookbooks" section at the top of the Clients tab.** Make a PDF of products and your
