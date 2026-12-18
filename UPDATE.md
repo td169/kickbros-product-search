@@ -6,6 +6,29 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-18 — Marketplace: WTB "To quote"
+
+- **WTB now opens on "To quote"**: what people in your groups want, for brands you can buy in
+  Paris, with the price you'd quote. The old WTB list (who in the groups is selling it) is still
+  there under "Sellers in groups".
+- Each item is priced automatically as you scroll to it: your catalog first (free), otherwise the
+  brand's own site through Google, then your normal pricing (détaxe, margin, the savings cap). The
+  card shows "Quote £1,457 · profit £118", and whether that's within the buyer's budget.
+- **"Check this"** says when to look before quoting: a colour or size the buyer asked for, a
+  slightly different item found, no French price, or not found at all.
+- Open an item for: the prices (change them and the quote follows), a ready reply ("Can get this
+  for £1,457, brand new from the store, ready in ~2 weeks", editable, and you can make your own
+  wording the default), **Copy reply**, **Message** (WhatsApp with the reply), **Savings card**,
+  and the status: New, Quoted, Won, Lost, Ignore. **Won** can add the buyer as a client with a
+  request for the item, in one tap.
+- Watches, brands you can't buy in Paris and posts that don't name an item are under "Other WTB",
+  folded away.
+- "Price them all now" prices every item at once (it asks first: each one costs a few Serper
+  searches). Nothing is looked up twice.
+- Only as fresh as your last chat import; live alerts would need a separate WhatsApp bot.
+- **One-time setup:** run `migration/marketplace_wtb.sql` in Supabase's SQL editor. Until then,
+  items already in your catalog are still priced, but nothing is searched or saved.
+
 ## 2026-12-17 — Marketplace: Discounts
 
 - **New "Discounts" section in the Marketplace**, next to WTS and WTB. It picks out the posts where
