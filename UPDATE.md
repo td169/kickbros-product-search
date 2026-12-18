@@ -6,6 +6,11 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-18 — Trips: store finder map removed
+
+- The map of Paris stores (and its store list and "Locate me") is gone from the bottom of every
+  trip's page, since it wasn't used. Trip pages now end with the products. Nothing else changed.
+
 ## 2026-12-18 — Fix: trip SQL failed with "relation clients does not exist"
 
 - Running `migration/trip_items.sql` stopped at the first line because the trip tables pointed at
