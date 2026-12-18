@@ -6,6 +6,21 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-18 — WTB "To quote": you as the middleman
+
+- **To quote no longer looks anything up on brand websites.** Each card is something a buyer wants
+  that someone in your groups is selling: who's selling it and for how much, your quote (their price
+  plus your usual markup: over £3,000 +5%, £1,000–£3,000 +10%, under £1,000 +£60) and your profit.
+- Open one to see every seller (cheapest first), tap **Use** to buy from a different one, type the
+  price a seller told you or your own quote, then **Copy reply**, **Message buyer** or
+  **Message seller**. Statuses and **Won → Add as a client request** work as before (the request now
+  says who you're buying from and at what price).
+- Wants nobody is selling are under "Nobody selling yet".
+- **Fixed:** a WTB with a budget on the same line ("WTB Lady Dior medium black, budget £5,500") never
+  matched any seller. It does now, in Sellers in groups too.
+- **One-time:** run `migration/marketplace_wtb.sql` again in Supabase (it adds 4 columns), so the
+  seller you pick and a price you type are remembered. Until then the app says so; statuses still save.
+
 ## 2026-12-18 — Trips: store finder map removed
 
 - The map of Paris stores (and its store list and "Locate me") is gone from the bottom of every

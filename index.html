@@ -1786,8 +1786,12 @@
   .mpq-lost,.mpq-ignored{background:var(--surface);color:var(--muted);}
   .mpq-price{margin-top:6px;font-size:14px;}
   .mpq-check{margin-top:5px;font-size:12px;line-height:1.45;color:#a15c00;}
-  .mpq-bar{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0 0 10px;}
-  .mpq-bar:empty{display:none;}
+  .mpq-use{flex:none;align-self:center;margin-left:6px;padding:6px 12px;border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--card-bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
+  .mpq-use:disabled{background:var(--ink);color:var(--on-ink);border-color:var(--ink);cursor:default;}
+  .mpq-using{background:var(--surface);border-radius:12px;}
+  .mp-detail-actions a.mpq-seller-msg{display:flex;align-items:center;justify-content:center;text-decoration:none;}
+  .mp-detail-actions a.mpq-seller-msg[hidden]{display:none;}
+  .mpq-from{margin:3px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted);}
   .mpq-src{color:var(--muted);font-weight:500;font-size:12px;}
   .mpq-profit{font-size:15px;padding:8px 0;}
   .mpq-reply{width:100%;min-height:76px;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.45;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field-bg);color:var(--ink);resize:vertical;}
@@ -3008,9 +3012,8 @@
       <p class="mp-empty" id="mpLinksEmpty" hidden></p>
     </div>
     <div class="mp-pane" id="mpQuotePane" hidden>
-      <p class="mp-wtb-intro">What people in your groups want, for brands you can buy in Paris, with what you’d quote. Only as fresh as your last chat export: live alerts would need a separate WhatsApp bot (not part of this).</p>
+      <p class="mp-wtb-intro">What people in your groups want that someone in your groups is selling, with what you’d quote: the seller’s price plus your markup (over £3,000 +5%, £1,000–£3,000 +10%, under £1,000 +£60). Only as fresh as your last chat export.</p>
       <div class="sql-setup-wrap" id="mpqSetup" hidden></div>
-      <p class="mpq-bar" id="mpqBar"></p>
       <div class="mp-search-row">
         <input type="search" class="catalog-search" id="mpqSearch" placeholder="Search item, brand, buyer…" autocomplete="off">
       </div>
@@ -3020,11 +3023,12 @@
         <select id="mpqSort" aria-label="Sort">
           <option value="newest">Newest</option>
           <option value="profit">Biggest profit</option>
+          <option value="sellers">Most sellers</option>
         </select>
       </div>
       <div id="mpqList"></div>
       <p class="mp-empty" id="mpqEmpty" hidden></p>
-      <details class="mpq-other" id="mpqOther"><summary>Other WTB</summary><div id="mpqOtherList"></div></details>
+      <details class="mpq-other" id="mpqOther"><summary>Nobody selling yet</summary><div id="mpqOtherList"></div></details>
     </div>
     <div class="mp-pane" id="mpDiscPane" hidden>
       <p class="mp-wtb-intro">Discounts people in your groups are offering: staff and VIP discounts, codes, vouchers, cashback, tax-free shopping. Only as fresh as your last chat import.</p>
@@ -13968,6 +13972,16 @@
     return name.charAt(0).toUpperCase() + name.slice(1);
   }
   const mpwPricedLine = l => MP.findPrices(l, null, null).some(p => !p.rrp);
+  // A budget or price on the buyer's line isn't part of the item: "Lady Dior medium black, budget
+  // £5,500" wants "lady black", not also "5" and "500", which no listing has (found 2026-12-18: it
+  // kept every WTB with a budget on its item line from matching). Only money is taken out: a number
+  // with a currency, or after budget/max/under/up to/around/paying. "Jordan 4", "Jackie 1961" stay.
+  const MPW_MONEY_RE = new RegExp([
+    '(?:[£€$]|\\b(?:gbp|eur|usd|hkd|aed)\\s?)\\s?\\d[\\d,.]*(?:\\s?[km]\\b)?',
+    '\\b\\d[\\d,.]*(?:\\s?[km])?\\s?(?:[£€$](?!\\s?\\d)|(?:gbp|eur|usd|hkd|aed|pounds?|quid|euros?)\\b)',
+    '\\b(?:budget|max|upto|up to|under|around|paying)\\s*[:\\-]?\\s*[£€$]?\\s?\\d[\\d,.]*(?:\\s?[km]\\b)?'
+  ].join('|'), 'gi');
+  const mpwNoMoney = line => String(line || '').replace(MPW_MONEY_RE, ' ');
   function mpwWants(r) {
     const lines = mpwLines(r.raw_text);
     // A dealer's stock list that says "wanted" somewhere isn't someone wanting: prices on 3+ lines,
@@ -13991,7 +14005,7 @@
         continue;
       }
       const brands = MP.findBrands(line).map(b => b.name);
-      const { sizes, rest } = mpwSizes(line);
+      const { sizes, rest } = mpwSizes(mpwNoMoney(line));
       const brandWords = new Set();
       brands.forEach(b => mpwToks(b).forEach(w => brandWords.add(w)));
       const words = [...new Set(mpwToks(rest).filter(w => !MPW_STOP.has(w) && !MPW_SLANG.has(w) && !brandWords.has(w) &&
@@ -15729,27 +15743,27 @@
   el('mpDiscSearch').addEventListener('input', () => { clearTimeout(mpSearchTimer); mpSearchTimer = setTimeout(mpDiscRender, 150); });
   el('mpDiscSort').addEventListener('change', mpDiscRender);
   // ---- WTB: to quote (see "WTB: to quote" in CLAUDE.md) ----
-  // Each thing a WTB post wants, for a brand you can buy in Paris (mpKnownBrand: BRANDS plus the
-  // generic brands with a known site), with what you'd quote: the brand's own page for it (catalog
-  // first, then Google), its FR/UK prices, and the card's normal sale price and profit. Everything
-  // else is under "Other WTB". Checks, statuses and replies are saved in marketplace_wtb, so nothing
-  // is looked up twice. Serper is only used one item at a time, while nothing else is searching.
+  // You as the middleman: each thing a WTB post wants that someone in your groups is selling (the
+  // WTS matches from mpwMatch), with what you'd quote the buyer: the seller's price plus your usual
+  // markup (mpSellPrice: over £3,000 +5%, £1,000 to £3,000 +10%, under £1,000 +£60), and the profit
+  // between the two. Nothing is looked up on a website (user instruction 2026-12-18: "it's meant to
+  // look at who's WTS"). Wants nobody is selling are under "Nobody selling yet". The seller you pick,
+  // a typed price, the status and the reply are saved in marketplace_wtb.
   const MPQ_STATUS = { new: 'New', quoted: 'Quoted', won: 'Won', lost: 'Lost', ignored: 'Ignored' };
-  const MPQ_REPLY_KEY = 'kickbros_wtb_reply';
-  const MPQ_DEFAULT_REPLY = 'Can get this for {price}, brand new from the store, ready in ~2 weeks';
-  const MPQ_COLOURS = new Set(('black white beige brown tan camel navy blue red pink green khaki grey gray gold silver cream ecru ivory ' +
-    'burgundy bordeaux noir blanc rose orange yellow purple lilac nude taupe olive mint').split(' '));
+  // A new key: the old one held wording for buying new from the store.
+  const MPQ_REPLY_KEY = 'kickbros_wtb_mm_reply';
+  const MPQ_DEFAULT_REPLY = 'Hi, I can get you the {item} for {price}. Want it?';
   const MPQ_SQL_URLS = TRIP_ITEMS_SQL_URLS.map(u => u.replace('trip_items.sql', 'marketplace_wtb.sql'));
+  const MPQ_SELLER_COLS = ['seller_listing_id', 'seller_key', 'seller_name', 'seller_price'];
   // var, not let: mpRenderStats and mpWtbRematch (above) read these.
   var mpqState = null;           // null (not loaded) | 'ready' | 'missing' | 'error'
+  var mpqSellerCols = true;      // false until the seller_* columns are added (marketplace_wtb.sql)
   var mpqRows = new Map();       // key -> marketplace_wtb row
   let mpqLoading = null;
   var mpqItems = null;           // { quote, other } built from mpWtb
   var mpqItemsFor = null;
   const mpqFilter = { status: 'open', brand: '' };
   let mpqOtherShown = 40;
-  var mpqQueue = [];
-  let mpqWorking = false, mpqBulk = null, mpqChecking = null;
 
   function mpqLoad() {
     if (mpqState === 'ready' || mpqState === 'missing') return Promise.resolve();
@@ -15757,7 +15771,12 @@
     mpqLoading = (async () => {
       try {
         const rows = await mpFetchAll('marketplace_wtb', '*', null, 'id');
+        // Rows from before WTB was priced from sellers hold a brand-site quote: keep their status,
+        // drop that quote and the reply written for it (on screen only; the table isn't changed).
+        rows.forEach(r => { if (r.price_source && !/^(quote|seller)$/.test(r.price_source)) { r.quote_price = null; r.profit = null; r.reply = null; } });
         mpqRows = new Map(rows.map(r => [r.key, r]));
+        const probe = await db.from('marketplace_wtb').select('seller_key').limit(1);
+        mpqSellerCols = !probe.error;
         mpqState = 'ready';
       } catch (e) {
         mpqState = mpMissingTable(e) ? 'missing' : 'error';
@@ -15772,8 +15791,9 @@
   const MPQ_EDGE = new Set('a an the one pair of is there in this it or and'.split(' '));
   const mpqFold = x => MP.fold(x).replace(/[^a-z0-9]/g, '');
   const mpqFiller = x => { const f = mpqFold(x); return !f || ((MPW_STOP.has(f) || MPQ_EDGE.has(f)) && !MATCH_SIZES.has(f)); };
-  function mpqTitle(w, b) {
+  function mpqTitle(w, brand) {
     let t = String(w.line || w.label)
+      .replace(MPW_SIZE_RES[0], ' ').replace(MPW_SIZE_RES[1], ' ')   // "size UK 9": shown beside it
       .replace(/[£€$]\s?\d[\d,.]*\s?k?\b|\b\d[\d,.]*\s?(k|gbp|eur|pounds?)\b/gi, ' ')
       .replace(/\b(pm|dm|message|msg|inbox|text|call)\s+me\b/gi, ' ')
       .replace(/[?!;:"“”()*]+/g, ' ').replace(/,/g, ' ');
@@ -15781,8 +15801,8 @@
     while (toks.length && mpqFiller(toks[0])) toks.shift();
     while (toks.length && mpqFiller(toks[toks.length - 1])) toks.pop();
     let out = toks.join(' ');
-    if (b) {   // compared accent-free: "Hermes Picotin 18" for Hermès
-      const names = [b.name].concat(b.name === 'Louis Vuitton' ? ['LV'] : b.name === 'Saint Laurent' ? ['YSL'] : []);
+    if (brand) {   // compared accent-free: "Hermes Picotin 18" for Hermès
+      const names = [brand].concat(brand === 'Louis Vuitton' ? ['LV'] : brand === 'Saint Laurent' ? ['YSL'] : []);
       for (const n of names) {
         const bt = n.split(/\s+/).map(mpqFold);
         if (toks.length > bt.length && bt.every((x, i) => mpqFold(toks[i]) === x)) { out = toks.slice(bt.length).join(' '); break; }
@@ -15790,18 +15810,9 @@
     }
     return out || w.label;
   }
-  // The search name: that, without the brand's words, sizes like "size 9", or WTB words anywhere.
-  function mpqName(title, b) {
-    const s = mpNameForSearch({ item: title }, b);
-    return s.split(/\s+/).filter(x => x && !mpqFiller(x)).join(' ').replace(/\s+/g, ' ').trim();
-  }
   const mpqSizeWords = text => MP.fold(text || '').split(/[^a-z]+/).filter(x => MATCH_SIZES.has(x));
-  const mpqColours = text => [...new Set(MP.fold(text).split(/[^a-z]+/).filter(x => MPQ_COLOURS.has(x)))];
-  // Watch-only makers (no retail stock to buy) aren't quoted; a jeweller's jewellery is.
-  function mpqNotRetail(b, w) {
-    const hit = MP.findBrands(b.name)[0];
-    return !!(hit && hit.watch && !b.key && !/bracelet|ring|necklace|earring|pendant|love|clou|alhambra|bag/i.test(w.label));
-  }
+  // The item with its brand, for messages: "Goyard Saint Louis PM", "Rolex 126610LN" (not twice).
+  const mpqItemName = it => (it.brand && !mpqFold(it.title).startsWith(mpqFold(it.brand)) ? it.brand + ' ' + it.title : it.title);
   function mpqBuild() {
     if (!mpWtb) return { quote: [], other: [] };
     if (mpqItems && mpqItemsFor === mpWtb) return mpqItems;
@@ -15812,15 +15823,13 @@
       const base = { e, poster, budget: mpwBudget(e.r), at: e.r.last_seen || e.r.first_seen || '' };
       if (!e.wants.length) { other.push(Object.assign({ key: e.r.id + '|', w: null, title: (e.r.raw_text || '').split('\n')[0].slice(0, 90) }, base)); return; }
       e.wants.forEach(w => {
-        const brand = w.brands[0] || null;
-        const b = !w.ref && brand ? mpKnownBrand(brand) : null;
-        const title = w.ref ? w.label : mpqTitle(w, b);
-        const name = b ? mpqName(title, b) : null;
+        const brand = w.brands[0] || (w.ref ? mpRefBrands.get(w.ref) : null) || e.r.brand || null;
+        const title = w.ref ? w.label : mpqTitle(w, brand);
         const sizes = w.sizes || [];
         // "medium", "small" read as a clothing size M/S, when the name has them: a bag size.
-        const sizeInName = !!(name && sizes.length && sizes.every(x => !/ /.test(x)) && mpqSizeWords(name).length);
-        const it = Object.assign({ key: e.r.id + '|' + MP.fold(w.label).replace(/\s+/g, ' ').trim(), w, b, brand, name, title, label: w.label, sizes, sizeInName }, base);
-        (b && name && nameHasModelWord(name, b.name) && !mpqNotRetail(b, w) ? quote : other).push(it);
+        const sizeInName = !!(sizes.length && sizes.every(x => !/ /.test(x)) && mpqSizeWords(title).length);
+        const it = Object.assign({ key: e.r.id + '|' + MP.fold(w.label).replace(/\s+/g, ' ').trim(), w, brand, title, label: w.label, sizes, sizeInName }, base);
+        ((w.matches || []).length ? quote : other).push(it);
       });
     });
     const newest = (a, b) => (b.at > a.at ? 1 : b.at < a.at ? -1 : 0);
@@ -15835,213 +15844,111 @@
     if (!mpWtb) return null;
     return mpqBuild().quote.filter(it => /^(new|quoted)$/.test(mpqStatusOf(it))).length;
   }
-  // A product in the catalog with this name and brand (free, so tried before any search).
-  function mpqCatalogMatch(it) {
-    const bn = normalizeBrandName(it.b.name);
-    return catalogRows.filter(p => p.product_name && p.eu_retail != null && normalizeBrandName(p.brand || '') === bn && titleIsProduct(p.product_name, it.name, it.b.name))
-      .sort((x, y) => titleExtraWords(x.product_name, it.name, it.b.name) - titleExtraWords(y.product_name, it.name, it.b.name))[0] || null;
-  }
-  // Why to look again before quoting: a colour or size the buyer asked for, a page that isn't
-  // exactly what they named, or a missing price.
-  function mpqReasons(it, row) {
-    const out = [];
-    if (row.price_source === 'none') out.push('not found on ' + it.b.name + '’s site');
-    else if (row.fr_price == null) out.push('no FR price');
-    const title = MP.fold(row.product_name || '');
-    const cols = mpqColours(it.title).filter(c => !title.includes(c));
-    if (cols.length && row.price_source !== 'none') out.push('colour (' + cols.join(', ') + ')');
-    if (it.sizes.length && row.price_source !== 'none') {
-      const tw = new Set(mpqSizeWords(row.product_name));
-      if (!(it.sizeInName && row.product_name && mpqSizeWords(it.name).every(x => tw.has(x)))) out.push('size (' + mpwSizeLabel(it.sizes) + ')');
+  // The seller you'd buy from: the one picked in the sheet, else the cheapest one with a price in
+  // the buyer's size (or the cheapest at all when none says it's their size).
+  function mpqPick(it) {
+    const ms = mpwSorted(it.w.matches || []), r = mpqRows.get(it.key) || {};
+    if (r.seller_listing_id) {
+      const m = ms.find(x => x.l.id === r.seller_listing_id && (!r.seller_key || (x.seller && x.seller.key === r.seller_key)));
+      if (m) return m;
     }
-    if (row.product_name && titleExtraWords(row.product_name, it.name, it.b.name) > 0) out.push('variant: found “' + row.product_name + '”');
-    return out;
+    const fit = mpwFitting(ms);
+    return fit.filter(m => mpwMatchGbp(m) != null).sort((a, b) => mpwMatchGbp(a) - mpwMatchGbp(b))[0] || fit[0] || null;
   }
+  // The seller's price in £ (typed for this seller, else the listing's), your quote (typed, else
+  // the seller's price plus your markup) and the profit between them.
+  function mpqFigures(it) {
+    const r = mpqRows.get(it.key) || {}, m = mpqPick(it);
+    const picked = !!(m && r.seller_listing_id === m.l.id);
+    const listing = m ? mpwMatchGbp(m) : null;
+    const sellerTyped = picked && r.seller_price != null;
+    const seller = sellerTyped ? Number(r.seller_price) : listing;
+    const markup = mpSellPrice(seller);
+    const quoteTyped = r.price_source === 'quote' && r.quote_price != null;
+    const quote = quoteTyped ? Number(r.quote_price) : markup;
+    return { m, listing, seller, sellerTyped, markup, quote, quoteTyped, profit: seller != null && quote != null ? Math.round((quote - seller) * 100) / 100 : null };
+  }
+  const mpqSellerPatch = m => (m ? { seller_listing_id: m.l.id, seller_key: m.seller ? m.seller.key : null, seller_name: m.seller ? mpSellerLabel(m.seller) : null } : {});
   async function mpqSave(it, patch) {
     const prev = mpqRows.get(it.key) || {};
-    const row = Object.assign({}, prev, patch, { key: it.key, post_id: it.e.r.id, want: it.title, brand: it.b ? it.b.name : it.brand, updated_at: new Date().toISOString() });
+    const row = Object.assign({}, prev, patch, { key: it.key, post_id: it.e.r.id, want: it.title, brand: it.brand, updated_at: new Date().toISOString() });
     mpqRows.set(it.key, row);
     if (mpqState !== 'ready' || !db) return { error: null, local: true };
     const send = Object.assign({}, patch, { key: row.key, post_id: row.post_id, want: row.want, brand: row.brand, updated_at: row.updated_at });
-    const { error } = await db.from('marketplace_wtb').upsert(send, { onConflict: 'key' });
+    if (!mpqSellerCols) MPQ_SELLER_COLS.forEach(c => delete send[c]);
+    let { error } = await db.from('marketplace_wtb').upsert(send, { onConflict: 'key' });
+    // The seller columns aren't there yet (the SQL from before this change): save the rest.
+    if (error && mpqSellerCols && (error.code === 'PGRST204' || /seller_/.test(error.message || ''))) {
+      mpqSellerCols = false;
+      MPQ_SELLER_COLS.forEach(c => delete send[c]);
+      ({ error } = await db.from('marketplace_wtb').upsert(send, { onConflict: 'key' }));
+      mpqRenderSetup();
+    }
     if (error) console.error('marketplace_wtb save', error);
     return { error };
   }
-  // The quote for one want: the catalog's product, or the brand's own page on Google and its
-  // prices (the same lookups a check uses, one after the other), then the card's normal pricing.
-  async function mpqCheck(it) {
-    const token = serperTokenInput.value.trim();
-    if (!catalogRows.length && db) catalogRows = await loadCatalog();
-    const row = { link: null, product_name: null, fr_price: null, uk_price: null, price_source: null, checked_at: new Date().toISOString() };
-    let cat = mpqCatalogMatch(it);
-    if (!cat) {
-      if (!token) return false;
-      serperLog.push({ kind: 'WTB quote', brand: it.b.name, name: it.name, want: it.label });
-      let page = await findBrandPageByName(it.b, it.name, token, 'WTB quote → brand page', true).catch(() => null);
-      // "Maya jacket medium": for clothes the size word isn't in the product's name, so once more without it.
-      const bare = it.sizeInName ? it.name.split(' ').filter(x => !MATCH_SIZES.has(mpqFold(x))).join(' ') : '';
-      if (!page && bare && nameHasModelWord(bare, it.b.name)) page = await findBrandPageByName(it.b, bare, token, 'WTB quote → brand page, no size word', true).catch(() => null);
-      if (!page) row.price_source = 'none';
-      else {
-        row.link = page.link;
-        row.product_name = cleanTitle(page.title, it.b.name) || page.title || null;
-        const info = pcLinkInfo(page.link);
-        cat = await catalogMatchForLink(info);
-        if (!cat || cat.eu_retail == null) {
-          cat = null;
-          const f = { fr: { value: '' }, uk: { value: '' }, name: { value: '' } };
-          await lookupLinkPrices(info, f, {}, () => true);
-          for (const [side, isFr] of [['fr', true], ['uk', false]]) {
-            if (f[side].value === '') {
-              const p = await serperPriceByText(it.name, token, isFr, it.b.name, it.b.site).catch(() => null);
-              const n = parseMoney(p);
-              if (n != null) f[side].value = n;
-            }
-          }
-          row.fr_price = pcNum(f.fr.value);
-          row.uk_price = pcNum(f.uk.value);
-          row.price_source = 'google';
-        }
-      }
-    }
-    if (cat) Object.assign(row, { link: cat.url_uk || cat.url_fr || row.link, product_name: cat.product_name, fr_price: Number(cat.eu_retail), uk_price: cat.uk_retail != null ? Number(cat.uk_retail) : null, price_source: 'catalog' });
-    const rate = row.fr_price > 0 ? await pcGetRate() : null;
-    const calc = rate ? pcNormalPricing(row.fr_price, row.uk_price, rate) : null;
-    row.quote_price = calc ? Math.round(calc.sale) : null;
-    row.profit = calc ? Math.round((row.quote_price - calc.cost) * 100) / 100 : null;   // on the quote as sent
-    row.check_reasons = mpqReasons(it, row).join('; ') || null;
-    await mpqSave(it, row);
-    return true;
-  }
-
-  // One at a time, only while no other Serper search is waiting, only while To quote is open.
-  function mpqEnqueue(it, front) {
-    if (mpqRows.get(it.key) && mpqRows.get(it.key).checked_at) return;
-    if (mpqQueue.some(x => x.key === it.key) || (mpqChecking && mpqChecking.key === it.key)) return;
-    if (front) mpqQueue.unshift(it); else mpqQueue.push(it);
-    mpqWork();
-  }
-  async function mpqWork() {
-    if (mpqWorking) return;
-    mpqWorking = true;
-    try {
-      while (mpqQueue.length) {
-        if (mpSection !== 'quote' || !el('marketplaceView').classList.contains('active')) { if (!mpqBulk) break; }
-        if (serperActive > 0) { await new Promise(r => setTimeout(r, 600)); continue; }
-        const it = mpqQueue.shift();
-        mpqChecking = it;
-        mpqRefreshCard(it);
-        let ok = false;
-        try { ok = await mpqCheck(it); } catch (e) { console.error('mpqCheck', e); }
-        mpqChecking = null;
-        if (mpqBulk) { mpqBulk.done++; if (mpqBulk.stop) { mpqQueue.length = 0; } }
-        mpqRefreshCard(it);
-        mpqRenderBar();
-        if (!ok && !serperTokenInput.value.trim()) { mpqQueue.length = 0; break; }
-      }
-    } finally {
-      mpqWorking = false;
-      mpqChecking = null;
-      if (mpqBulk && !mpqQueue.length) { mpqBulk = null; mpqRenderBar(); mpRenderStats(); }
-    }
-  }
-  const mpqObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-    entries.forEach(en => {
-      if (!en.isIntersecting || !en.target._mpq) return;
-      mpqObserver.unobserve(en.target);
-      if (mpqState === 'ready' && serperTokenInput.value.trim()) mpqEnqueue(en.target._mpq);
-    });
-  }, { rootMargin: '200px 0px' }) : null;
 
   function mpqMoney(n) { return n == null ? '' : '£' + Math.round(n).toLocaleString('en-GB'); }
   function mpqCard(it) {
     const row = mpqRows.get(it.key) || {};
     const status = row.status || 'new';
+    const f = mpqFigures(it);
     const b = mpEl('button', 'mp-disc mpq-card' + (status === 'ignored' || status === 'lost' ? ' expired' : ''));
     b.type = 'button';
     b.dataset.key = it.key;
     const top = mpEl('div', 'mp-disc-top');
-    top.appendChild(mpEl('span', 'mpq-brand', it.b.name));
+    top.appendChild(mpEl('span', 'mpq-brand', it.brand || 'WTB'));
     top.appendChild(mpEl('span', 'mp-disc-store', it.title));
     top.appendChild(mpEl('span', 'mpq-status mpq-' + status, MPQ_STATUS[status]));
     b.appendChild(top);
     b.appendChild(mpEl('div', 'mp-disc-line', [it.sizes.length && !it.sizeInName ? 'Size ' + mpwSizeLabel(it.sizes) : null,
-      it.budget != null ? 'Budget ' + mpqMoney(it.budget) : null, it.poster ? mpSellerLabel(it.poster) : null].filter(Boolean).join(' · ') || 'No size or budget given'));
+      it.budget != null ? 'Budget ' + mpqMoney(it.budget) : null, it.poster ? 'Wanted by ' + mpSellerLabel(it.poster) : null].filter(Boolean).join(' · ') || 'No size or budget given'));
     const price = mpEl('div', 'mpq-price');
-    if (mpqChecking && mpqChecking.key === it.key) price.textContent = 'Checking the price…';
-    else if (!row.checked_at && row.quote_price == null) price.textContent = mpqState === 'ready' ? (serperTokenInput.value.trim() ? 'Not checked yet' : 'Not checked: add your Serper key in Settings') : 'Not checked';
-    else if (row.price_source === 'none') price.textContent = 'Not found on ' + it.b.name + '’s site';
-    else if (row.quote_price == null) price.textContent = (row.product_name || 'Found') + ': no FR price';
+    if (f.seller == null) price.textContent = f.m && f.m.price != null ? 'Seller’s price: ' + mpFmtPrice(f.m.price, f.m.currency) + ' (no rate for it yet)' : 'No price in the listing: ask the seller';
     else {
-      price.appendChild(document.createTextNode('Quote '));
-      price.appendChild(mpEl('b', 'trip-figure', mpqMoney(row.quote_price)));
+      price.appendChild(document.createTextNode('Seller '));
+      price.appendChild(mpEl('b', 'trip-figure', mpqMoney(f.seller)));
+      price.appendChild(document.createTextNode(' → quote '));
+      price.appendChild(mpEl('b', 'trip-figure', mpqMoney(f.quote)));
       price.appendChild(document.createTextNode(' · profit '));
-      price.appendChild(mpEl('b', 'trip-figure ' + (row.profit >= 0 ? 'trip-net-pos' : 'trip-net-neg'), mpqMoney(row.profit)));
-      if (it.budget != null) price.appendChild(document.createTextNode(row.quote_price <= it.budget ? ' · within budget' : ' · ' + mpqMoney(row.quote_price - it.budget) + ' over budget'));
+      price.appendChild(mpEl('b', 'trip-figure ' + (f.profit >= 0 ? 'trip-net-pos' : 'trip-net-neg'), mpqMoney(f.profit)));
+      if (it.budget != null && f.quote != null) price.appendChild(document.createTextNode(f.quote <= it.budget ? ' · within budget' : ' · ' + mpqMoney(f.quote - it.budget) + ' over budget'));
     }
     b.appendChild(price);
-    if (row.check_reasons) b.appendChild(mpEl('div', 'mpq-check', 'Check this: ' + row.check_reasons));
+    const sell = mpwSellText(it.w);
+    if (sell) b.appendChild(mpEl('div', 'mp-disc-line', sell.main + (sell.sub ? ' · ' + sell.sub : '')));
+    if (f.m && (f.m.fit === 'unknown' || f.m.dial === 'check the dial') && (it.sizes.length || f.m.dial)) b.appendChild(mpEl('div', 'mpq-check', f.m.dial === 'check the dial' ? 'Check the dial with the seller' : 'Check the size with the seller'));
     b.appendChild(mpEl('div', 'mp-disc-foot', [it.e.r.groups.length + (it.e.r.groups.length === 1 ? ' group' : ' groups'), mpAgo(it.at)].join(' · ')));
-    b._mpq = it;
     b.addEventListener('click', () => mpqOpen(it));
-    if (mpqObserver && !row.checked_at) mpqObserver.observe(b);
     return b;
   }
   function mpqRefreshCard(it) {
     const old = el('mpqList') && el('mpqList').querySelector('[data-key="' + CSS.escape(it.key) + '"]');
     if (old) old.replaceWith(mpqCard(it));
   }
-  function mpqRenderBar() {
-    const bar = el('mpqBar');
-    bar.innerHTML = '';
-    if (mpqState !== 'ready') return;
-    const items = mpqBuild().quote.filter(it => mpqStatusOf(it) !== 'ignored');
-    const todo = items.filter(it => !(mpqRows.get(it.key) || {}).checked_at);
-    if (mpqBulk) {
-      bar.appendChild(document.createTextNode('Checking prices: ' + mpqBulk.done + ' of ' + mpqBulk.total + '… '));
-      const stop = mpEl('button', 'pc-link-btn', 'Stop');
-      stop.type = 'button';
-      stop.addEventListener('click', () => { if (mpqBulk) mpqBulk.stop = true; mpqQueue.length = 0; });
-      bar.appendChild(stop);
-      return;
-    }
-    if (!todo.length) { bar.textContent = items.length ? 'Every item here has been priced.' : ''; return; }
-    if (!serperTokenInput.value.trim()) { bar.textContent = todo.length + ' not priced yet: add your Serper key in Settings to price them (catalog products are priced without it).'; return; }
-    bar.appendChild(document.createTextNode(todo.length + ' not priced yet. They’re priced as you scroll to them, or '));
-    const all = mpEl('button', 'pc-link-btn', 'price them all now');
-    all.type = 'button';
-    all.addEventListener('click', () => askConfirm({
-      title: 'Price ' + todo.length + ' WTB items?',
-      text: 'Each one is looked up in the catalog first, then on its brand’s site and Google: about 5 to 12 Serper searches each, so up to ' + (todo.length * 12).toLocaleString('en-GB') +
-        ' searches. They run one at a time and you can stop.',
-      button: 'Price them',
-      onConfirm: () => { mpqBulk = { total: todo.length, done: 0, stop: false }; todo.forEach(it => mpqEnqueue(it)); mpqRenderBar(); }
-    }));
-    bar.appendChild(all);
-    bar.appendChild(document.createTextNode('.'));
+  function mpqRenderSetup() {
+    const setup = el('mpqSetup');
+    setup.innerHTML = '';
+    if (mpqState === 'missing') setup.appendChild(buildSqlSetupNote('One-time setup: statuses, the seller you pick and your replies are saved in their own table. Run migration/marketplace_wtb.sql in Supabase’s SQL editor, then open this again. Until then quotes are worked out here but nothing is saved.',
+      MPQ_SQL_URLS, /create table if not exists marketplace_wtb/, 'migration/marketplace_wtb.sql'));
+    else if (mpqState === 'error') setup.appendChild(mpEl('p', 'sql-setup-err', 'Couldn’t load your saved quotes. Check your connection and open this again.'));
+    else if (mpqState === 'ready' && !mpqSellerCols) setup.appendChild(buildSqlSetupNote('Run migration/marketplace_wtb.sql again in Supabase’s SQL editor (it adds 4 columns), so the seller you pick and a price you type are remembered. Statuses and replies save already.',
+      MPQ_SQL_URLS, /create table if not exists marketplace_wtb/, 'migration/marketplace_wtb.sql'));
+    setup.hidden = !setup.childNodes.length;
   }
   async function mpqRender() {
-    const list = el('mpqList'), empty = el('mpqEmpty'), setup = el('mpqSetup');
+    const list = el('mpqList'), empty = el('mpqEmpty');
     if (!db || !mpRows) { list.innerHTML = ''; empty.hidden = false; empty.textContent = !db ? 'Add your Supabase details in Settings to use the Marketplace.' : 'Loading…'; return; }
     if (!mpWtb) {
       list.innerHTML = ''; empty.hidden = false;
-      // Unlike Sellers in groups, this needs no listings: only the WTB posts.
-      empty.textContent = mpWtbProblem || 'Reading the WTB posts…';
+      empty.textContent = mpWtbProblem || 'Matching the WTB posts with who’s selling…';
       if (!mpWtbProblem && !mpWtbBuilding) mpWtbReady();
       return;
     }
     await mpqLoad();
     if (mpSection !== 'quote') return;
-    setup.innerHTML = '';
-    if (mpqState === 'missing') setup.appendChild(buildSqlSetupNote('One-time setup: quotes, their prices and statuses are saved in their own table. Run migration/marketplace_wtb.sql in Supabase’s SQL editor, then open this again. Until then only items already in your catalog are priced, and nothing is saved.',
-      MPQ_SQL_URLS, /create table if not exists marketplace_wtb/, 'migration/marketplace_wtb.sql'));
-    else if (mpqState === 'error') setup.appendChild(mpEl('p', 'sql-setup-err', 'Couldn’t load your saved quotes. Check your connection and open this again.'));
-    setup.hidden = !setup.childNodes.length;
+    mpqRenderSetup();
     const { quote, other } = mpqBuild();
-    if (mpqState === 'missing') {
-      if (!catalogRows.length && db) catalogRows = await loadCatalog();
-      for (const it of quote) if (!mpqRows.has(it.key)) { const cat = mpqCatalogMatch(it); if (cat) await mpqCheck(it); }
-    }
     // filters
     const fbox = el('mpqFilters');
     fbox.innerHTML = '';
@@ -16057,38 +15964,41 @@
     const n = st => quote.filter(it => st.includes(mpqStatusOf(it))).length;
     sel('Show', 'status', [['open', 'To do: new and quoted (' + n(['new', 'quoted']) + ')'], ['new', 'New (' + n(['new']) + ')'], ['quoted', 'Quoted (' + n(['quoted']) + ')'],
       ['won', 'Won (' + n(['won']) + ')'], ['lost', 'Lost (' + n(['lost']) + ')'], ['ignored', 'Ignored (' + n(['ignored']) + ')'], ['all', 'All (' + quote.length + ')']]);
-    sel('Brand', 'brand', [['', 'Any']].concat(mpOptions(quote.map(it => it.b.name))));
+    sel('Brand', 'brand', [['', 'Any']].concat(mpOptions(quote.map(it => it.brand).filter(Boolean))));
     const q = fold4search(el('mpqSearch').value.trim());
     const words = q ? q.split(' ') : [];
     const shown = quote.filter(it => {
       const st = mpqStatusOf(it);
       if (mpqFilter.status === 'open' ? !/^(new|quoted)$/.test(st) : mpqFilter.status !== 'all' && st !== mpqFilter.status) return false;
-      if (mpqFilter.brand && it.b.name !== mpqFilter.brand) return false;
+      if (mpqFilter.brand && it.brand !== mpqFilter.brand) return false;
       if (!words.length) return true;
-      const hay = fold4search([it.b.name, it.title, it.e.r.raw_text, it.poster ? mpSellerLabel(it.poster) + ' ' + (it.poster.phone || '') : ''].join(' '));
+      const hay = fold4search([it.brand || '', it.title, it.e.r.raw_text, it.poster ? mpSellerLabel(it.poster) + ' ' + (it.poster.phone || '') : ''].join(' '));
       return words.every(w => hay.includes(w));
     });
-    if (el('mpqSort').value === 'profit') shown.sort((a, b) => ((mpqRows.get(b.key) || {}).profit ?? -1e9) - ((mpqRows.get(a.key) || {}).profit ?? -1e9));
+    const sort = el('mpqSort').value;
+    if (sort === 'profit') {
+      const p = new Map(shown.map(it => [it, mpqFigures(it).profit]));
+      shown.sort((a, b) => (p.get(b) ?? -1e9) - (p.get(a) ?? -1e9));
+    } else if (sort === 'sellers') shown.sort((a, b) => (b.w.matches || []).length - (a.w.matches || []).length);
     el('mpqCount').textContent = shown.length.toLocaleString('en-GB') + (shown.length === 1 ? ' item' : ' items');
     list.innerHTML = '';
     empty.hidden = !!shown.length;
-    if (!shown.length) empty.textContent = quote.length ? 'Nothing here. Try another “Show”.' : 'No WTB posts for brands you can buy in Paris yet.';
+    if (!shown.length) empty.textContent = quote.length ? 'Nothing here. Try another “Show”.' : 'Nobody in your groups is selling anything the WTB posts ask for yet.';
     const frag = document.createDocumentFragment();
     shown.forEach(it => frag.appendChild(mpqCard(it)));
     list.appendChild(frag);
-    mpqRenderBar();
-    // Other WTB, collapsed
+    // Nobody selling yet, collapsed
     const det = el('mpqOther');
-    det.querySelector('summary').textContent = 'Other WTB (' + other.length.toLocaleString('en-GB') + '): watches, brands not sold in Paris, posts that don’t name an item';
+    det.querySelector('summary').textContent = 'Nobody selling yet (' + other.length.toLocaleString('en-GB') + '): wants with no matching WTS post, and WTB posts that don’t name an item';
     const ol = el('mpqOtherList');
     ol.innerHTML = '';
     if (det.open) {
       other.slice(0, mpqOtherShown).forEach(it => {
         const row = mpEl('div', 'mp-list-row');
         const t = mpEl('div', 'mp-list-title');
-        t.appendChild(mpEl('span', '', (it.brand && !it.w?.ref ? it.brand + ' · ' : '') + (it.title || 'WTB post')));
-        const wa = it.poster && String(it.poster.phone || '').replace(/\D/g, '').length >= 8 ? mpEl('a', 'mp-wa', 'Message') : null;
-        if (wa) { wa.href = 'https://wa.me/' + String(it.poster.phone).replace(/\D/g, ''); wa.target = '_blank'; wa.rel = 'noopener'; t.appendChild(wa); }
+        t.appendChild(mpEl('span', '', (it.brand && !(it.w && it.w.ref) ? it.brand + ' · ' : '') + (it.title || 'WTB post')));
+        const wa = it.poster ? mpWaBuyerLink(it.poster.phone, it.w ? mpqItemName(it) : null) : null;
+        if (wa) { const a = mpEl('a', 'mp-wa', 'Message'); a.href = wa; a.target = '_blank'; a.rel = 'noopener'; t.appendChild(a); }
         row.appendChild(t);
         row.appendChild(mpEl('div', 'mp-list-sub', [it.poster ? mpSellerLabel(it.poster) : null, it.budget != null ? 'Budget ' + mpqMoney(it.budget) : null, mpAgo(it.at)].filter(Boolean).join(' · ')));
         ol.appendChild(row);
@@ -16109,114 +16019,103 @@
     if (row.reply) return row.reply;
     let tpl = MPQ_DEFAULT_REPLY;
     try { tpl = localStorage.getItem(MPQ_REPLY_KEY) || tpl; } catch (e) { /* default */ }
-    return tpl.replace('{price}', row.quote_price != null ? mpqMoney(row.quote_price) : '£…');
+    const f = mpqFigures(it);
+    return tpl.replace('{price}', f.quote != null ? mpqMoney(f.quote) : '£…').replace('{item}', mpqItemName(it));
   }
   function mpqOpen(it) {
     const row = () => mpqRows.get(it.key) || {};
     const body = mpDetailOpen('WTB: to quote');
+    const back = { label: '‹ Back to the quote', go: () => mpqOpen(it) };
     const note = mpEl('p', 'mp-d-note');
     const say = (t, err) => { note.textContent = t || ''; note.classList.toggle('err', !!err); };
     const head = mpEl('div', 'mp-disc-top');
-    head.appendChild(mpEl('span', 'mpq-brand', it.b.name));
+    head.appendChild(mpEl('span', 'mpq-brand', it.brand || 'WTB'));
     head.appendChild(mpEl('span', 'mp-disc-store', it.title));
     body.appendChild(head);
     const chips = mpEl('div', 'mp-chips');
     [it.sizes.length && !it.sizeInName ? 'Size ' + mpwSizeLabel(it.sizes) : null, it.budget != null ? 'Budget ' + mpqMoney(it.budget) : null, mpAgo(it.at)].filter(Boolean).forEach(t => chips.appendChild(mpEl('span', '', t)));
     body.appendChild(chips);
-    // The price
+    const reply = document.createElement('textarea');
+    const refreshReply = () => { if (!row().reply) reply.value = mpqReplyText(it, row()); };
+    let sellerList = null;
+    // Your quote
     body.appendChild(mpEl('div', 'mp-d-h', 'Your quote'));
     const box = mpEl('div', 'mp-calc');
     body.appendChild(box);
     const renderPrice = () => {
-      const r = row();
+      const f = mpqFigures(it);
       box.innerHTML = '';
-      const found = mpEl('p', 'mp-calc-name');
-      if (r.link) {
-        const a = mpEl('a', '', (r.product_name || it.b.name + ' page') + ' ↗');
-        a.href = r.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        found.appendChild(a);
-      } else found.textContent = r.price_source === 'none' ? 'Not found on ' + it.b.name + '’s site: paste its link on Prices, or type the prices.' : (r.product_name || (r.checked_at ? '' : 'Not priced yet.'));
-      if (r.price_source) found.appendChild(mpEl('span', 'mpq-src', r.price_source === 'catalog' ? ' · from your catalog' : r.price_source === 'google' ? ' · prices via Google, check' : r.price_source === 'typed' ? ' · typed' : ''));
-      box.appendChild(found);
+      if (f.m) {
+        box.appendChild(mpEl('p', 'mp-calc-name', 'Buying from ' + mpSellerLabel(f.m.seller)));
+        const sub = [f.m.line.slice(0, 110), mpwFitText(f.m), f.m.price != null && f.m.currency && f.m.currency !== 'GBP' ? 'listed at ' + mpFmtPrice(f.m.price, f.m.currency) : null].filter(Boolean).join(' · ');
+        box.appendChild(mpEl('p', 'mpq-from', sub));
+      }
       const grid = mpEl('div', 'mp-calc-grid');
       const field = (label, v) => {
         const l = mpEl('label', '', label);
         const i = document.createElement('input');
-        i.type = 'number'; i.min = '0'; i.step = '0.01'; i.inputMode = 'decimal';
-        if (v != null) i.value = v;
+        i.type = 'number'; i.min = '0'; i.step = '1'; i.inputMode = 'decimal';
+        if (v != null) i.value = Math.round(v * 100) / 100;
         l.appendChild(i);
         grid.appendChild(l);
         return i;
       };
-      const fr = field('FR price €', r.fr_price), uk = field('UK price £', r.uk_price), q = field('Your quote £', r.quote_price);
-      const pr = mpEl('label', '', 'Profit');
-      const prv = mpEl('b', 'mpq-profit trip-figure', r.profit != null ? mpqMoney(r.profit) : '—');
-      pr.appendChild(prv);
+      const s = field('Seller’s price £', f.seller), q = field('Your quote £', f.quote);
+      const pr = mpEl('label', '', 'Your profit');
+      pr.appendChild(mpEl('b', 'mpq-profit trip-figure ' + (f.profit == null ? '' : f.profit >= 0 ? 'trip-net-pos' : 'trip-net-neg'), f.profit != null ? mpqMoney(f.profit) : '—'));
       grid.appendChild(pr);
       box.appendChild(grid);
-      const calcNote = mpEl('p', 'pc-hint');
-      box.appendChild(calcNote);
-      const onPrices = async () => {
-        const F = pcNum(fr.value), U = pcNum(uk.value);
-        const rate = F > 0 ? await pcGetRate() : null;
-        const c = rate ? pcNormalPricing(F, U, rate) : null;
-        q.value = c ? Math.round(c.sale) : '';
-        prv.textContent = c ? mpqMoney(Math.round(c.sale) - c.cost) : '—';
-        calcNote.textContent = c ? 'Normal pricing: cost ' + fmtGBP(c.cost) + ' after détaxe' + (c.capped ? ', UK price less the most a client may save.' : ', plus your margin.') : (F > 0 ? 'No exchange rate right now.' : 'Add the FR price to work out the quote.');
-        const patch = { fr_price: F, uk_price: U, quote_price: c ? Math.round(c.sale) : null, profit: c ? Math.round((Math.round(c.sale) - c.cost) * 100) / 100 : null, price_source: 'typed' };
-        patch.check_reasons = mpqReasons(it, Object.assign({}, r, patch)).join('; ') || null;
+      const lines = [];
+      if (f.seller == null) lines.push(f.m && f.m.price != null ? 'No exchange rate for ' + f.m.currency + ' yet: type the seller’s price in £.' : 'The listing has no price: ask the seller, then type it here.');
+      else if (f.quoteTyped) lines.push('Your own quote. Your usual markup would be ' + mpqMoney(f.markup) + '.');
+      else lines.push('Seller’s ' + mpqMoney(f.seller) + ' ' + mpSellRule(f.seller) + ', your usual markup.');
+      if (f.sellerTyped && f.listing != null) lines.push('The listing says ' + mpqMoney(f.listing) + '.');
+      if (it.budget != null && f.quote != null) {
+        lines.push(f.quote <= it.budget ? 'Within their ' + mpqMoney(it.budget) + ' budget.' : mpqMoney(f.quote - it.budget) + ' over their ' + mpqMoney(it.budget) + ' budget.');
+        if (f.quote > it.budget && f.seller != null && it.budget > f.seller) lines.push('Quoting their budget would still make ' + mpqMoney(it.budget - f.seller) + '.');
+      }
+      box.appendChild(mpEl('p', 'pc-hint', lines.join(' ')));
+      if (f.quoteTyped) {
+        const usual = mpEl('button', 'pc-link-btn', 'Use my usual markup');
+        usual.type = 'button';
+        usual.addEventListener('click', async () => {
+          const res = await mpqSave(it, { quote_price: null, profit: null, price_source: null });
+          if (res.error) say('Couldn’t save: ' + res.error.message, true);
+          renderPrice(); refreshReply(); mpqRefreshCard(it);
+        });
+        box.appendChild(usual);
+      }
+      s.addEventListener('change', async () => {
+        const v = pcNum(s.value), f2 = mpqFigures(it);
+        const patch = Object.assign(mpqSellerPatch(f2.m), { seller_price: v != null && v !== f2.listing ? v : null });
         const res = await mpqSave(it, patch);
         if (res.error) say('Couldn’t save: ' + res.error.message, true);
-        reply.value = row().reply || mpqReplyText(it, row());
-        mpqRefreshCard(it);
-      };
-      fr.addEventListener('change', onPrices);
-      uk.addEventListener('change', onPrices);
+        renderPrice(); refreshReply(); mpqRefreshCard(it);
+      });
       q.addEventListener('change', async () => {
-        const Q = pcNum(q.value), F = pcNum(fr.value);
-        const rate = F > 0 ? await pcGetRate() : null;
-        const cost = rate ? F * (1 - settings.refund / 100) * rate : null;
-        prv.textContent = Q != null && cost != null ? mpqMoney(Q - cost) : '—';
-        const res = await mpqSave(it, { quote_price: Q, profit: Q != null && cost != null ? Math.round((Q - cost) * 100) / 100 : null });
+        const v = pcNum(q.value), f2 = mpqFigures(it);
+        const res = await mpqSave(it, v != null && v !== f2.markup
+          ? { quote_price: v, profit: f2.seller != null ? Math.round((v - f2.seller) * 100) / 100 : null, price_source: 'quote' }
+          : { quote_price: null, profit: null, price_source: null });
         if (res.error) say('Couldn’t save: ' + res.error.message, true);
-        if (!row().reply) reply.value = mpqReplyText(it, row());
-        mpqRefreshCard(it);
+        renderPrice(); refreshReply(); mpqRefreshCard(it);
       });
-      const reasons = r.check_reasons ? r.check_reasons.split('; ') : [];
-      if (reasons.length) {
-        const c = mpEl('div', 'mpq-check');
-        c.appendChild(mpEl('b', '', 'Check this before quoting: '));
-        c.appendChild(document.createTextNode(reasons.join('; ') + '.'));
-        box.appendChild(c);
-      }
-      const again = mpEl('button', 'pc-link-btn', r.checked_at ? 'Look it up again' : 'Look it up now');
-      again.type = 'button';
-      again.addEventListener('click', async () => {
-        if (!serperTokenInput.value.trim() && !mpqCatalogMatch(it)) { say('Add your Serper key in Settings to look it up.', true); return; }
-        again.disabled = true;
-        say('Looking it up…');
-        try { await mpqCheck(it); say(''); } catch (e) { say('Couldn’t look it up: ' + (e.message || e), true); }
-        renderPrice();
-        reply.value = row().reply || mpqReplyText(it, row());
-        mpqRefreshCard(it);
-      });
-      box.appendChild(again);
     };
+    renderPrice();
     // The reply
-    const reply = document.createElement('textarea');
     reply.className = 'mpq-reply';
     reply.rows = 3;
-    renderPrice();
     reply.value = mpqReplyText(it, row());
     reply.addEventListener('change', () => mpqSave(it, { reply: reply.value.trim() || null }));
-    body.appendChild(mpEl('div', 'mp-d-h', 'Reply'));
+    body.appendChild(mpEl('div', 'mp-d-h', 'Reply to the buyer'));
     body.appendChild(reply);
     const tplBtn = mpEl('button', 'pc-link-btn', 'Make this wording my default');
     tplBtn.type = 'button';
     tplBtn.addEventListener('click', () => {
-      const r = row(), price = r.quote_price != null ? mpqMoney(r.quote_price) : null;
-      const tpl = price && reply.value.includes(price) ? reply.value.replace(price, '{price}') : null;
-      if (!tpl) { say('Keep the quote figure (' + (price || '£…') + ') in the text, so it can be swapped for each item.', true); return; }
+      const f = mpqFigures(it), price = f.quote != null ? mpqMoney(f.quote) : null;
+      if (!price || !reply.value.includes(price)) { say('Keep the quote figure (' + (price || '£…') + ') in the text, so it can be swapped for each item.', true); return; }
+      let tpl = reply.value.replace(price, '{price}');
+      if (tpl.includes(mpqItemName(it))) tpl = tpl.replace(mpqItemName(it), '{item}');
       try { localStorage.setItem(MPQ_REPLY_KEY, tpl); say('Saved as your default reply on this device.'); } catch (e) { say('Couldn’t save it on this device.', true); }
     });
     body.appendChild(tplBtn);
@@ -16230,21 +16129,23 @@
     acts.appendChild(copy);
     const digits = it.poster ? String(it.poster.phone || '').replace(/\D/g, '') : '';
     if (digits.length >= 8) {
-      const msg = mpEl('a', 'btn-primary mp-wa-btn', 'Message' + (it.poster.name ? ' ' + it.poster.name.split(' ')[0] : ''));
+      const msg = mpEl('a', 'btn-primary mp-wa-btn', 'Message buyer' + (it.poster.name ? ' (' + it.poster.name.split(' ')[0] + ')' : ''));
       msg.target = '_blank'; msg.rel = 'noopener';
       const setHref = () => { msg.href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(reply.value); };
       setHref();
       reply.addEventListener('input', setHref);
+      reply.addEventListener('change', setHref);
       acts.appendChild(msg);
     }
-    const card = mpEl('button', 'btn-secondary', 'Savings card');
-    card.type = 'button';
-    card.addEventListener('click', () => {
-      const r = row();
-      if (r.quote_price == null) { say('Work out the quote first.', true); return; }
-      startSaveCard({ product_name: r.product_name || (it.b.name + ' ' + it.title), brand: it.b.name, uk_retail: r.uk_price, eu_retail: r.fr_price, sale_price: r.quote_price, image_url: null, market_price: null });
-    });
-    acts.appendChild(card);
+    const sellerMsg = mpEl('a', 'btn-secondary mp-wide mpq-seller-msg', '');
+    sellerMsg.target = '_blank'; sellerMsg.rel = 'noopener';
+    const setSellerMsg = () => {
+      const m = mpqPick(it), href = m && m.seller ? mpWaLink(m.seller.phone, mpqItemName(it)) : null;
+      sellerMsg.hidden = !href;
+      if (href) { sellerMsg.href = href; sellerMsg.textContent = 'Message seller (' + mpSellerLabel(m.seller).split(' ')[0] + ')'; }
+    };
+    setSellerMsg();
+    acts.appendChild(sellerMsg);
     body.appendChild(acts);
     // Status
     body.appendChild(mpEl('div', 'mp-d-h', 'Status'));
@@ -16259,7 +16160,7 @@
       add.type = 'button';
       add.addEventListener('click', async () => {
         add.disabled = true;
-        const res = await mpqMakeRequest(it, row());
+        const res = await mpqMakeRequest(it);
         add.disabled = false;
         if (res.error) { say(res.error, true); return; }
         await mpqSave(it, { client_request_id: res.request.id });
@@ -16276,7 +16177,10 @@
       b.addEventListener('click', async () => {
         if (mpqState !== 'ready') { say('Run migration/marketplace_wtb.sql in Supabase first, so statuses can be saved.', true); return; }
         seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-        const res = await mpqSave(it, { status: k });
+        // The figures as they were when you set it, so a later import can't change what was agreed.
+        const f = mpqFigures(it);
+        const patch = Object.assign(mpqSellerPatch(f.m), { status: k, quote_price: f.quote, profit: f.profit, price_source: f.quoteTyped ? 'quote' : 'seller' });
+        const res = await mpqSave(it, patch);
         if (res.error) { say('Couldn’t save: ' + res.error.message, true); return; }
         say('');
         renderWon();
@@ -16289,6 +16193,38 @@
     body.appendChild(wonBox);
     renderWon();
     body.appendChild(note);
+    // Who's selling it: tap Use to buy from another one.
+    const ms = mpwSorted(it.w.matches || []);
+    body.appendChild(mpEl('div', 'mp-d-h', 'Who’s selling it (' + ms.length + '), ' + (it.sizes.length ? 'their size first' : 'cheapest first')));
+    sellerList = mpEl('div', '');
+    const renderSellers = k => {
+      sellerList.innerHTML = '';
+      const cur = mpqPick(it);
+      ms.slice(0, k).forEach(m => {
+        const r2 = mpWtbMatchRow(m, mpqItemName(it), back);
+        const using = cur === m;
+        r2.classList.toggle('mpq-using', using);
+        const use = mpEl('button', 'mpq-use', using ? 'Using' : 'Use');
+        use.type = 'button';
+        use.disabled = using;
+        use.addEventListener('click', async () => {
+          const res = await mpqSave(it, Object.assign(mpqSellerPatch(m), { seller_price: null }));
+          if (res.error) say('Couldn’t save: ' + res.error.message, true);
+          renderPrice(); refreshReply(); setSellerMsg(); renderSellers(k); mpqRefreshCard(it);
+        });
+        r2.appendChild(use);
+        sellerList.appendChild(r2);
+      });
+      if (ms.length > k) {
+        const more = mpEl('button', 'mp-d-back mp-more', 'Show all ' + ms.length);
+        more.type = 'button';
+        more.addEventListener('click', () => renderSellers(ms.length));
+        sellerList.appendChild(more);
+      }
+    };
+    renderSellers(12);
+    body.appendChild(sellerList);
+    body.appendChild(mpEl('p', 'mp-d-note', 'Matched on the words in their post and the size. Check the item, size and condition with the seller before you promise it.'));
     // The post
     body.appendChild(mpEl('div', 'mp-d-h', 'Asked by'));
     it.e.r.sellers.forEach(s => {
@@ -16301,10 +16237,10 @@
     });
     body.appendChild(mpEl('div', 'mp-d-h', 'Original post'));
     body.appendChild(mpEl('div', 'mp-raw', it.e.r.raw_text || ''));
-    if (!row().checked_at && mpqState === 'ready' && serperTokenInput.value.trim()) mpqEnqueue(it, true);
   }
-  // Won: the buyer becomes a client (matched by WhatsApp number, else added) with a request for it.
-  async function mpqMakeRequest(it, r) {
+  // Won: the buyer becomes a client (matched by WhatsApp number, else added) with a request for it,
+  // saying what you quoted and who you're buying it from.
+  async function mpqMakeRequest(it) {
     if (!db) return { error: 'No Supabase details on this device.' };
     const phone = it.poster && it.poster.phone ? String(it.poster.phone) : null;
     const digits = phone ? phone.replace(/\D/g, '') : '';
@@ -16317,8 +16253,10 @@
       clientsCache.push(client);
       created = true;
     }
-    const desc = it.b.name + ' ' + it.title + (it.sizes.length && !it.sizeInName ? ' (size ' + mpwSizeLabel(it.sizes) + ')' : '') + (r.quote_price != null ? ', quoted ' + mpqMoney(r.quote_price) : '');
-    const { data, error } = await db.from('client_requests').insert({ client_id: client.id, item_description: desc, brand: it.b.name, budget: it.budget != null ? Math.round(it.budget) : null }).select().single();
+    const f = mpqFigures(it);
+    const desc = mpqItemName(it) + (it.sizes.length && !it.sizeInName ? ' (size ' + mpwSizeLabel(it.sizes) + ')' : '')
+      + (f.quote != null ? ', quoted ' + mpqMoney(f.quote) : '') + (f.m ? ', from ' + mpSellerLabel(f.m.seller) + (f.seller != null ? ' at ' + mpqMoney(f.seller) : '') : '');
+    const { data, error } = await db.from('client_requests').insert({ client_id: client.id, item_description: desc, brand: it.brand || null, budget: it.budget != null ? Math.round(it.budget) : null }).select().single();
     if (error) { console.error('client request', error); return { error: 'Couldn’t add the request: ' + error.message }; }
     return { client, request: data, created };
   }
@@ -16589,7 +16527,7 @@
         if (error && !mpMissingTable(error)) throw error;
       }
       mpRows = null; mpExtra = null; mpLinks = null; mpLastImport = null; mpWtb = null;
-      mpqRows = new Map(); mpqState = null; mpqItems = null; mpqQueue.length = 0;
+      mpqRows = new Map(); mpqState = null; mpqItems = null;
       if (mpImgBulk) mpImgBulk.stop = true;
       mpImgQueue.length = 0;
       mpImgs = new Map();

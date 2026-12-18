@@ -1569,59 +1569,63 @@ above the Google photos block; display only, nothing is saved.
   size clash, dial colour, the buyer's own listing, a two-item post, a stock list, hide/unhide,
   search, sorts) and against the live data, read-only.
 
-**WTB: To quote** (`#mpQuotePane`, `mpSection === 'quote'`, the WTB button's default; user
-instruction 2026-12-17: for each WTB, automatically price it on the brand's site and show "my price
-to quote" plus profit, with a reply to copy, Message, statuses and "Won" → client request). Code:
-the `mpq*` functions just above the Discounts code. Uses the WTB wants above (`mpWtb.entries`).
-- **What's on it**: one card per want (`mpqBuild`) whose brand you can buy (`mpKnownBrand`: `BRANDS`
-  plus the generic brands with a known site), with a model word in its name, and not a watch maker's
-  watch. Everything else (references, Nike, unknown brands, posts naming no item) is under the
-  collapsed "Other WTB (N)", each with Message. Hidden WTB posts are left out. Newest first, or
-  biggest profit; filter by status (default "To do": new and quoted) and brand; search. "Only as
-  fresh as your last chat export" is said at the top; live alerts would need a separate WhatsApp
-  bot, which isn't part of this.
-- **Names** (`mpqTitle`, `mpqName`): from the buyer's whole line, WTB words / "pm me" / the budget /
-  punctuation taken off its ends and the brand off its front, accent-free ("Looking for Goyard Saint
-  Louis PM, anyone?" → "Saint Louis PM"). Bag sizes (small, medium, PM, GM…, `MATCH_SIZES`) are kept,
-  though the WTB rules read "medium" as clothing size M (`sizeInName`: then no "Size M" is shown).
-  The search name also drops the brand's words, "size 9"-style sizes and WTB words anywhere.
-- **Pricing** (`mpqCheck`), one want at a time: a catalog product of that brand whose name passes
-  `titleIsProduct` (free, no search); else `findBrandPageByName` (`site:` search, UK then FR; with a
-  size word, once more without it, for clothes) → the page's catalog row if any (`catalogMatchForLink`),
-  else its prices by `lookupLinkPrices` (the same `serperLookup` per side as Perfect conditions) and
-  `serperPriceByText` for a side still blank. Then the card's normal pricing (`pcNormalPricing`: FR ×
-  (1 − refund) × today's rate + margin, floored at UK − `SAVE_CAPS`), the quote rounded to the
-  pound and profit on that rounded quote.
-- **"Check this"** (`mpqReasons`, saved as `check_reasons`): not found on the brand's site, no FR
-  price, a colour the buyer named that the found page's name doesn't have, a clothing/shoe size
-  (or a bag size the found name doesn't have), or a found name with extra descriptive words
-  (`titleExtraWords`: a variant). The card shows "Not found on X's site" rather than a price.
-- **When it searches**: cards are priced as they come near the screen (IntersectionObserver), an
-  opened one first, one at a time and only while no other Serper request is waiting (`serperActive`);
-  "price them all now" asks first (count, up to 12 searches each) and runs in the background with
-  progress and Stop. Nothing is searched twice: every check is saved. No Serper key: catalog items
-  are still priced. Until the table exists, catalog items are priced on screen, nothing is searched
-  or saved, and statuses say to run the SQL.
-- **The sheet** (`mpqOpen`): the found page (link, "from your catalog" / "prices via Google,
-  check" / "typed"), editable FR / UK (re-prices with the normal rules, saved as `typed`) and quote
-  (profit follows), the check reasons, "Look it up again"; the **reply** (default "Can get this for
-  {price}, brand new from the store, ready in ~2 weeks", "Make this wording my default" saves it per
-  device in `localStorage` `kickbros_wtb_reply` with the figure as `{price}`; an edited reply is saved
-  on the item), **Copy reply**, **Message** (wa.me to the buyer with the reply), **Savings card**
-  (`startSaveCard` with the quote as the sale price, so it doesn't ask or write anything), status
-  (New / Quoted / Won / Lost / Ignore), and on Won **"Add as a client request"** (`mpqMakeRequest`:
-  the client matched by the last 10 digits of their WhatsApp number, else added with source
-  "Marketplace WTB"; a `client_requests` row with "<brand> <name> (size), quoted £X", the brand and
-  the post's budget; its id saved as `client_request_id`). Then who asked and the original post.
+**WTB: To quote** (`#mpQuotePane`, `mpSection === 'quote'`, the WTB button's default). **You as the
+middleman** (user instruction 2026-12-18: "the WTB isn't meant to be pulling info from a website,
+it's meant to look at who's WTS and I can then middle man it and charge on top"). It replaced a
+first version (2026-12-17) that priced each want on the brand's own site through Serper; that code
+(`mpqCheck`, the search queue, "price them all", check reasons, Savings card) is gone, and **To quote
+makes no Serper calls**. Code: the `mpq*` functions just above `mpqMakeRequest`, using the WTB
+matches above (`mpWtb.entries`, `w.matches`).
+- **What's on it**: one card per want (`mpqBuild`) that at least one WTS listing matches, any brand,
+  watches by reference included. Wants nobody is selling, and posts naming no item, are under the
+  collapsed "Nobody selling yet (N)", each with Message. Hidden WTB posts are left out. Newest
+  first, biggest profit, or most sellers; filter by status (default "To do": new and quoted) and
+  brand; search.
+- **The figures** (`mpqPick`, `mpqFigures`): the seller is the one picked in the sheet, else the
+  cheapest with a £ price in the buyer's size (or cheapest at all when none says their size). Seller's
+  price = a price typed for that seller, else the listing's in £ (Marketplace rates). **Quote = the
+  seller's price plus your usual markup, `mpSellPrice`** (the same rule as "Add the price" on
+  photos: over £3,000 +5%, £1,000 to £3,000 +10%, under £1,000 +£60, whole pounds), unless a quote was
+  typed. Profit = quote − seller's price. The card: "Seller £1,300 → quote £1,430 · profit £130", the
+  budget fit, "N selling · from £X", and "Check the size/dial with the seller" when the picked
+  listing doesn't say.
+- **Names** (`mpqTitle`): the buyer's line with WTB words, "pm me", the budget, "size UK 9"-style
+  sizes and punctuation taken off and the brand off its front ("Looking for Goyard Saint Louis PM,
+  anyone?" → "Saint Louis PM"); bag sizes (small, medium, PM…) are kept (`sizeInName`: then no
+  "Size M"). Messages use `mpqItemName` (brand added back unless the title starts with it: "Goyard
+  Saint Louis PM", "Rolex 126610LN").
+- **The sheet** (`mpqOpen`): "Buying from <seller>" with their line; editable **Seller's price** (what
+  they told you; saved as `seller_price`) and **Your quote** (typed = `price_source` `quote`; "Use my
+  usual markup" goes back), profit, how it was worked out and the budget ("£20 over their £1,300
+  budget. Quoting their budget would still make £100."); the **reply** (default "Hi, I can get you the
+  {item} for {price}. Want it?", "Make this wording my default" saves it per device in `localStorage`
+  `kickbros_wtb_mm_reply`, a new key since the old one's wording was for buying new in store),
+  **Copy reply**, **Message buyer** (wa.me with the reply), **Message seller** (the picked seller,
+  "is the X still available?"); status (New / Quoted / Won / Lost / Ignore; setting one saves the
+  quote, profit and seller as they are then), and on Won **"Add as a client request"**
+  (`mpqMakeRequest`: the client matched by the last 10 digits of their WhatsApp number, else added
+  with source "Marketplace WTB"; the request says "<item> (size), quoted £X, from <seller> at £Y");
+  then **Who's selling it**, every match with **Use** to buy from that one instead, its listing,
+  price and Message; then who asked and the original post.
 - **Saved in `marketplace_wtb`** (`migration/marketplace_wtb.sql`), one row per want, `key` =
-  `<post id>|<want label, folded>`, upserted on `key` with only the columns that changed. In the
-  nightly backup and Settings' backups, and removed by "Delete all marketplace data".
-- **Tested** (2026-12-17/18) with synthetic chats only, fake Supabase, Serper stubbed: catalog price
-  (Lady Dior, £5,050 capped, "colour (black)"), a Google-found Goyard (FR €1,790 / UK £1,690 →
-  £1,457, profit £118), a Gucci not found, a Rolex and Jordans in Other WTB, Serper one at a time,
-  reply / Copy / Message / Savings card, own wording as the default, Quoted, Won → new client +
-  request, a typed FR price, Ignore, filters, search, nothing searched again after a reload, the
-  table missing, and "price them all now" on 20 items. Not run against live Serper.
+  `<post id>|<want label, folded>`, upserted on `key` with only the columns that changed. The seller
+  columns (`seller_listing_id`, `seller_key`, `seller_name`, `seller_price`) were added 2026-12-18 at
+  the end of that file (re-runnable). Until they exist (`mpqSellerCols`, probed on load, or a
+  PGRST204 on save) everything else still saves and a note asks to run the file again. Rows from the
+  brand-site version (`price_source` catalog/google/typed/none) keep their status; their quote and
+  reply are ignored on screen. In the nightly backup and Settings' backups, and removed by "Delete
+  all marketplace data".
+- **Budgets no longer block matches** (`mpwNoMoney`, `MPW_MONEY_RE`, in `mpwWants`): a budget on the
+  buyer's item line ("WTB Lady Dior medium black, budget £5,500") used to become part of the want, so
+  "5" and "500" had to be on the seller's line and nothing matched. Money is taken out first: a
+  number with a currency sign/word, or after budget/max/under/up to/around/paying; model numbers
+  ("Jordan 4", "Jackie 1961", "Speedy 25 £1,200") stay. This also changes Sellers in groups.
+- **Tested** (2026-12-18) headless with a synthetic chat only (made-up names, Ofcom drama numbers),
+  fake Supabase: five wants with sellers (+5%, +10%, +£60, a watch, a budget over and under), the
+  cheapest seller picked, Use another seller, typed seller price and quote, Copy / Message buyer /
+  Message seller, Quoted saving the figures, Won → new client and request, sorts, no Serper calls,
+  reload keeping the pick, an old brand-site row ignored, a table without the seller columns, the
+  table missing; the regex on 13 lines; the SQL on PGlite (old table gets the columns, row kept).
 
 **Discounts** (`#mpDiscPane`, the "Discounts" button between WTB and Groups; `mpSection ===
 'discounts'`). Posts offering a discount: staff / VIP / friends-and-family discounts, private sales,
