@@ -39,7 +39,10 @@ Reads the fit-ID accounts (12 posts each at most) and every Weekly player's acco
 7 days only, at Apify's detailed level (every carousel slide, tagged accounts). Add `--clubs 10`
 for the first 10 club accounts when the week is thin (fewer than about 2 good fits per pitch
 needed). It downloads every slide to the run folder and writes `posts.json` (account, date,
-caption, tagged accounts, the slide files). Posts read in an earlier run are left out.
+caption, tagged accounts, the slide files; each slide also has its own `tagged` list, since a
+club's "fits" carousel tags a different player on each slide). Posts read in an earlier run are left
+out. If `posts.json` needs rebuilding, `fetch --reuse` rebuilds it from this run's Apify results
+without paying for them again.
 
 Then **look at every slide** (open the image files). For each one with a designer piece on a
 footballer:

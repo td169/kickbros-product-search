@@ -7,6 +7,8 @@
 //   node scripts/content/scout.mjs start [--limit N]     pool check, stale pitches archived, run row
 //   node scripts/content/scout.mjs fetch [--per-account N] [--clubs N] [--monthly]
 //                                                         Instagram, last 7 days, photos downloaded
+//   node scripts/content/scout.mjs fetch --reuse          rebuild posts.json from this run's Apify
+//                                                         results already paid for (no new scrape)
 //   node scripts/content/scout.mjs images --query "..."  Google Images (Serper), fallback only
 //   node scripts/content/scout.mjs search --query "..." [--gl gb|fr] [--num N]
 //   node scripts/content/scout.mjs page --url URL         a product page's title, image, price, sku
@@ -240,7 +242,12 @@ async function cmdFetch() {
   const seen = new Set((await restAll('content_seen_posts', 'select=short_code')).map(r => r.short_code));
   const posts = [];
   let usd = 0, charged = 0;
-  for (const g of groups) {
+  if (opt('reuse')) {
+    // Read the results this run already paid for again (reading a dataset costs nothing).
+    if (!(s.apify_datasets || []).length) die('Nothing to reuse: this run has no Apify results yet.');
+    for (const d of s.apify_datasets) posts.push(...await apify('GET', 'datasets/' + d + '/items?clean=true&format=json'));
+  }
+  for (const g of opt('reuse') ? [] : groups) {
     const input = { username: g.handles, resultsLimit: g.limit, onlyPostsNewerThan: '7 days', dataDetailLevel: 'detailedData', skipPinnedPosts: true };
     // Capped: a run can never cost more than this, whatever Instagram returns.
     const cap = Math.max(0.05, Math.round(g.handles.length * g.limit * PRICE_PER_POST * 1.3 * 100) / 100);
@@ -254,6 +261,7 @@ async function cmdFetch() {
       run = (await apify('GET', 'actor-runs/' + id)).data;
     }
     const items = await apify('GET', 'datasets/' + run.defaultDatasetId + '/items?clean=true&format=json');
+    s.apify_datasets = (s.apify_datasets || []).concat([run.defaultDatasetId]);
     const n = (run.chargedEventCounts && (run.chargedEventCounts.post || 0)) || items.length;
     charged += n;
     usd += Math.max(Number(run.usageTotalUsd) || 0, n * PRICE_PER_POST);
@@ -271,11 +279,14 @@ async function cmdFetch() {
     if (!code || seen.has(code)) continue;
     if (p.error) continue;
     // Every slide: detailed data has images[] and childPosts[]; the first slide is displayUrl.
+    // Each slide keeps its own tags: in a club's "arrivals" post that's the only way (never a face)
+    // to know who is in which photo.
     const urls = [];
-    const add = (u, kind) => { if (u && !urls.some(x => x.url === u)) urls.push({ url: u, kind }); };
-    if (Array.isArray(p.childPosts) && p.childPosts.length) p.childPosts.forEach(c => add(c.displayUrl || (c.images && c.images[0]), c.type === 'Video' ? 'video-cover' : 'photo'));
-    else if (Array.isArray(p.images) && p.images.length) p.images.forEach(u => add(u, 'photo'));
-    else add(p.displayUrl, p.type === 'Video' ? 'video-cover' : 'photo');
+    const handles = list => (list || []).map(t => t && (t.username || t)).filter(h => typeof h === 'string');
+    const add = (u, kind, tags) => { if (u && !urls.some(x => x.url === u)) urls.push({ url: u, kind, tags }); };
+    if (Array.isArray(p.childPosts) && p.childPosts.length) p.childPosts.forEach(c => add(c.displayUrl || (c.images && c.images[0]), c.type === 'Video' ? 'video-cover' : 'photo', handles(c.taggedUsers)));
+    else if (Array.isArray(p.images) && p.images.length) p.images.forEach(u => add(u, 'photo', null));
+    else add(p.displayUrl, p.type === 'Video' ? 'video-cover' : 'photo', handles(p.taggedUsers));
     const tagged = new Set();
     const addTag = (t) => { const h = t && (t.username || t); if (h && typeof h === 'string') tagged.add(h); };
     (p.taggedUsers || []).forEach(addTag);
@@ -286,7 +297,7 @@ async function cmdFetch() {
       const f = path.join(dir, 'posts', code, String(i + 1).padStart(2, '0') + '.jpg');
       try {
         const info = await download(urls[i].url, f);
-        files.push({ slide: i + 1, file: path.relative(dir, f), w: info.w, h: info.h, kind: urls[i].kind });
+        files.push({ slide: i + 1, file: path.relative(dir, f), w: info.w, h: info.h, kind: urls[i].kind, tagged: urls[i].tags });
         images++;
       } catch (e) { files.push({ slide: i + 1, error: String(e.message || e) }); }
     }

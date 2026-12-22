@@ -1976,7 +1976,18 @@ identifying; the script does the plumbing (`start [--limit N]`, `fetch` Instagra
 (`AGENCY_RE`), `search`, `page`, `save`, `finish`, `status`). Working files are in
 `~/.kickbros-content/<run>/` (other people's photos: never in the repo). Pool topped up to 21
 available pitches; unpicked after 4 weeks → archived. Names only from the account, tags or caption,
-never a face. Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APIFY_TOKEN`, `SERPER_API_KEY`.
+never a face. Each slide in `posts.json` carries its own `tagged` handles (a club's "fits" carousel
+tags one player per slide; the first test run read the whole post's tags and couldn't tell who was
+on which slide), and `fetch --reuse` rebuilds `posts.json` from the run's Apify datasets
+(`apify_datasets` in the state file) for free. Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+`APIFY_TOKEN`, `SERPER_API_KEY`.
+
+**First real test run, 2026-12-22** (`--limit 3`): 45 posts read for $0.12 of Apify, 21 scout
+searches; 2 pitches (Lamine Yamal's LV Vagabond Hobo M14018, John Victor's LV Dopp Kit M46354), 19
+sightings (16 "Needs photo"), 11 new Watchlist players, sheet pushed and read back. Lamine's pitch
+was then picked and priced in the real Hub (8s: £2,340 / €2,600 from Google, LV being blocked) and
+both themes downloaded. Note: LV has two bags called "Vagabond Hobo" (£2,340 / €2,600 and £3,150 /
+€3,500); Shopping's listings for that name disagree, so check a Content price against the code.
 
 **Setup, once** (the user's own accounts; nothing secret in the repo):
 1. Run `migration/content.sql` in the Supabase SQL editor.
