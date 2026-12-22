@@ -18853,23 +18853,39 @@
     ctx.shadowBlur = 24;
     ctTxt(ctx, 'KICKBROS', 540, 178, { font: mfont(msize), color: 'rgba(236,229,214,0.94)', spacing: msize * 0.03, align: 'center' });
     ctx.restore();
+    // The cover lines sit below where the top shade has faded, so on a busy photo (a crowd, a
+    // red-and-white stand) the gold italic line couldn't be read (first real test, 2026-12-22).
+    // A soft dark patch behind each block fixes that and is barely visible on a plain background.
+    const lw = c.line_left ? ctWrapLines(ctx, c.line_left, '500 33px ' + CT_SERIF, 232, 4) : null;
+    const ls = lw && c.line_left_sub ? ctWrapLines(ctx, c.line_left_sub, 'italic 400 27px ' + CT_SERIF, 250, 2) : null;
+    const iw = c.inside ? ctWrapLines(ctx, c.inside, '500 33px ' + CT_SERIF, 262, 4) : null;
+    const scrim = (cx, top, bottom) => {
+      const cy = (top + bottom) / 2, ry = (bottom - top) / 2 + 70, rx = 330;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(rx / ry, 1);
+      const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+      rg.addColorStop(0, 'rgba(0,0,0,0.5)');
+      rg.addColorStop(0.55, 'rgba(0,0,0,0.32)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(-ry, -ry, ry * 2, ry * 2);
+      ctx.restore();
+    };
+    if (lw) scrim(150, 312, 366 + (lw.lines.length - 1) * 37 + (ls ? 2 + ls.lines.length * 31 : 0));
+    if (iw) scrim(930, 300, 366 + (iw.lines.length - 1) * 37);
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.6)';
     ctx.shadowBlur = 16;
-    if (c.line_left) {
+    if (lw) {
       ctx.fillStyle = gold;
       ctx.fillRect(60, 312, 50, 3);
-      const w = ctWrapLines(ctx, c.line_left, '500 33px ' + CT_SERIF, 232, 4);
-      w.lines.forEach((l, i) => ctTxt(ctx, l, 60, 366 + i * 37, { font: '500 33px ' + CT_SERIF, color: white }));
-      if (c.line_left_sub) {
-        const s = ctWrapLines(ctx, c.line_left_sub, 'italic 400 27px ' + CT_SERIF, 250, 2);
-        s.lines.forEach((l, i) => ctTxt(ctx, l, 60, 366 + w.lines.length * 37 + 2 + i * 31, { font: 'italic 400 27px ' + CT_SERIF, color: gold }));
-      }
+      lw.lines.forEach((l, i) => ctTxt(ctx, l, 60, 366 + i * 37, { font: '500 33px ' + CT_SERIF, color: white }));
+      if (ls) ls.lines.forEach((l, i) => ctTxt(ctx, l, 60, 366 + lw.lines.length * 37 + 2 + i * 31, { font: 'italic 400 27px ' + CT_SERIF, color: gold }));
     }
-    if (c.inside) {
+    if (iw) {
       ctTxt(ctx, 'INSIDE', 1020, 316, { font: '600 20px ' + CT_SANS, color: gold, spacing: 5, align: 'right' });
-      const w = ctWrapLines(ctx, c.inside, '500 33px ' + CT_SERIF, 262, 4);
-      w.lines.forEach((l, i) => ctTxt(ctx, l, 1020, 366 + i * 37, { font: '500 33px ' + CT_SERIF, color: white, align: 'right' }));
+      iw.lines.forEach((l, i) => ctTxt(ctx, l, 1020, 366 + i * 37, { font: '500 33px ' + CT_SERIF, color: white, align: 'right' }));
     }
     ctTxt(ctx, c.kicker || 'The pre-match fit of', 60, 1028, { font: 'italic 400 37px ' + CT_SERIF, color: gold });
     const name = String(c.name || p.player || '').toUpperCase();
