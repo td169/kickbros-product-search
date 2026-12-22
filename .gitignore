@@ -11,3 +11,8 @@ mpcache/
 *.mp-out/
 node_modules/
 .DS_Store
+
+# The content blueprint (FirstMagazine.zip): photos of a player and other people's content.
+design/blueprint/
+# Content scout working files (scraped photos, run output).
+.kickbros-content/
