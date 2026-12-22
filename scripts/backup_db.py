@@ -32,6 +32,9 @@ TABLES = [
     ('flight_prices', 'id'), ('hotel_prices', 'id'), ('scan_progress', 'id'),
     ('marketplace_posts', 'id'), ('marketplace_messages', 'hash'), ('marketplace_group_links', 'code'),
     ('marketplace_images', 'key'), ('marketplace_wtb', 'id'), ('lookbooks', 'id'),
+    ('content_pitches', 'id'), ('content_days', 'day'), ('content_runs', 'id'), ('content_items', 'id'), ('content_sightings', 'id'),
+    ('content_post_ideas', 'id'), ('content_celebrities', 'id'), ('content_players', 'name'), ('content_sources', 'name'),
+    ('content_seen_posts', 'short_code'), ('content_our_photos', 'id'),
 ]
 BUCKET = 'backups'
 FOLDER = 'db'

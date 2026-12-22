@@ -1813,6 +1813,86 @@
   /* the seller's price on the Prices card, for a product checked from the Marketplace */
   .mp-margin.pos{color:var(--profit);}
   .mp-margin.neg{color:var(--danger);}
+  /* Content (Home tile): today's options, the pool, the review screen with slide previews. */
+  .home-tile[data-go="content"]{--tile-accent:#ffb38a;}
+  .ct-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 4px;}
+  .ct-head h1{margin:0;}
+  .ct-head .btn-secondary{padding:9px 14px;font-size:13px;}
+  .ct-h2{font-size:15px;font-weight:800;margin:22px 0 6px;}
+  .ct-sub{font-size:13px;color:var(--muted);margin:2px 0 10px;line-height:1.45;}
+  .ct-msg{font-size:13px;color:var(--muted);margin:8px 0;line-height:1.45;}
+  .ct-msg.err{color:var(--danger);}
+  .ct-msg:empty{display:none;}
+  .ct-run{background:var(--card-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:14px;margin:10px 0 4px;}
+  .ct-run-head{font-weight:700;font-size:14px;}
+  .ct-run.failed .ct-run-head{color:var(--danger);}
+  .ct-run-fig{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.4;}
+  .ct-run details{margin-top:8px;font-size:13px;}
+  .ct-run summary{cursor:pointer;font-weight:600;}
+  .ct-run pre{white-space:pre-wrap;font-family:inherit;margin:8px 0 0;line-height:1.5;}
+  .ct-cards{display:flex;flex-direction:column;gap:12px;}
+  .ct-card{display:flex;gap:12px;background:var(--card-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:12px;}
+  .modal .ct-card{box-shadow:none;border:1px solid var(--line);}
+  .ct-card-img{width:84px;height:105px;border-radius:10px;object-fit:cover;background:var(--surface);flex:none;}
+  .ct-card-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .ct-card-title{font-weight:800;font-size:16px;}
+  .ct-card-meta{font-size:12px;color:var(--muted);line-height:1.35;}
+  .ct-card-hook{font-size:13px;line-height:1.4;}
+  .ct-card-items{font-size:12px;color:var(--muted);line-height:1.4;}
+  .ct-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .ct-card-actions button{padding:8px 12px;font-size:13px;}
+  .ct-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .ct-actions:empty{display:none;}
+  .ct-sheet{font-size:12px;color:var(--muted);margin:18px 0 8px;line-height:1.4;}
+  .ct-sheet.err{color:var(--danger);}
+  .ct-sheet:empty{display:none;}
+  .ct-pool-list{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;}
+  #ctPoolSeg{margin-bottom:10px;}
+  .cr-head h1{margin:6px 0 2px;}
+  .cr-theme{margin:10px 0;}
+  .cr-blockers{list-style:none;margin:10px 0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);font-size:13px;line-height:1.45;}
+  .cr-blockers[hidden]{display:none;}
+  .cr-blockers li{padding:3px 0;}
+  .cr-blockers li.block{color:var(--danger);}
+  .cr-blockers li.block::before{content:"✕ ";}
+  .cr-blockers li.warn{color:var(--muted);}
+  .cr-blockers li.warn::before{content:"• ";}
+  .cr-slide{background:var(--card-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:12px;margin:14px 0;}
+  .cr-slide-head{display:flex;align-items:center;gap:6px;margin-bottom:10px;}
+  .cr-slide-n{font-size:12px;font-weight:800;color:var(--muted);}
+  .cr-slide-title{flex:1;font-weight:800;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cr-mini{border:0;background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  .cr-mini:hover{background:var(--surface-2);}
+  .cr-canvas{display:block;width:100%;max-width:400px;height:auto;margin:0 auto;border-radius:6px;background:var(--surface);}
+  .cr-tap{text-align:center;margin:6px 0 0;}
+  .cr-prices,.cr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;align-items:end;}
+  .cr-prices .wide,.cr-grid .wide{grid-column:1/-1;}
+  .ct-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600;min-width:0;}
+  .ct-f input,.ct-f textarea,.ct-f select,.cr-also-add{font:inherit;font-size:15px;color:var(--ink);background:var(--field-bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-weight:400;width:100%;}
+  .ct-f textarea{resize:vertical;line-height:1.4;}
+  .ct-range input{padding:0;border:0;background:none;}
+  .ct-check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:10px 0;}
+  .ct-check input{width:18px;height:18px;}
+  .ct-warn{color:var(--danger);font-size:12px;margin:0;}
+  .ct-note{font-size:12px;color:var(--muted);line-height:1.4;margin:0;}
+  .ct-note .text-link{font-size:12px;padding:0;}
+  .cr-edit{margin-top:12px;border-top:1px solid var(--line);padding-top:6px;}
+  .cr-edit summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0;}
+  .cr-also{margin-top:14px;display:flex;flex-direction:column;gap:6px;}
+  .cr-also-head{font-size:13px;font-weight:800;margin:10px 0 4px;}
+  .cr-off-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .cr-off-row span{min-width:0;}
+  .cr-off .cr-slide-title{margin-bottom:6px;white-space:normal;}
+  .cr-caption h2{font-size:15px;font-weight:800;margin:22px 0 8px;}
+  .cr-caption textarea{width:100%;min-height:220px;font:inherit;font-size:14px;line-height:1.45;color:var(--ink);background:var(--field-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px;}
+  .cr-actions{display:flex;flex-direction:column;gap:10px;margin:18px 0 40px;}
+  .cr-actions button{width:100%;}
+  .ct-our-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px;}
+  .ct-our-tile{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);position:relative;}
+  .ct-our-tile img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--surface);}
+  .ct-our-tile input[type=checkbox]{position:absolute;top:6px;right:6px;width:20px;height:20px;}
+  .ct-our-acts{display:flex;gap:4px;}
+  .ct-our-acts .cr-mini{padding:5px 6px;font-size:11px;flex:1;}
 </style>
 </head>
 <body class="dock-open" data-tab="home">
@@ -1856,6 +1936,10 @@
       <button type="button" class="home-tile" data-go="marketplace">
         <span class="home-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
         <span><span class="home-tile-name">Marketplace</span><span class="home-tile-sub">WhatsApp groups</span></span>
+      </button>
+      <button type="button" class="home-tile" data-go="content">
+        <span class="home-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
+        <span><span class="home-tile-name">Content</span><span class="home-tile-sub">Daily posts</span></span>
       </button>
       <button type="button" class="home-tile wide" data-go="settings">
         <span class="home-tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
@@ -2247,6 +2331,65 @@
       <div class="modal-actions">
         <button type="button" class="btn-primary" id="tripEditDone">Done</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="ctPoolOverlay">
+    <div class="modal modal-list">
+      <div class="modal-header">
+        <h3>Pool</h3>
+        <button type="button" class="modal-close" id="ctPoolClose" aria-label="Close">×</button>
+      </div>
+      <div class="seg" id="ctPoolSeg" role="radiogroup" aria-label="Which pitches">
+        <button type="button" data-v="available" role="radio">Available</button>
+        <button type="button" data-v="picked" role="radio">Picked</button>
+        <button type="button" data-v="posted" role="radio">Posted</button>
+        <button type="button" data-v="archived" role="radio">Archived</button>
+      </div>
+      <input type="text" class="catalog-search" id="ctPoolSearch" placeholder="Search player, club, brand or item…" autocomplete="off">
+      <p class="pc-hint" id="ctPoolNote"></p>
+      <div class="ct-pool-list" id="ctPoolList"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="ctPinOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Pin to a date</h3>
+        <button type="button" class="modal-close" id="ctPinClose" aria-label="Close">×</button>
+      </div>
+      <p class="pc-hint" id="ctPinNote"></p>
+      <div class="field">
+        <label for="ctPinDate">Post it on</label>
+        <input type="date" id="ctPinDate">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="ctUnpin">Unpin</button>
+        <button type="button" class="btn-primary" id="ctPinSave">Pin</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="ctOurOverlay">
+    <div class="modal modal-list">
+      <div class="modal-header">
+        <h3>Our photos</h3>
+        <button type="button" class="modal-close" id="ctOurClose" aria-label="Close">×</button>
+      </div>
+      <p class="pc-hint">Your own photos (KickBros card in shot) for the closing “Sourced &amp; similar” slide. Kept private in Supabase.</p>
+      <div class="field">
+        <label for="ctOurBrand">Brand</label>
+        <input type="text" id="ctOurBrand" list="ctBrandList" placeholder="Goyard" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="ctOurItem">Item <span class="hint">optional</span></label>
+        <input type="text" id="ctOurItem" placeholder="Saint Louis PM" autocomplete="off">
+      </div>
+      <button type="button" class="btn-primary" id="ctOurPick" style="width:100%;">Choose photos</button>
+      <input type="file" id="ctOurFile" accept="image/*" multiple hidden>
+      <datalist id="ctBrandList"></datalist>
+      <p class="pc-hint" id="ctOurMsg"></p>
+      <div id="ctOurList"></div>
     </div>
   </div>
 
@@ -2953,6 +3096,68 @@
     </div>
   </div>
 
+  <main class="view" id="contentView">
+    <button type="button" class="td-back" id="ctBack">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Home
+    </button>
+    <div class="ct-head">
+      <h1>Content</h1>
+      <button type="button" class="btn-secondary" id="ctPoolBtn">Pool</button>
+    </div>
+    <div id="ctSetup" hidden></div>
+    <p class="ct-msg" id="ctMsg"></p>
+    <div id="ctBody" hidden>
+      <section class="ct-run" id="ctRun" hidden></section>
+      <h2 class="ct-h2">Today</h2>
+      <p class="ct-sub" id="ctTodaySub"></p>
+      <div class="ct-cards" id="ctToday"></div>
+      <div class="ct-actions" id="ctTodayActions"></div>
+      <h2 class="ct-h2" id="ctProgHead" hidden>Picked, not posted yet</h2>
+      <div class="ct-cards" id="ctProg"></div>
+      <h2 class="ct-h2" id="ctPinnedHead" hidden>Pinned to a later day</h2>
+      <div class="ct-cards" id="ctPinned"></div>
+      <h2 class="ct-h2">Our photos</h2>
+      <p class="ct-sub" id="ctOurSub"></p>
+      <button type="button" class="btn-secondary" id="ctOurBtn">Our photos</button>
+      <h2 class="ct-h2" id="ctPostedHead" hidden>Posted</h2>
+      <div class="ct-cards" id="ctPosted"></div>
+      <p class="ct-sheet" id="ctSheetMsg"></p>
+    </div>
+  </main>
+
+  <main class="view" id="contentReviewView">
+    <button type="button" class="td-back" id="crBack">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Content
+    </button>
+    <div class="cr-head">
+      <h1 id="crTitle"></h1>
+      <p class="ct-sub" id="crSub"></p>
+    </div>
+    <div class="seg cr-theme" id="crThemeSeg" role="radiogroup" aria-label="Slide colours">
+      <button type="button" data-v="dark" role="radio">Dark</button>
+      <button type="button" data-v="light" role="radio">Light</button>
+    </div>
+    <p class="ct-msg" id="crMsg"></p>
+    <ul class="cr-blockers" id="crBlockers" hidden></ul>
+    <div id="crSlides"></div>
+    <section class="cr-caption">
+      <h2>Caption</h2>
+      <textarea id="crCaption" spellcheck="true"></textarea>
+      <div class="ct-actions">
+        <button type="button" class="btn-secondary" id="crCaptionCopy">Copy caption</button>
+        <button type="button" class="btn-secondary" id="crCaptionReset">Write it again</button>
+      </div>
+    </section>
+    <div class="cr-actions">
+      <button type="button" class="btn-primary" id="crDownload">Download slides (.zip)</button>
+      <button type="button" class="btn-secondary" id="crShare" hidden>Share slides</button>
+      <button type="button" class="btn-secondary" id="crPosted">Mark as posted</button>
+      <button type="button" class="btn-secondary" id="crReprice">Check prices again</button>
+    </div>
+  </main>
+
   <main class="view" id="marketplaceView">
     <button type="button" class="td-back" id="mpBack">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -3102,6 +3307,11 @@
       <div class="field">
         <label>Reseller discount <span class="hint">off sale price</span></label>
         <input type="number" id="setReseller" step="0.01" value="3.04">
+      </div>
+      <div class="field">
+        <label for="setMarketBrands">Content slides: market price for <span class="hint">brands, comma-separated</span></label>
+        <input type="text" id="setMarketBrands" placeholder="Chanel, Goyard, Hermès" autocomplete="off">
+        <div class="settings-note">These brands are compared with the market price on the slides, not UK retail.</div>
       </div>
 
       <h3>Backups</h3>
@@ -3613,7 +3823,10 @@
     ['clients', 'id'], ['client_requests', 'id'], ['brand_profiles', 'domain'], ['tracked_hotels', null],
     ['flight_prices', 'id'], ['hotel_prices', 'id'], ['scan_progress', 'id'],
     ['marketplace_posts', 'id'], ['marketplace_messages', 'hash'], ['marketplace_group_links', 'code'],
-    ['marketplace_images', 'key'], ['marketplace_wtb', 'id'], ['lookbooks', 'id']
+    ['marketplace_images', 'key'], ['marketplace_wtb', 'id'], ['lookbooks', 'id'],
+    ['content_pitches', 'id'], ['content_days', 'day'], ['content_runs', 'id'], ['content_items', 'id'], ['content_sightings', 'id'],
+    ['content_post_ideas', 'id'], ['content_celebrities', 'id'], ['content_players', 'name'], ['content_sources', 'name'],
+    ['content_seen_posts', 'short_code'], ['content_our_photos', 'id']
   ];
   async function backupReadTable(table, orderCol) {
     const rows = [];
@@ -8027,7 +8240,8 @@
   el('requestLinkSearch').addEventListener('input', () => renderRequestLinkList(el('requestLinkSearch').value));
 
   // ---- tabs ----
-  const views = { home: el('homeView'), prices: el('pricesView'), catalog: el('catalogView'), clients: el('clientsView'), trips: el('tripsView'), settings: el('settingsView'), marketplace: el('marketplaceView') };
+  const views = { home: el('homeView'), prices: el('pricesView'), catalog: el('catalogView'), clients: el('clientsView'), trips: el('tripsView'), settings: el('settingsView'), marketplace: el('marketplaceView'),
+    content: el('contentView'), contentReview: el('contentReviewView') };
   const tabButtons = document.querySelectorAll('.tab-btn');
   function switchTab(name) {
     Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
@@ -8036,9 +8250,10 @@
     el('clientDetailView').classList.remove('active');
     el('lookbookView').classList.remove('active');
     lbLeave();
-    // Settings and Marketplace have no tab of their own (they're tiles on Home), so Home stays
-    // highlighted there.
-    const tabName = name === 'settings' || name === 'marketplace' ? 'home' : name;
+    // Settings, Marketplace and Content have no tab of their own (they're tiles on Home), so Home
+    // stays highlighted there. Leaving the Content review saves what's waiting.
+    const tabName = ['settings', 'marketplace', 'content', 'contentReview'].includes(name) ? 'home' : name;
+    if (name !== 'contentReview' && ctCur) { ctLeave(); ctCur = null; }
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
     document.body.dataset.tab = name;
     filterPanel.classList.remove('open');
@@ -8054,6 +8269,8 @@
     if (name === 'trips') renderTripsCalendar();
     if (name === 'home') renderTripWidget();
     if (name === 'marketplace') mpOpen();
+    if (name === 'content') ctOpen();
+    if (name === 'contentReview') window.scrollTo(0, 0);
     // Settings → Searching on mobile data: the Supabase link for this project, and the relay's
     // code fetched now so "copy its code" can write it straight from the tap (Safari's rule).
     // Deferred: Settings can be opened during start-up, before those lines have run.
@@ -8172,6 +8389,7 @@
     if (document.body.dataset.tab === 'catalog') applyCatalogFilters();
     if (el('tripDetailView').classList.contains('active') && currentTripDetailLabel) renderTripDetail(currentTripDetailLabel);
     if (el('clientDetailView').classList.contains('active') && currentClientDetailId) renderClientDetail(currentClientDetailId);
+    if (el('contentReviewView').classList.contains('active')) ctAfterProductModal();
   }
 
   // ---- "savings proof" share card (download button on catalog rows) ----
@@ -17460,6 +17678,2185 @@
   el('lbShareBtn').addEventListener('click', lbShare);
   el('lbDownloadBtn').addEventListener('click', lbDownload);
   el('lbDeleteBtn').addEventListener('click', lbDelete);
+
+  // ---- Content (Home tile): the weekly scout's pitches, today's three options, priced slides ----
+  // See CLAUDE.md "Content" and docs/content-rulebook.md. Supabase is the source of truth; the
+  // Backlog sheet is a one-way mirror written by the content-sheets function. Player photos are in
+  // the PRIVATE content-photos bucket and only ever read with download() (or a short signed link
+  // for a thumbnail), never a public link. Slides are drawn here on a canvas, nothing is uploaded.
+  const CT_SQL_URLS = ['migration/content.sql',
+    'https://raw.githubusercontent.com/td169/kickbros-product-search/main/migration/content.sql'];
+  const CT_MARKET_KEY = 'kickbros_content_market_brands';
+  const CT_MARKET_DEFAULT = 'Chanel, Goyard, Hermès';
+  const CT_THEME_KEY = 'kickbros_content_theme';
+  const CT_FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Anton&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap';
+  const CT_W = 1080, CT_H = 1350;
+  const CT_MAX_SLIDES = 20;          // Instagram's limit
+  const CT_STALE_DAYS = 28;          // unpicked this long: out of the daily options (the scout archives it)
+  const CT_SERIF = '"EB Garamond", Georgia, "Times New Roman", serif';
+  const CT_ANTON = 'Anton, Impact, "Arial Narrow", sans-serif';
+  const CT_SANS = SC_FONT;
+  const CT_PRIORITY = { 1: 'High', 2: 'Medium', 3: 'Low' };
+  // Colours read off the blueprint (FirstMagazine, dark and light).
+  const CT_THEMES = {
+    dark: { gold: '#d4bd86', strap: '#cbb98e', text: '#f5f1e8', muted: 'rgba(245,241,232,0.8)', grey: '#aaa59c',
+      line: 'rgba(245,241,232,0.2)', border: 'rgba(255,248,232,0.55)', logo: '#f3efe6', pillBg: '#efe1bb', pillText: '#17140f',
+      boxFill: 'rgba(0,0,0,0.22)', tileBorder: 'rgba(255,240,210,0.7)' },
+    light: { bg: '#f3efe8', gold: '#9a6a2f', strap: '#9a6a2f', text: '#17140f', muted: '#4b443b', grey: '#86786a',
+      line: 'rgba(23,20,15,0.2)', border: 'rgba(23,20,15,0.22)', logo: '#121212', pillBg: '#9a6a2f', pillText: '#fbf7ef',
+      boxFill: 'rgba(255,255,255,0.35)', tileBorder: 'rgba(154,106,47,0.55)' }
+  };
+  let ctStatus = null;         // null (not loaded), 'ready', 'missing' (run the SQL), 'error'
+  let ctError = '';
+  let ctPitches = [];
+  let ctDay = null;            // today's content_days row
+  let ctLastRun = null;
+  let ctOur = [];              // content_our_photos rows
+  // var, not let: switchTab reads it, and can run during start-up before these lines.
+  var ctCur = null;            // the pitch open in the review screen
+  let ctTheme = (() => { try { return localStorage.getItem(CT_THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } })();
+  let ctSaveTimer = null;
+  let ctRenderTimer = null;
+  let ctRenderRun = 0;
+  let ctPriceRun = 0;
+  let ctLoadRun = 0;
+  let ctFontsOk = false;
+  let ctFontsPromise = null;
+  let ctPoolTab = 'available';
+  let ctPinId = null;
+  let ctCanvases = [];         // the review's preview canvases, one per slide
+  let ctLastAssets = null;
+  let ctBusy = false;          // a download/share is being built
+  let ctLogoPath = null;
+  const ctPhotoCache = new Map();    // content-photos path -> Promise<image|null>
+  const ctPhotoErr = new Map();      // path -> why it didn't load
+  const ctProcCache = new Map();     // path -> natural-colour canvas
+  const ctImgCache = new Map();      // product image url -> Promise<img|null>
+  const ctOurCache = new Map();      // our-photos path -> Promise<image|null>
+  const ctSigned = new Map();        // bucket|path -> { url, at }
+  const ctUi = new WeakMap();        // item -> its review DOM (never saved with the item)
+  const ctFitMap = new WeakMap();    // preview canvas -> where its item photo was drawn
+
+  const ctPad = n => (n < 10 ? '0' : '') + n;
+  const ctGbp = n => '£' + Math.round(n).toLocaleString('en-GB');
+  const ctNum = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[£,\s]/g, '')); return isNaN(n) ? null : n; };
+  function ctEl(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function ctById(id) { return ctPitches.find(p => p.id === id) || null; }
+  function ctPlayerKey(p) { return p ? normalizeBrandName(p.player || '').replace(/[^a-z0-9]/g, '') : ''; }
+  function ctDateLabel(d) {
+    const s = asDateStr(d);
+    if (!s) return '';
+    const [y, m, dd] = s.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+  function ctMsg(text, err) {
+    el('ctMsg').textContent = text || '';
+    el('ctMsg').classList.toggle('err', !!err);
+  }
+  function ctReviewMsg(text, err) {
+    el('crMsg').textContent = text || '';
+    el('crMsg').classList.toggle('err', !!err);
+  }
+
+  // ---- what the scout's item fields mean on a slide ----
+  function ctKind(it) {
+    const s = String((it && it.status) || '').toLowerCase();
+    if (/needs photo/.test(s)) return 'needs';
+    if (/skip/.test(s)) return 'skip';
+    if (/in store only/.test(s)) return 'store';
+    if (/archive|discontinued/.test(s)) return 'archive';
+    if (/can.?t link/.test(s)) return 'nolink';
+    return 'built';
+  }
+  function ctOnSlides(it) { const k = ctKind(it); return k !== 'needs' && k !== 'skip' && !it.off; }
+  function ctItemName(it) {
+    const brand = String(it.brand || '').trim(), name = String(it.name || '').trim();
+    if (!brand) return name;
+    return normalizeBrandName(name).startsWith(normalizeBrandName(brand)) ? name : brand + ' ' + name;
+  }
+  function ctMarketBrands() {
+    let raw = null;
+    try { raw = localStorage.getItem(CT_MARKET_KEY); } catch (e) { /* private mode */ }
+    return String(raw == null ? CT_MARKET_DEFAULT : raw).split(',').map(s => normalizeBrandName(s).replace(/[^a-z0-9 ]/g, '').trim()).filter(Boolean);
+  }
+  function ctIsMarketBrand(brand) {
+    const b = normalizeBrandName(brand || '').replace(/[^a-z0-9 ]/g, '').trim();
+    return !!b && ctMarketBrands().some(m => b === m || b.startsWith(m + ' '));
+  }
+  // Retail (UK RRP), or market price for the brands in Settings (Chanel, Goyard, Hermès).
+  function ctCompare(it) { return it.compare === 'market' || it.compare === 'retail' ? it.compare : (ctIsMarketBrand(it.brand) ? 'market' : 'retail'); }
+  function ctNeedsMarket(it) { const k = ctKind(it); return ctCompare(it) === 'market' || k === 'store' || k === 'archive'; }
+  // The left side of the price breakdown: [{ label, value (text or null = to confirm), word }].
+  function ctPriceRows(it) {
+    const k = ctKind(it), rows = [];
+    if (k === 'store' || k === 'archive') rows.push({ label: 'RETAIL', value: k === 'store' ? 'IN STORE ONLY' : 'ARCHIVE', word: true });
+    else if (ctCompare(it) === 'retail') rows.push({ label: 'RETAIL', value: it.uk_price > 0 ? ctGbp(it.uk_price) : null });
+    if (ctNeedsMarket(it)) rows.push({ label: 'MARKET PRICE', value: it.market_price > 0 ? ctGbp(it.market_price) : null });
+    return rows;
+  }
+  function ctLabelOf(it) {
+    if (it.label) return String(it.label);
+    const k = String(it.kind || '').toLowerCase();
+    const map = { bag: 'The bag', shoes: 'The shoes', shoe: 'The shoes', trainers: 'The trainers', sneakers: 'The trainers', jacket: 'The jacket', coat: 'The coat',
+      watch: 'The watch', jewellery: 'The jewellery', jewelry: 'The jewellery', top: 'The top', knit: 'The knit', jumper: 'The jumper', trousers: 'The trousers',
+      jeans: 'The jeans', hat: 'The hat', cap: 'The cap', belt: 'The belt', sunglasses: 'The sunglasses', scarf: 'The scarf', tracksuit: 'The tracksuit' };
+    return map[k] || (k ? 'The ' + k : 'The piece');
+  }
+  function ctIssue(p) { return (p.cover && p.cover.issue) || 'The Matchday Issue'; }
+  function ctSeason(p) {
+    if (p.cover && p.cover.season) return p.cover.season;
+    const d = asDateStr(p.spotted_on) || asDateStr(p.created_at) || londonToday();
+    const [y, m] = d.split('-').map(Number);
+    const start = m >= 7 ? y : y - 1;
+    return start + '–' + String(start + 1).slice(2);
+  }
+  function ctCoverIdx(p) { const i = p.cover && p.cover.photo != null ? Number(p.cover.photo) : 0; return p.photos && p.photos[i] ? i : 0; }
+  function ctPhotoIdx(p, it) { const i = it.photo != null ? Number(it.photo) : 0; return p.photos && p.photos[i] ? i : 0; }
+  function ctNaturalOn(p, idx) {
+    const n = p.post && p.post.natural;
+    if (n && n[idx] != null) return !!n[idx];
+    return !!(p.photos[idx] && p.photos[idx].natural);
+  }
+  function ctZoomOf(it) {
+    const z = it.zoom || {};
+    const f = it.focus || {};
+    return { x: z.x != null ? z.x : (f.x != null ? f.x : 0.5), y: z.y != null ? z.y : (f.y != null ? f.y : 0.5), r: z.r > 0 ? z.r : 0.1 };
+  }
+  function ctSlides(p) {
+    const items = (p.items || []).filter(ctOnSlides);
+    const slides = [{ kind: 'cover' }].concat(items.map((it, i) => ({ kind: 'item', it, num: i + 1 })), [{ kind: 'closing' }]);
+    slides.forEach((s, i) => { s.page = i + 1; s.total = slides.length; });
+    return slides;
+  }
+  function ctCredits(p) {
+    const idx = new Set([ctCoverIdx(p)]);
+    (p.items || []).filter(ctOnSlides).forEach(it => idx.add(ctPhotoIdx(p, it)));
+    const seen = new Set(), out = [];
+    Array.from(idx).sort((a, b) => a - b).forEach(i => {
+      const ph = p.photos[i];
+      const h = ph && String(ph.credit || '').replace(/^[@\s]+|📸\s*/gu, '').trim();
+      if (!h || seen.has(h.toLowerCase())) return;
+      seen.add(h.toLowerCase());
+      out.push({ handle: '@' + h, tiktok: /tiktok/i.test(ph.platform || '') });
+    });
+    return out;
+  }
+  function ctDefaultCaption(p) {
+    const c = p.cover || {};
+    const lines = [];
+    lines.push(p.hook || [c.line_left, c.line_left_sub].filter(Boolean).join(', ') || ('The pre-match fit of ' + p.player));
+    lines.push('');
+    (p.items || []).filter(ctOnSlides).forEach((it, i) => lines.push(ctPad(i + 1) + ' · ' + ctItemName(it)));
+    lines.push('');
+    lines.push('Seen it on a player? We’ll source it. Send us a message.');
+    const cr = ctCredits(p);
+    if (cr.length) { lines.push(''); cr.forEach(x => lines.push('📸 ' + x.handle + (x.tiktok ? ' on TikTok' : ''))); }
+    lines.push('');
+    lines.push('Prices subject to change. KickBros is not affiliated with or endorsed by any of the brands shown.');
+    return lines.join('\n');
+  }
+  function ctPostTitle(p) {
+    return ctIssue(p) + ': ' + p.player + ' (' + (ctDateLabel(londonToday()) || londonToday()) + ')';
+  }
+
+  // ---- fonts: EB Garamond (masthead, names, italics), Anton (player name, prices), Inter (labels) ----
+  function ctFontFaceLoaded(family) {
+    try { return Array.from(document.fonts).some(f => f.family.replace(/["']/g, '') === family && f.status === 'loaded'); }
+    catch (e) { return false; }
+  }
+  function ctLoadFonts() {
+    if (ctFontsOk) return Promise.resolve(true);
+    if (ctFontsPromise) return ctFontsPromise;
+    if (!document.querySelector('link[data-ct-fonts]')) {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = CT_FONTS_HREF;
+      l.dataset.ctFonts = '1';
+      document.head.appendChild(l);
+    }
+    const specs = ['500 80px "EB Garamond"', '400 80px "EB Garamond"', 'italic 400 40px "EB Garamond"', '400 80px Anton',
+      '400 20px Inter', '500 20px Inter', '600 20px Inter'];
+    ctFontsPromise = (async () => {
+      // document.fonts only knows the faces once the stylesheet has arrived.
+      for (let i = 0; i < 60; i++) {
+        let known = false;
+        try { known = Array.from(document.fonts).some(f => /Anton/.test(f.family)); } catch (e) { known = true; }
+        if (known) break;
+        await new Promise(r => setTimeout(r, 200));
+      }
+      await Promise.all(specs.map(s => document.fonts.load(s).catch(() => null)));
+      try { await document.fonts.ready; } catch (e) { /* fine */ }
+      ctFontsOk = ctFontFaceLoaded('EB Garamond') && ctFontFaceLoaded('Anton');
+      ctFontsPromise = null;   // asked again next time if it failed
+      return ctFontsOk;
+    })();
+    return ctFontsPromise;
+  }
+
+  // ---- loading ----
+  async function ctFetchAll(table, select, build) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      let q = db.from(table).select(select);
+      if (build) q = build(q);
+      const { data, error } = await q.range(from, from + 999);
+      if (error) throw error;
+      out.push(...(data || []));
+      if (!data || data.length < 1000) return out;
+    }
+  }
+  function ctNormalise(p) {
+    p.photos = Array.isArray(p.photos) ? p.photos : [];
+    p.items = Array.isArray(p.items) ? p.items : [];
+    p.cover = p.cover && typeof p.cover === 'object' && !Array.isArray(p.cover) ? p.cover : {};
+    p.post = p.post && typeof p.post === 'object' && !Array.isArray(p.post) ? p.post : {};
+    return p;
+  }
+  async function ctLoad() {
+    const run = ++ctLoadRun;
+    if (!db) { ctStatus = 'nodb'; return; }
+    try {
+      const pitches = await ctFetchAll('content_pitches', '*', q => q.order('created_at', { ascending: false }).order('id'));
+      const runs = await db.from('content_runs').select('*').order('started_at', { ascending: false }).limit(1);
+      if (runs.error) throw runs.error;
+      let our = [];
+      try { our = await ctFetchAll('content_our_photos', '*', q => q.order('created_at', { ascending: false })); }
+      catch (e) { if (!isMissingTableError(e)) throw e; }
+      if (run !== ctLoadRun) return;
+      ctPitches = pitches.map(ctNormalise);
+      if (ctCur) {   // keep the open review's object, so its edits aren't lost
+        const i = ctPitches.findIndex(p => p.id === ctCur.id);
+        if (i !== -1) ctPitches[i] = ctCur;
+      }
+      ctLastRun = (runs.data && runs.data[0]) || null;
+      ctOur = our;
+      ctStatus = 'ready';
+      await ctEnsureDay();
+    } catch (e) {
+      if (run !== ctLoadRun) return;
+      console.error('content load', e);
+      ctStatus = isMissingTableError(e) ? 'missing' : 'error';
+      ctError = (e && e.message) || String(e);
+    }
+  }
+  function ctPitchAge(p) {
+    const d = asDateStr(p.created_at);
+    return d ? daysBetween(d, londonToday()) : 0;
+  }
+  // In today's pool: available, not pinned to a later day, and not older than 4 weeks unless
+  // pinned (the scout archives those on its next run).
+  function ctInPool(p, today) {
+    if (p.status !== 'available') return false;
+    const pin = asDateStr(p.pinned_date);
+    if (pin) return pin <= today;
+    return ctPitchAge(p) <= CT_STALE_DAYS;
+  }
+  function ctRank(a, b) {
+    const ap = asDateStr(a.pinned_date) ? 0 : 1, bp = asDateStr(b.pinned_date) ? 0 : 1;
+    if (ap !== bp) return ap - bp;
+    const pa = a.priority || 2, pb = b.priority || 2;
+    if (pa !== pb) return pa - pb;
+    const sa = asDateStr(a.spotted_on) || '', sb = asDateStr(b.spotted_on) || '';
+    if (sa !== sb) return sa < sb ? 1 : -1;
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  }
+  // Three options: pinned-for-today first, then priority and freshness, different players where
+  // the pool allows.
+  function ctChoose(today, keep) {
+    const out = keep.slice();
+    const players = new Set(out.map(id => ctPlayerKey(ctById(id))));
+    const pool = ctPitches.filter(p => ctInPool(p, today) && !out.includes(p.id)).sort(ctRank);
+    for (const p of pool) {
+      if (out.length >= 3) break;
+      const k = ctPlayerKey(p);
+      if (!players.has(k)) { out.push(p.id); players.add(k); }
+    }
+    for (const p of pool) { if (out.length >= 3) break; if (!out.includes(p.id)) out.push(p.id); }
+    return out;
+  }
+  async function ctEnsureDay() {
+    const today = londonToday();
+    const read = async () => {
+      const { data, error } = await db.from('content_days').select('*').eq('day', today).limit(1);
+      if (error) throw error;
+      return (data && data[0]) || null;
+    };
+    let day = await read();
+    if (!day) {
+      const ids = ctChoose(today, []);
+      // ignoreDuplicates: if another device made today's options a moment ago, theirs stand.
+      const ins = await db.from('content_days').upsert({ day: today, option_ids: ids }, { onConflict: 'day', ignoreDuplicates: true });
+      if (ins.error) throw ins.error;
+      day = (await read()) || { day: today, option_ids: ids, picked_id: null, skipped: false };
+    } else if (!day.picked_id && !day.skipped) {
+      // Options picked elsewhere or archived drop out; an empty morning (the scout hadn't run yet)
+      // gets its options once there are pitches.
+      const opts = day.option_ids || [];
+      const live = opts.filter(id => { const p = ctById(id); return p && p.status === 'available'; });
+      if (live.length < 3) {
+        const ids = ctChoose(today, live);
+        if (ids.join() !== opts.join()) {
+          const up = await db.from('content_days').update({ option_ids: ids, updated_at: new Date().toISOString() }).eq('day', today);
+          if (up.error) throw up.error;
+          day.option_ids = ids;
+        }
+      }
+    }
+    ctDay = day;
+  }
+
+  // ---- the main screen ----
+  async function ctOpen() {
+    ctLoadFonts().catch(() => {});
+    ctMsg(ctStatus ? '' : 'Loading…');
+    await ctLoad();
+    ctMsg('');
+    ctRender();
+  }
+  function ctSignedUrl(bucket, path) {
+    const key = bucket + '|' + path;
+    const hit = ctSigned.get(key);
+    if (hit && Date.now() - hit.at < 50 * 60 * 1000) return Promise.resolve(hit.url);
+    return db.storage.from(bucket).createSignedUrl(path, 3600).then(({ data, error }) => {
+      if (error || !data) return null;
+      const url = data.signedUrl || data.signedURL || null;
+      if (url) ctSigned.set(key, { url, at: Date.now() });
+      return url;
+    }).catch(() => null);
+  }
+  function ctThumb(p, img) {
+    const ph = p.photos[ctCoverIdx(p)];
+    img.src = PLACEHOLDER_IMG;
+    if (!ph || !ph.path || !db) return;
+    ctSignedUrl('content-photos', ph.path).then(url => { if (url) img.src = url; });
+  }
+  function ctRender() {
+    const setup = el('ctSetup');
+    setup.textContent = '';
+    setup.hidden = true;
+    const body = el('ctBody');
+    if (ctStatus === 'nodb') {
+      body.hidden = true;
+      ctMsg('Content needs your Supabase details in Settings.');
+      return;
+    }
+    if (ctStatus === 'missing') {
+      body.hidden = true;
+      setup.hidden = false;
+      setup.appendChild(buildSqlSetupNote('Content needs its tables and two private photo folders in Supabase. Run migration/content.sql once in the SQL editor, then come back.',
+        CT_SQL_URLS, /content_pitches/, 'migration/content.sql'));
+      return;
+    }
+    if (ctStatus === 'error') {
+      body.hidden = true;
+      ctMsg('Couldn’t load Content: ' + ctError, true);
+      return;
+    }
+    if (ctStatus !== 'ready') return;
+    body.hidden = false;
+    ctRenderRunCard();
+    ctRenderToday();
+    ctRenderLists();
+  }
+  function ctRenderRunCard() {
+    const box = el('ctRun');
+    const r = ctLastRun;
+    box.textContent = '';
+    if (!r) {
+      box.hidden = false;
+      box.appendChild(ctEl('div', 'ct-run-head', 'No scout runs yet'));
+      box.appendChild(ctEl('div', 'ct-run-fig', 'The weekly scout (Wednesdays, 10:35) fills the pool with up to 21 pitches.'));
+      return;
+    }
+    box.hidden = false;
+    box.classList.toggle('failed', r.status === 'failed');
+    const when = r.started_at ? new Date(r.started_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/London' }) : '';
+    const state = r.status === 'running' ? 'running now' : r.status === 'failed' ? 'failed' : 'done';
+    box.appendChild(ctEl('div', 'ct-run-head', 'Last scout run · ' + when + ' · ' + state));
+    const figs = [];
+    if (r.pitches_added != null) figs.push(r.pitches_added + ' pitch' + (r.pitches_added === 1 ? '' : 'es') + ' added');
+    if (r.players != null) figs.push(r.players + ' player' + (r.players === 1 ? '' : 's'));
+    if (r.apify_usd != null) figs.push('Apify $' + Number(r.apify_usd).toFixed(2));
+    if (r.serper_searches != null) figs.push(r.serper_searches + ' Google search' + (r.serper_searches === 1 ? '' : 'es'));
+    if (figs.length) box.appendChild(ctEl('div', 'ct-run-fig', figs.join(' · ')));
+    if (r.summary) {
+      const d = ctEl('details');
+      d.appendChild(ctEl('summary', null, 'Summary'));
+      d.appendChild(ctEl('pre', null, r.summary));
+      box.appendChild(d);
+    }
+  }
+  function ctPitchCard(p, actions) {
+    const card = ctEl('div', 'ct-card');
+    const img = ctEl('img', 'ct-card-img');
+    img.alt = '';
+    ctThumb(p, img);
+    card.appendChild(img);
+    const b = ctEl('div', 'ct-card-body');
+    b.appendChild(ctEl('div', 'ct-card-title', p.player));
+    const meta = [p.club, p.format, CT_PRIORITY[p.priority] ? CT_PRIORITY[p.priority] + ' priority' : null,
+      asDateStr(p.spotted_on) ? 'seen ' + ctDateLabel(p.spotted_on) : null].filter(Boolean);
+    b.appendChild(ctEl('div', 'ct-card-meta', meta.join(' · ')));
+    if (p.hook) b.appendChild(ctEl('div', 'ct-card-hook', p.hook));
+    const shown = p.items.filter(it => ctKind(it) !== 'needs' && ctKind(it) !== 'skip');
+    const needs = p.items.length - shown.length;
+    const list = shown.map(ctItemName).join(' · ') + (needs ? ' (+' + needs + ' needs photo)' : '');
+    if (list) b.appendChild(ctEl('div', 'ct-card-items', list));
+    const pin = asDateStr(p.pinned_date);
+    if (pin && p.status === 'available') b.appendChild(ctEl('div', 'ct-card-meta', 'Pinned to ' + ctDateLabel(pin)));
+    if (actions && actions.length) {
+      const row = ctEl('div', 'ct-card-actions');
+      actions.forEach(([label, fn, primary]) => {
+        const bt = ctEl('button', primary ? 'btn-primary' : 'btn-secondary', label);
+        bt.type = 'button';
+        bt.addEventListener('click', fn);
+        row.appendChild(bt);
+      });
+      b.appendChild(row);
+    }
+    card.appendChild(b);
+    return card;
+  }
+  function ctRenderToday() {
+    const box = el('ctToday');
+    box.textContent = '';
+    const sub = el('ctTodaySub');
+    const today = londonToday();
+    const day = ctDay || { option_ids: [], picked_id: null, skipped: false };
+    const picked = day.picked_id ? ctById(day.picked_id) : null;
+    const actions = el('ctTodayActions');
+    actions.textContent = '';
+    const btn = (label, fn) => { const b = ctEl('button', 'btn-secondary', label); b.type = 'button'; b.addEventListener('click', fn); actions.appendChild(b); };
+    if (picked) {
+      sub.textContent = picked.status === 'posted' ? 'Today’s post is done.' : 'Today’s post. The other options went back to the pool.';
+      box.appendChild(ctPitchCard(picked, [[picked.status === 'posted' ? 'Open' : 'Review & download', () => ctOpenReview(picked), true]].concat(
+        picked.status === 'picked' ? [['Put it back', () => ctUnpick(picked.id)]] : [])));
+      return;
+    }
+    if (day.skipped) {
+      sub.textContent = 'You’re skipping today.';
+      btn('Undo', () => ctSkip(false));
+      return;
+    }
+    const opts = (day.option_ids || []).map(ctById).filter(p => p && p.status === 'available');
+    if (!opts.length) {
+      const avail = ctPitches.filter(p => p.status === 'available').length;
+      sub.textContent = avail ? 'Nothing in the pool fits today (pinned to later days, or over 4 weeks old). Open the pool to pick one.' : 'The pool is empty. The scout fills it on Wednesdays.';
+      return;
+    }
+    sub.textContent = 'Pick one. The others go back to the pool.';
+    opts.forEach(p => box.appendChild(ctPitchCard(p, [['Pick this one', () => ctPick(p.id), true], ['Pin to a date', () => ctOpenPin(p.id)]])));
+    btn('Skip today', () => ctSkip(true));
+  }
+  function ctRenderLists() {
+    const today = londonToday();
+    const pickedId = ctDay && ctDay.picked_id;
+    const inProg = ctPitches.filter(p => p.status === 'picked' && p.id !== pickedId);
+    const pinned = ctPitches.filter(p => p.status === 'available' && asDateStr(p.pinned_date) && asDateStr(p.pinned_date) > today)
+      .sort((a, b) => asDateStr(a.pinned_date).localeCompare(asDateStr(b.pinned_date)));
+    const posted = ctPitches.filter(p => p.status === 'posted').sort((a, b) => String(b.posted_at || '').localeCompare(String(a.posted_at || ''))).slice(0, 5);
+    const fill = (headId, listId, rows, mk) => {
+      el(headId).hidden = !rows.length;
+      const list = el(listId);
+      list.textContent = '';
+      rows.forEach(p => list.appendChild(mk(p)));
+    };
+    fill('ctProgHead', 'ctProg', inProg, p => ctPitchCard(p, [['Review & download', () => ctOpenReview(p), true], ['Put it back', () => ctUnpick(p.id)]]));
+    fill('ctPinnedHead', 'ctPinned', pinned, p => ctPitchCard(p, [['Change date', () => ctOpenPin(p.id)], ['Pick it now', () => ctPick(p.id)]]));
+    fill('ctPostedHead', 'ctPosted', posted, p => ctPitchCard(p, [['Open', () => ctOpenReview(p)]]));
+    const avail = ctPitches.filter(p => p.status === 'available').length;
+    el('ctPoolBtn').textContent = 'Pool (' + avail + ')';
+    const byBrand = {};
+    ctOur.forEach(r => { byBrand[r.brand] = (byBrand[r.brand] || 0) + 1; });
+    const parts = Object.keys(byBrand).sort((a, b) => byBrand[b] - byBrand[a]).map(b => b + ' ' + byBrand[b]);
+    el('ctOurSub').textContent = ctOur.length ? ctOur.length + ' photo' + (ctOur.length === 1 ? '' : 's') + ': ' + parts.join(', ') :
+      'None yet. The closing “Sourced & similar” slide uses your own photos (KickBros card in shot), never brand photos.';
+  }
+
+  // ---- picking, skipping, pinning ----
+  async function ctPick(id) {
+    const p = ctById(id);
+    if (!p || !db) return;
+    const today = londonToday(), now = new Date().toISOString();
+    const { error } = await db.from('content_pitches').update({ status: 'picked', picked_date: today, updated_at: now }).eq('id', id);
+    if (error) { ctMsg('Couldn’t pick it: ' + error.message, true); return; }
+    Object.assign(p, { status: 'picked', picked_date: today });
+    const d = await db.from('content_days').upsert({ day: today, picked_id: id, skipped: false, updated_at: now }, { onConflict: 'day' });
+    if (d.error) console.error('content_days pick', d.error);
+    ctDay = Object.assign(ctDay || { day: today, option_ids: [] }, { picked_id: id, skipped: false });
+    const pi = await db.from('content_post_ideas').update({ status: 'In production', updated_at: now }).eq('pitch_id', id);
+    if (pi.error) console.error('post idea status', pi.error);
+    el('ctPoolOverlay').classList.remove('open');
+    ctRender();
+    ctOpenReview(p, true);
+  }
+  async function ctUnpick(id) {
+    const p = ctById(id);
+    if (!p || !db) return;
+    const now = new Date().toISOString();
+    const { error } = await db.from('content_pitches').update({ status: 'available', picked_date: null, updated_at: now }).eq('id', id);
+    if (error) { ctMsg('Couldn’t put it back: ' + error.message, true); return; }
+    Object.assign(p, { status: 'available', picked_date: null });
+    if (ctDay && ctDay.picked_id === id) {
+      await db.from('content_days').update({ picked_id: null, updated_at: now }).eq('day', ctDay.day);
+      ctDay.picked_id = null;
+    }
+    await db.from('content_post_ideas').update({ status: 'Idea', updated_at: now }).eq('pitch_id', id);
+    await ctEnsureDay().catch(e => console.error('content day', e));
+    ctRender();
+    if (el('ctPoolOverlay').classList.contains('open')) ctRenderPool();
+  }
+  async function ctSkip(on) {
+    if (!db) return;
+    const today = londonToday();
+    const { error } = await db.from('content_days').upsert({ day: today, skipped: on, updated_at: new Date().toISOString() }, { onConflict: 'day' });
+    if (error) { ctMsg('Couldn’t save that: ' + error.message, true); return; }
+    ctDay = Object.assign(ctDay || { day: today, option_ids: [], picked_id: null }, { skipped: on });
+    if (!on) await ctEnsureDay().catch(e => console.error('content day', e));
+    ctRender();
+  }
+  function ctOpenPin(id) {
+    const p = ctById(id);
+    if (!p) return;
+    ctPinId = id;
+    const today = londonToday();
+    el('ctPinDate').min = today;
+    el('ctPinDate').value = asDateStr(p.pinned_date) && asDateStr(p.pinned_date) >= today ? asDateStr(p.pinned_date) : today;
+    el('ctPinNote').textContent = p.player + (p.hook ? ': ' + p.hook : '') + '. On that day it’s the first of the three options.' +
+      (p.status === 'archived' ? ' Pinning brings it back from the archive.' : '');
+    el('ctUnpin').hidden = !asDateStr(p.pinned_date);
+    el('ctPinOverlay').classList.add('open');
+  }
+  async function ctSavePin(date) {
+    const p = ctById(ctPinId);
+    if (!p || !db) return;
+    const patch = { pinned_date: date || null, updated_at: new Date().toISOString() };
+    if (date && p.status === 'archived') { patch.status = 'available'; patch.archived_at = null; }
+    const { error } = await db.from('content_pitches').update(patch).eq('id', p.id);
+    if (error) { el('ctPinNote').textContent = 'Couldn’t save: ' + error.message; return; }
+    Object.assign(p, patch);
+    el('ctPinOverlay').classList.remove('open');
+    const today = londonToday();
+    // Pinned to today while today's options are already up: it takes the first place.
+    if (date === today && ctDay && !ctDay.picked_id && !(ctDay.option_ids || []).includes(p.id)) {
+      const ids = [p.id].concat((ctDay.option_ids || []).filter(id => id !== p.id)).slice(0, 3);
+      const up = await db.from('content_days').update({ option_ids: ids, updated_at: patch.updated_at }).eq('day', today);
+      if (!up.error) ctDay.option_ids = ids;
+    }
+    ctRender();
+    if (el('ctPoolOverlay').classList.contains('open')) ctRenderPool();
+  }
+
+  // ---- the pool ----
+  function ctOpenPool() {
+    el('ctPoolSearch').value = '';
+    ctPoolTab = 'available';
+    el('ctPoolOverlay').classList.add('open');
+    ctRenderPool();
+  }
+  function ctRenderPool() {
+    scSetSeg('ctPoolSeg', ctPoolTab);
+    const q = normalizeBrandName(el('ctPoolSearch').value).trim();
+    const today = londonToday();
+    const words = q.split(/\s+/).filter(Boolean);
+    const hay = p => normalizeBrandName([p.player, p.club, p.hook, p.format].concat(p.items.map(it => ctItemName(it) + ' ' + (it.detail || ''))).join(' '));
+    const rows = ctPitches.filter(p => p.status === ctPoolTab && words.every(w => hay(p).includes(w)));
+    if (ctPoolTab === 'available') rows.sort(ctRank);
+    const list = el('ctPoolList');
+    list.textContent = '';
+    const counts = {};
+    ctPitches.forEach(p => { counts[p.status] = (counts[p.status] || 0) + 1; });
+    el('ctPoolSeg').querySelectorAll('button').forEach(b => { b.textContent = b.dataset.label + (counts[b.dataset.v] ? ' ' + counts[b.dataset.v] : ''); });
+    el('ctPoolNote').textContent = ctPoolTab === 'archived' ? 'Unpicked for over 4 weeks. Pin one to a date to bring it back.' :
+      ctPoolTab === 'available' ? 'Best first: pinned, then priority, then freshest.' : '';
+    if (!rows.length) { list.appendChild(ctEl('p', 'ct-sub', q ? 'Nothing matches.' : 'Nothing here.')); return; }
+    const pickedToday = ctDay && ctDay.picked_id;
+    rows.slice(0, 200).forEach(p => {
+      const acts = [];
+      if (p.status === 'available') {
+        if (!pickedToday) acts.push(['Use today', () => ctPick(p.id), true]);
+        acts.push(['Pin to a date', () => ctOpenPin(p.id)]);
+        if (!ctInPool(p, today) && !asDateStr(p.pinned_date)) acts.push(['Over 4 weeks: archived on the next run', null]);
+      } else if (p.status === 'picked') {
+        acts.push(['Review', () => { el('ctPoolOverlay').classList.remove('open'); ctOpenReview(p); }, true], ['Put it back', () => ctUnpick(p.id)]);
+      } else if (p.status === 'posted') {
+        acts.push(['Open', () => { el('ctPoolOverlay').classList.remove('open'); ctOpenReview(p); }]);
+      } else if (p.status === 'archived') {
+        acts.push(['Pin to a date', () => ctOpenPin(p.id)]);
+      }
+      const card = ctPitchCard(p, acts.filter(a => a[1]));
+      acts.filter(a => !a[1]).forEach(a => card.querySelector('.ct-card-body').appendChild(ctEl('div', 'ct-card-meta', a[0])));
+      list.appendChild(card);
+    });
+    if (rows.length > 200) list.appendChild(ctEl('p', 'ct-sub', 'Showing 200 of ' + rows.length + ': search to narrow it down.'));
+  }
+
+  // ---- pricing (on pick): the Hub's own price check, nothing new ----
+  // Each item becomes (or is matched to) a catalog product, like a pasted link: catalog first, then
+  // the scrape for brands that allow it, then the same Google lookup the price check uses, one side
+  // after the other. Our price is that product's sale price (or the normal pricing on its FR price).
+  function ctBrandLabel(name) {
+    const n = normalizeBrandName(name || '').replace(/[^a-z0-9]/g, '');
+    if (!n) return name || null;
+    const k = Object.keys(BRANDS).find(key => normalizeBrandName(BRANDS[key].name).replace(/[^a-z0-9]/g, '') === n);
+    if (k) return BRANDS[k].name;
+    const g = GENERIC_BRANDS.find(([, label]) => normalizeBrandName(label).replace(/[^a-z0-9]/g, '') === n);
+    return g ? g[1] : name;
+  }
+  function ctSameBrand(a, b) {
+    const x = normalizeBrandName(a || '').replace(/[^a-z0-9]/g, ''), y = normalizeBrandName(b || '').replace(/[^a-z0-9]/g, '');
+    return !!x && x === y;
+  }
+  function ctSameName(a, b) {
+    const f = s => normalizeBrandName(s || '').replace(/[^a-z0-9]+/g, ' ').trim();
+    return !!f(a) && f(a) === f(b);
+  }
+  function ctFigures(fr, uk, rate) {
+    const n = pcNormalPricing(fr, uk, rate);
+    if (!n) return {};
+    const r2 = v => Math.round(v * 100) / 100;
+    return { eu_after_tax: r2(fr * (1 - settings.refund / 100)), uk_after_tax: n.cost, sale_price: n.sale, profit: n.profit,
+      reseller_price: r2(n.sale * (1 - settings.reseller / 100)), total_profit: n.profit, total_spend: n.cost, quantity: 1 };
+  }
+  function ctRowPrice(r, rate) {
+    if (!r) return null;
+    if (Number(r.sale_price) > 0) return Math.round(Number(r.sale_price));
+    const s = scSuggestedPrice(r, rate);
+    return s > 0 ? Math.round(s) : null;
+  }
+  async function ctProductById(id) {
+    const hit = catalogRows.find(r => r.id === id);
+    if (hit) return hit;
+    const { data } = await db.from('products').select('*').eq('id', id).limit(1);
+    return (data && data[0]) || null;
+  }
+  // Matches or creates the catalog product for an item ({ brand, name, url_uk, url_fr }).
+  // Returns { row, note } (row null if it couldn't be saved).
+  async function ctProductFor(it, rate, alive) {
+    if (it.product_id) {
+      const r = await ctProductById(it.product_id);
+      if (r) return { row: r };
+    }
+    let info = null;
+    for (const link of [it.url_uk, it.url_fr]) {
+      if (!link) continue;
+      const i = pcLinkInfo(link);
+      if (i && !i.retailer) { info = i; break; }
+    }
+    if (info && it.url_uk && it.url_fr) { info.uk = it.url_uk; info.fr = it.url_fr; info.side = null; }
+    const brand = ctBrandLabel((info && info.brand) || it.brand);
+    if (!catalogRows.length) catalogRows = await loadCatalog();
+    if (info) {
+      const hit = await catalogMatchForLink(info);
+      if (hit) return { row: hit };
+      if (info.sku) {
+        const ex = await findExistingBySku(brand, info.sku);
+        if (ex) return { row: ex };
+      }
+    } else {
+      const hit = catalogRows.find(r => ctSameBrand(r.brand, brand) && ctSameName(r.product_name, it.name));
+      if (hit) return { row: hit };
+    }
+    const fields = { fr: { value: '' }, uk: { value: '' }, name: { value: '' } };
+    const note = { textContent: '' };
+    let image = null;
+    if (info) {
+      const b = info.key ? BRANDS[info.key] : null;
+      const apify = apifyTokenInput.value.trim();
+      if (b && !b.scrapeBlocked && apify && info.uk && info.fr) {
+        try {
+          const r = await extractInfo(info.uk, info.fr, apify);
+          if (r.ukPrice != null) fields.uk.value = r.ukPrice;
+          if (r.frPrice != null) fields.fr.value = r.frPrice;
+          image = r.imageUrl || null;
+        } catch (e) { console.error('content scrape', e); }
+        if (!alive()) return { row: null };
+      }
+      const rest = Object.assign({}, info, { fr: fields.fr.value ? null : info.fr, uk: fields.uk.value ? null : info.uk });
+      const want = rest.fr || rest.uk || (!info.fr && !info.uk && info.side && !fields[info.side].value);
+      if (want) await lookupLinkPrices(rest, fields, note, alive);
+      if (!alive()) return { row: null };
+    }
+    const fr = ctNum(fields.fr.value), uk = ctNum(fields.uk.value);
+    const url = side => (info ? (info[side] || (info.side === side ? info.url : null)) : null);
+    const row = await addCatalogEntry(Object.assign({
+      brand, product_name: it.name || null, sku: info ? info.sku || null : null,
+      url_uk: url('uk'), url_fr: url('fr'), eu_retail: fr, uk_retail: uk
+    }, image ? { image_url: image } : {}, ctFigures(fr, uk, rate)));
+    if (row) catalogRows.unshift(row);
+    return { row, note: note.textContent && /Serper key/.test(note.textContent) ? note.textContent : '' };
+  }
+  function ctApplyProduct(it, row, rate) {
+    if (!row) return;
+    if (row.id && !isLocalId(row.id)) it.product_id = row.id;
+    if (row.uk_retail != null) it.uk_price = Number(row.uk_retail);
+    if (row.eu_retail != null) it.fr_price = Number(row.eu_retail);
+    if (row.market_price != null) it.market_price = Number(row.market_price);
+    const hub = ctRowPrice(row, rate);
+    it.hub_price = hub;
+    if (!it.our_typed) it.our_price = hub;
+  }
+  async function ctSimilarFor(it, p, rate, alive) {
+    const used = new Set(p.items.map(x => x.product_id).filter(Boolean));
+    const words = normalizeBrandName([it.kind, it.name].join(' ')).split(/[^a-z0-9]+/).filter(w => w.length > 2);
+    const kindWords = ['bag', 'backpack', 'tote', 'pouch', 'wallet', 'shoe', 'trainer', 'sneaker', 'slide', 'loafer', 'boot', 'jacket', 'coat',
+      'knit', 'jumper', 'sweater', 'hoodie', 'shirt', 'tee', 'trouser', 'jean', 'cap', 'hat', 'belt', 'scarf', 'watch', 'bracelet', 'ring', 'necklace'];
+    const kinds = kindWords.filter(k => words.some(w => w.startsWith(k)));
+    const score = r => {
+      const n = normalizeBrandName(r.product_name || '');
+      return kinds.some(k => n.includes(k)) ? 1 : 0;
+    };
+    const cands = catalogRows.filter(r => r.id !== it.product_id && !used.has(r.id) && ctSameBrand(r.brand, it.brand) && r.image_url && ctRowPrice(r, rate) > 0)
+      .sort((a, b) => score(b) - score(a) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    const out = cands.slice(0, 3).map(r => ({ product_id: r.id, name: r.product_name || '', price: ctRowPrice(r, rate), image_url: r.image_url }));
+    // Fewer than two in the catalog: the scout's suggestions, priced the same way (they become
+    // catalog products too).
+    const fromCatalog = out.length;
+    for (const s of (it.similar || [])) {
+      if (fromCatalog >= 2 || out.length >= 3 || !alive()) break;
+      if (!s || !s.name || !(s.url_uk || s.url_fr)) continue;
+      const got = await ctProductFor({ brand: it.brand, name: s.name, url_uk: s.url_uk, url_fr: s.url_fr }, rate, alive);
+      const r = got.row;
+      if (r && r.image_url && ctRowPrice(r, rate) > 0 && !out.some(o => o.product_id === r.id)) {
+        out.push({ product_id: r.id, name: r.product_name || s.name, price: ctRowPrice(r, rate), image_url: r.image_url });
+      }
+    }
+    return out;
+  }
+  async function ctPricePitch(p) {
+    if (!db) return;
+    const run = ++ctPriceRun;
+    const alive = () => run === ctPriceRun && ctCur === p;
+    let rate = null;
+    try { rate = await pcGetRate(); } catch (e) { console.error('content rate', e); }
+    if (!alive()) return;
+    if (!catalogRows.length) catalogRows = await loadCatalog();
+    const items = p.items.filter(it => ctKind(it) !== 'needs' && ctKind(it) !== 'skip');
+    const notes = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      ctReviewMsg('Pricing ' + (i + 1) + ' of ' + items.length + ': ' + ctItemName(it) + '…');
+      let got = { row: null };
+      try { got = await ctProductFor(it, rate, alive); } catch (e) { console.error('content price', e); }
+      if (!alive()) return;
+      if (got.note && !notes.includes(got.note)) notes.push(got.note);
+      if (got.row) ctApplyProduct(it, got.row, rate);
+      else notes.push('Couldn’t save ' + ctItemName(it) + ' to the catalog.');
+      ctRefreshItem(it);
+      ctQueueSave();
+      ctScheduleRender();
+    }
+    for (const it of items) {
+      if (Array.isArray(it.also)) continue;
+      ctReviewMsg('Finding similar ' + (it.brand || '') + ' products…');
+      try { it.also = await ctSimilarFor(it, p, rate, alive); } catch (e) { console.error('content similar', e); it.also = []; }
+      if (!alive()) return;
+      ctRefreshItem(it);
+    }
+    p.post.priced_at = new Date().toISOString();
+    ctQueueSave();
+    ctFlushSave();
+    ctScheduleRender();
+    const todo = ctBlockers(p, null).filter(b => b.item);
+    ctReviewMsg((notes.length ? notes.join(' ') + ' ' : '') + (todo.length ? 'Prices done: ' + todo.length + ' to fill in below.' : 'Prices done.'));
+    await ctSyncSheetRows(p, null);
+    ctSheetPush();
+  }
+
+  // ---- saving and the Backlog sheet ----
+  function ctQueueSave() {
+    const p = ctCur;
+    if (!p) return;
+    clearTimeout(ctSaveTimer);
+    ctSaveTimer = setTimeout(() => { ctSaveTimer = null; ctSaveNow(p); }, 700);
+  }
+  function ctFlushSave() {
+    if (!ctSaveTimer || !ctCur) return;
+    clearTimeout(ctSaveTimer);
+    ctSaveTimer = null;
+    ctSaveNow(ctCur);
+  }
+  async function ctSaveNow(p) {
+    if (!p || !db) return;
+    const { error } = await db.from('content_pitches').update({ items: p.items, cover: p.cover, post: p.post, caption: p.caption == null ? null : p.caption, updated_at: new Date().toISOString() }).eq('id', p.id);
+    if (error) { console.error('content save', error); if (ctCur === p) ctReviewMsg('Couldn’t save your changes: ' + error.message, true); }
+  }
+  function ctLeave() {
+    ctFlushSave();
+    ctPriceRun++;
+    ctRenderRun++;
+  }
+  // The pitch's Items rows (one per item, in the order the scout saved them) and Post Ideas row,
+  // so the sheet shows the prices and what was posted.
+  async function ctSyncSheetRows(p, postedTitle) {
+    if (!db) return;
+    const now = new Date().toISOString();
+    const { data, error } = await db.from('content_items').select('id,sort').eq('pitch_id', p.id).order('sort');
+    if (error) { console.error('content_items read', error); return; }
+    const rows = data || [];
+    for (const it of p.items) {
+      const r = rows[(Number(it.n) || 0) - 1];
+      if (!r) continue;
+      const k = ctKind(it);
+      const patch = {
+        product_id: it.product_id || null,
+        uk_price: k === 'store' ? 'In store only' : k === 'archive' ? 'Archive' : (it.uk_price > 0 ? ctGbp(it.uk_price) : null),
+        our_price: it.our_price > 0 ? ctGbp(it.our_price) : null,
+        updated_at: now
+      };
+      if (postedTitle) patch.used_in_post = ctOnSlides(it) ? postedTitle : null;
+      const up = await db.from('content_items').update(patch).eq('id', r.id);
+      if (up.error) { console.error('content_items update', up.error); break; }
+    }
+    if (postedTitle) {
+      await db.from('content_sightings').update({ used_in_post: postedTitle, updated_at: now }).eq('pitch_id', p.id).eq('build_it', true);
+    }
+  }
+  async function ctSheetPush() {
+    const t = relayTarget();
+    const say = (text, err) => {
+      el('ctSheetMsg').textContent = text;
+      el('ctSheetMsg').classList.toggle('err', !!err);
+    };
+    if (!t) return;
+    const url = t.base + 'content-sheets';
+    let res;
+    try {
+      res = await netFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: t.anon, Authorization: 'Bearer ' + t.anon },
+        body: JSON.stringify({ action: 'push' }) }, { timeoutMs: 90000, retries: 0 });
+    } catch (e) {
+      const st = e.kind !== 'timeout' ? await lensRelayProbe(url) : null;
+      say(st === 404 ? 'Backlog sheet not updated: the content-sheets function isn’t deployed yet (setup steps in CLAUDE.md, “Content”).'
+        : st === 401 ? 'Backlog sheet not updated: Supabase refused it (401). Turn off “Verify JWT” for content-sheets.'
+        : 'Backlog sheet not updated: ' + netErrorText(e), true);
+      return;
+    }
+    const data = await res.json().catch(() => null);
+    if (res.ok) { say('Backlog sheet updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) + '.'); return; }
+    const why = data && data.code === 'no_keys' ? 'the Google key or sheet ID isn’t set in Supabase.' : (data && (data.hint || data.message)) || ('error ' + res.status);
+    say('Backlog sheet not updated: ' + why, true);
+  }
+
+  // ---- photos ----
+  function ctShrink(img, max) {
+    const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+    if (Math.max(w, h) <= max) return img;
+    const k = max / Math.max(w, h);
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  function ctLoadPhoto(path) {
+    if (!path || !db) return Promise.resolve(null);
+    if (!ctPhotoCache.has(path)) {
+      ctPhotoCache.set(path, (async () => {
+        try {
+          const { data, error } = await db.storage.from('content-photos').download(path);
+          if (error || !data) throw new Error((error && error.message) || 'not found');
+          const img = ctShrink(await mpDecode(data), 1800);
+          ctPhotoErr.delete(path);
+          return img;
+        } catch (e) {
+          ctPhotoErr.set(path, (e && e.message) || 'didn’t load');
+          setTimeout(() => ctPhotoCache.delete(path), 15000);   // tried again on a later render
+          return null;
+        }
+      })());
+    }
+    return ctPhotoCache.get(path);
+  }
+  // "Natural colour": takes an Instagram filter off by stretching each channel between its 0.5%
+  // and 99.5% points (a warm cast and a faded black both go), measured on a small copy.
+  function ctNaturalise(path, img) {
+    if (ctProcCache.has(path)) return ctProcCache.get(path);
+    const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+    const s = document.createElement('canvas');
+    const k = 128 / Math.max(w, h);
+    s.width = Math.max(1, Math.round(w * k));
+    s.height = Math.max(1, Math.round(h * k));
+    const sx = s.getContext('2d', { willReadFrequently: true });
+    sx.drawImage(img, 0, 0, s.width, s.height);
+    const d = sx.getImageData(0, 0, s.width, s.height).data;
+    const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+    for (let i = 0; i < d.length; i += 4) { hist[0][d[i]]++; hist[1][d[i + 1]]++; hist[2][d[i + 2]]++; }
+    const total = d.length / 4;
+    const lut = hist.map(hh => {
+      let lo = 0, hi = 255, acc = 0;
+      for (let v = 0; v < 256; v++) { acc += hh[v]; if (acc >= total * 0.005) { lo = v; break; } }
+      acc = 0;
+      for (let v = 255; v >= 0; v--) { acc += hh[v]; if (acc >= total * 0.005) { hi = v; break; } }
+      lo = Math.min(lo, 70); hi = Math.max(hi, 185);
+      const t = new Uint8ClampedArray(256);
+      for (let v = 0; v < 256; v++) t[v] = hi > lo ? Math.round((v - lo) * 255 / (hi - lo)) : v;
+      return t;
+    });
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0);
+    const all = x.getImageData(0, 0, w, h), a = all.data;
+    for (let i = 0; i < a.length; i += 4) { a[i] = lut[0][a[i]]; a[i + 1] = lut[1][a[i + 1]]; a[i + 2] = lut[2][a[i + 2]]; }
+    x.putImageData(all, 0, 0);
+    ctProcCache.set(path, c);
+    return c;
+  }
+  function ctProductImg(url) {
+    if (!url) return Promise.resolve(null);
+    if (!ctImgCache.has(url)) ctImgCache.set(url, scLoadProductImage(url).catch(() => null));
+    return ctImgCache.get(url);
+  }
+  function ctOurImg(path) {
+    if (!path || !db) return Promise.resolve(null);
+    if (!ctOurCache.has(path)) {
+      ctOurCache.set(path, (async () => {
+        try {
+          const { data, error } = await db.storage.from('our-photos').download(path);
+          if (error || !data) return null;
+          return ctShrink(await mpDecode(data), 1000);
+        } catch (e) { return null; }
+      })());
+    }
+    return ctOurCache.get(path);
+  }
+  // Up to six of our photos: the issue's brands first (taken in turn), then any others.
+  function ctClosingPicks(p) {
+    const byId = new Map(ctOur.map(r => [r.id, r]));
+    if (Array.isArray(p.post.closing) && p.post.closing.length) return p.post.closing.map(id => byId.get(id)).filter(Boolean).slice(0, 6);
+    const brands = [];
+    p.items.filter(ctOnSlides).forEach(it => { if (it.brand && !brands.some(b => ctSameBrand(b, it.brand))) brands.push(it.brand); });
+    const groups = brands.map(b => ctOur.filter(r => ctSameBrand(r.brand, b)));
+    const out = [];
+    for (let i = 0; out.length < 6 && groups.some(g => g[i]); i++) groups.forEach(g => { if (g[i] && out.length < 6) out.push(g[i]); });
+    ctOur.forEach(r => { if (out.length < 6 && !out.includes(r)) out.push(r); });
+    return out;
+  }
+  async function ctPrepare(p) {
+    const A = { photos: {}, errors: [], also: {}, our: [] };
+    const idxs = new Set([ctCoverIdx(p)]);
+    p.items.filter(ctOnSlides).forEach(it => idxs.add(ctPhotoIdx(p, it)));
+    for (const i of idxs) {
+      const ph = p.photos[i];
+      if (!ph) continue;
+      const img = await ctLoadPhoto(ph.path);
+      if (!img) { A.errors.push('Photo ' + (i + 1) + ' didn’t load (' + (ctPhotoErr.get(ph.path) || 'no file') + ')'); continue; }
+      A.photos[i] = ctNaturalOn(p, i) ? ctNaturalise(ph.path, img) : img;
+    }
+    for (const it of p.items.filter(ctOnSlides)) {
+      for (const a of (it.also || [])) if (a.image_url && !(a.image_url in A.also)) A.also[a.image_url] = await ctProductImg(a.image_url);
+    }
+    for (const r of ctClosingPicks(p)) A.our.push({ row: r, img: await ctOurImg(r.path) });
+    return A;
+  }
+
+  // ---- drawing ----
+  function ctTxt(ctx, text, x, y, o) {
+    ctx.font = o.font;
+    ctx.fillStyle = o.color;
+    ctx.textAlign = 'left';
+    const a0 = ctx.globalAlpha;
+    if (o.alpha != null) ctx.globalAlpha = a0 * o.alpha;
+    const sp = o.spacing || 0;
+    const w = lbTextWidth(ctx, text, sp);
+    let sx = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
+    if (!sp) ctx.fillText(text, sx, y);
+    else Array.from(text).forEach(c => { ctx.fillText(c, sx, y); sx += ctx.measureText(c).width + sp; });
+    ctx.globalAlpha = a0;
+    return w;
+  }
+  function ctFit(img, w, h, f) {
+    const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+    const fx = f && f.x != null ? Number(f.x) : 0.5, fy = f && f.y != null ? Number(f.y) : 0.5;
+    const s = Math.max(w / iw, h / ih) * Math.max(1, Number(f && f.zoom) || 1);
+    const sw = w / s, sh = h / s;
+    const sx = Math.min(Math.max(0, fx * iw - sw / 2), iw - sw);
+    const sy = Math.min(Math.max(0, fy * ih - sh / 2), ih - sh);
+    return { sx, sy, sw, sh, s, iw, ih };
+  }
+  function ctDrawFit(ctx, img, x, y, w, h, f) {
+    const m = ctFit(img, w, h, f);
+    ctx.drawImage(img, m.sx, m.sy, m.sw, m.sh, x, y, w, h);
+    return m;
+  }
+  // drawImage with a source rect clipped to the image (Safari draws nothing when it spills over).
+  function ctDrawPart(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
+    const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+    const kx = dw / sw, ky = dh / sh;
+    let x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(iw, sx + sw), y1 = Math.min(ih, sy + sh);
+    if (x1 <= x0 || y1 <= y0) return;
+    ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, dx + (x0 - sx) * kx, dy + (y0 - sy) * ky, (x1 - x0) * kx, (y1 - y0) * ky);
+  }
+  const ctBlurCache = new WeakMap();
+  function ctBlurred(img) {
+    if (ctBlurCache.has(img)) return ctBlurCache.get(img);
+    const step = (src, w, h) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      if (src === img) { const m = ctFit(img, w, h, null); x.drawImage(img, m.sx, m.sy, m.sw, m.sh, 0, 0, w, h); }
+      else x.drawImage(src, 0, 0, w, h);
+      return c;
+    };
+    const out = step(step(step(img, 108, 135), 24, 30), 216, 270);
+    ctBlurCache.set(img, out);
+    return out;
+  }
+  function ctBackground(ctx, th, img) {
+    if (th.bg) { ctx.fillStyle = th.bg; ctx.fillRect(0, 0, CT_W, CT_H); return; }
+    ctx.fillStyle = '#0c0b0a';
+    ctx.fillRect(0, 0, CT_W, CT_H);
+    if (img) {
+      ctx.save();
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(ctBlurred(img), -60, -60, CT_W + 120, CT_H + 120);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(10,9,8,0.72)';
+    ctx.fillRect(0, 0, CT_W, CT_H);
+    const g = ctx.createRadialGradient(540, 620, 200, 540, 675, 900);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.45)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, CT_W, CT_H);
+  }
+  // The KB monogram (the top of MP_LOGO_PATH; the "KICK BROS" lettering under it is left out).
+  function ctLogo(ctx, x, y, w, color) {
+    if (!ctLogoPath) ctLogoPath = new Path2D(MP_LOGO_PATH);
+    const s = w / 737;
+    ctx.save();
+    ctx.translate(x - 4 * s, y - 4 * s);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.rect(0, 0, 760, 612);
+    ctx.clip();
+    ctx.fillStyle = color;
+    ctx.fill(ctLogoPath);
+    ctx.restore();
+  }
+  function ctIgIcon(ctx, x, y, s) {
+    ctx.save();
+    const g = ctx.createLinearGradient(x, y + s, x + s, y);
+    g.addColorStop(0, '#feda75'); g.addColorStop(0.28, '#fa7e1e'); g.addColorStop(0.55, '#d62976'); g.addColorStop(0.8, '#962fbf'); g.addColorStop(1, '#4f5bd5');
+    scRoundRect(ctx, x, y, s, s, s * 0.26);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = s * 0.085;
+    scRoundRect(ctx, x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.6, s * 0.18);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + s / 2, y + s / 2, s * 0.14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + s * 0.685, y + s * 0.315, s * 0.045, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.restore();
+  }
+  function ctTikTokIcon(ctx, x, y, s) {
+    ctx.save();
+    scRoundRect(ctx, x, y, s, s, s * 0.24);
+    ctx.fillStyle = '#000';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    const note = (dx, colour) => {
+      ctx.save();
+      ctx.translate(x + dx, y);
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = s * 0.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s * 0.56, s * 0.22);
+      ctx.lineTo(s * 0.56, s * 0.64);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(s * 0.44, s * 0.64, s * 0.12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s * 0.56, s * 0.22);
+      ctx.quadraticCurveTo(s * 0.62, s * 0.36, s * 0.77, s * 0.37);
+      ctx.stroke();
+      ctx.restore();
+    };
+    note(-s * 0.04, '#25f4ee');
+    note(s * 0.04, '#fe2c55');
+    note(0, '#ffffff');
+    ctx.restore();
+  }
+  function ctCredit(ctx, ph, colour, handle) {
+    const h = handle || (ph ? '@' + String(ph.credit || '').replace(/^[@\s]+|📸\s*/gu, '').trim() : '');
+    if (!h || h === '@') return;
+    const tik = !handle && ph && /tiktok/i.test(ph.platform || '');
+    (tik ? ctTikTokIcon : ctIgIcon)(ctx, 60, 1286, 30);
+    ctTxt(ctx, h, 102, 1309, { font: '500 21px ' + CT_SANS, color: colour });
+  }
+  function ctHeader(ctx, th, p, page, total) {
+    ctTxt(ctx, 'KICKBROS  ·  ' + ctIssue(p).toUpperCase() + '  ·  ' + ctSeason(p), 60, 62, { font: '500 19px ' + CT_SANS, color: th.strap, spacing: 4.2 });
+    ctTxt(ctx, 'P. ' + ctPad(page) + ' / ' + ctPad(total), 1020, 62, { font: '500 19px ' + CT_SANS, color: th.text, spacing: 4.2, align: 'right' });
+  }
+  function ctPill(ctx, th, text, right, y) {
+    ctx.font = '700 17px ' + CT_SANS;
+    const w = lbTextWidth(ctx, text, 3.5) + 36;
+    scRoundRect(ctx, right - w, y - 26, w, 38, 19);
+    ctx.fillStyle = th.pillBg;
+    ctx.fill();
+    ctTxt(ctx, text, right - w / 2, y, { font: '700 17px ' + CT_SANS, color: th.pillText, spacing: 3.5, align: 'center' });
+  }
+  function ctWrapLines(ctx, text, font, maxW, maxLines) {
+    ctx.font = font;
+    return lbWrap(ctx, text, maxW, maxLines, 0);
+  }
+  // The biggest size (from `max` down to `min`) at which `text` fits `maxW` in `font`'s family.
+  function ctFitSize(ctx, text, fontFn, max, min, maxW, spacing) {
+    for (let s = max; s > min; s -= 2) {
+      ctx.font = fontFn(s);
+      if (lbTextWidth(ctx, text, spacing ? spacing(s) : 0) <= maxW) return s;
+    }
+    return min;
+  }
+
+  function ctDrawCover(ctx, p, A) {
+    const c = p.cover || {}, idx = ctCoverIdx(p), img = A.photos[idx], ph = p.photos[idx];
+    ctx.fillStyle = '#0b0b0b';
+    ctx.fillRect(0, 0, CT_W, CT_H);
+    if (img) ctDrawFit(ctx, img, 0, 0, CT_W, CT_H, c.focus || { x: 0.5, y: 0.45 });
+    let g = ctx.createLinearGradient(0, 0, 0, 470);
+    g.addColorStop(0, 'rgba(0,0,0,0.62)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, CT_W, 470);
+    g = ctx.createLinearGradient(0, 800, 0, CT_H);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.55, 'rgba(0,0,0,0.55)');
+    g.addColorStop(1, 'rgba(0,0,0,0.85)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 800, CT_W, CT_H - 800);
+    const gold = '#e2cd98', white = '#f7f3ea';
+    ctTxt(ctx, ctIssue(p).toUpperCase(), 60, 46, { font: '600 18px ' + CT_SANS, color: gold, spacing: 3.6 });
+    ctTxt(ctx, ctSeason(p) + ' SEASON', 1020, 46, { font: '600 18px ' + CT_SANS, color: gold, spacing: 3.6, align: 'right' });
+    // Masthead: always whole, drawn over the photo.
+    const mfont = s => '500 ' + s + 'px ' + CT_SERIF;
+    const msize = ctFitSize(ctx, 'KICKBROS', mfont, 190, 120, 940, s => s * 0.03);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 24;
+    ctTxt(ctx, 'KICKBROS', 540, 178, { font: mfont(msize), color: 'rgba(236,229,214,0.94)', spacing: msize * 0.03, align: 'center' });
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 16;
+    if (c.line_left) {
+      ctx.fillStyle = gold;
+      ctx.fillRect(60, 312, 50, 3);
+      const w = ctWrapLines(ctx, c.line_left, '500 33px ' + CT_SERIF, 232, 4);
+      w.lines.forEach((l, i) => ctTxt(ctx, l, 60, 366 + i * 37, { font: '500 33px ' + CT_SERIF, color: white }));
+      if (c.line_left_sub) {
+        const s = ctWrapLines(ctx, c.line_left_sub, 'italic 400 27px ' + CT_SERIF, 250, 2);
+        s.lines.forEach((l, i) => ctTxt(ctx, l, 60, 366 + w.lines.length * 37 + 2 + i * 31, { font: 'italic 400 27px ' + CT_SERIF, color: gold }));
+      }
+    }
+    if (c.inside) {
+      ctTxt(ctx, 'INSIDE', 1020, 316, { font: '600 20px ' + CT_SANS, color: gold, spacing: 5, align: 'right' });
+      const w = ctWrapLines(ctx, c.inside, '500 33px ' + CT_SERIF, 262, 4);
+      w.lines.forEach((l, i) => ctTxt(ctx, l, 1020, 366 + i * 37, { font: '500 33px ' + CT_SERIF, color: white, align: 'right' }));
+    }
+    ctTxt(ctx, c.kicker || 'The pre-match fit of', 60, 1028, { font: 'italic 400 37px ' + CT_SERIF, color: gold });
+    const name = String(c.name || p.player || '').toUpperCase();
+    const nsize = ctFitSize(ctx, name, s => '400 ' + s + 'px ' + CT_ANTON, 116, 56, 910, s => s * 0.01);
+    ctTxt(ctx, name, 58, 1150, { font: '400 ' + nsize + 'px ' + CT_ANTON, color: white, spacing: nsize * 0.01 });
+    const under = c.under != null ? c.under : [p.club, p.age ? 'Age ' + p.age : null].filter(Boolean).join('  ·  ');
+    if (under) ctTxt(ctx, String(under).toUpperCase(), 60, 1192, { font: '500 20px ' + CT_SANS, color: 'rgba(235,231,222,0.78)', spacing: 4.4 });
+    ctx.restore();
+    ctCredit(ctx, ph, white);
+    ctLogo(ctx, 930, 1200, 90, white);
+    ctTxt(ctx, 'SWIPE  →', 1020, 1318, { font: '600 18px ' + CT_SANS, color: white, spacing: 4, align: 'right' });
+  }
+
+  // Item slide. Two layouts: the blueprint's (photo 795 tall), and a shorter photo when the
+  // "We can also get" strip is on.
+  const CT_LAYOUT = {
+    full: { photo: [60, 122, 498, 795], circle: [816, 405, 204], label: 670, divider: 960, breakdown: 1004, pLabel: 1066, pValue: 1136,
+      box: [532, 1036, 488, 120], value: 50, fact: 1196, factSize: 21 },
+    strip: { photo: [60, 118, 498, 640], circle: [816, 316, 178], label: 556, divider: 790, breakdown: 830, pLabel: 884, pValue: 946,
+      box: [532, 856, 488, 112], value: 46, fact: 1006, factSize: 20, strip: 1072 }
+  };
+  function ctAlsoOf(it) { return (it.also || []).filter(a => a && a.name && a.price > 0).slice(0, 3); }
+  function ctDrawItem(ctx, s, p, th, A) {
+    const it = s.it, idx = ctPhotoIdx(p, it), img = A.photos[idx], ph = p.photos[idx];
+    const also = ctAlsoOf(it);
+    const L = also.length >= 2 ? CT_LAYOUT.strip : CT_LAYOUT.full;
+    ctBackground(ctx, th, img);
+    ctHeader(ctx, th, p, s.page, s.total);
+    const [px, py, pw, phh] = L.photo;
+    let m = null;
+    if (img) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px, py, pw, phh);
+      ctx.clip();
+      m = ctDrawFit(ctx, img, px, py, pw, phh, it.focus || { x: 0.5, y: 0.5, zoom: 1 });
+      ctx.restore();
+    } else {
+      ctx.fillStyle = th.line;
+      ctx.fillRect(px, py, pw, phh);
+      ctTxt(ctx, 'Photo didn’t load', px + pw / 2, py + phh / 2, { font: '500 22px ' + CT_SANS, color: th.text, align: 'center' });
+    }
+    ctx.strokeStyle = th.border;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(px, py, pw, phh);
+    // The circle zoom on the proof detail, beside the photo (never over it), with a thin line
+    // from the spot on the photo.
+    const [cx, cy, R] = L.circle;
+    if (img) {
+      const z = ctZoomOf(it), iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+      const rs = Math.max(6, z.r * iw);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = '#000';
+      ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+      ctDrawPart(ctx, img, z.x * iw - rs, z.y * ih - rs, 2 * rs, 2 * rs, cx - R, cy - R, 2 * R, 2 * R);
+      ctx.restore();
+      const mx = px + (z.x * iw - m.sx) * m.s, my = py + (z.y * ih - m.sy) * m.s;
+      if (mx >= px + 4 && mx <= px + pw - 4 && my >= py + 4 && my <= py + phh - 4) {
+        const ang = Math.atan2(my - cy, mx - cx);
+        ctx.strokeStyle = th.gold;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(cx + R * Math.cos(ang), cy + R * Math.sin(ang));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mx, my, 6, 0, Math.PI * 2);
+        ctx.fillStyle = th.gold;
+        ctx.fill();
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = th.gold;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    // Number, label, name, line.
+    const rx = 602, rw = 418;
+    ctTxt(ctx, ctPad(s.num) + '  ·  ' + ctLabelOf(it).toUpperCase(), rx, L.label, { font: '600 21px ' + CT_SANS, color: th.gold, spacing: 5.5 });
+    ctx.fillStyle = th.gold;
+    ctx.fillRect(rx, L.label + 15, 46, 3);
+    const top = L.label + 40, bottom = L.divider - 24;
+    const name = ctItemName(it), line = String(it.line || '').trim();
+    const brand = String(it.brand || '').trim();
+    const rest = brand && normalizeBrandName(name).startsWith(normalizeBrandName(brand)) ? name.slice(brand.length).trim() : name;
+    // One line if it fits; otherwise the brand on its own line and the name under it (the
+    // blueprint's "Goyard / Boston 45"), never "Goyard Boston / 45".
+    const nameLines = font => {
+      ctx.font = font;
+      if (lbTextWidth(ctx, name, 0) <= rw) return { lines: [name], fits: true };
+      if (brand && rest && rest !== name && lbTextWidth(ctx, brand, 0) <= rw) {
+        const w = lbWrap(ctx, rest, rw, 2, 0);
+        return { lines: [brand].concat(w.lines), fits: w.fits };
+      }
+      return lbWrap(ctx, name, rw, 3, 0);
+    };
+    for (let size = L === CT_LAYOUT.full ? 66 : 58; size >= 36; size -= 2) {
+      const nfont = '500 ' + size + 'px ' + CT_SERIF;
+      const nm = nameLines(nfont);
+      const lsz = Math.max(21, Math.round(size * 0.42));
+      const lfont = 'italic 400 ' + lsz + 'px ' + CT_SERIF;
+      const ln = line ? ctWrapLines(ctx, line, lfont, rw, 2) : { lines: [], fits: true };
+      const nameH = nm.lines.length * size;
+      const h = nameH + (ln.lines.length ? 14 + ln.lines.length * lsz * 1.22 : 0);
+      if ((nm.fits && h <= bottom - top) || size <= 36) {
+        let y = top + size * 0.78;
+        nm.lines.forEach((l, i) => ctTxt(ctx, l, rx, y + i * size, { font: nfont, color: th.text }));
+        y += (nm.lines.length - 1) * size + 14 + lsz * 1.1;
+        ln.lines.forEach((l, i) => ctTxt(ctx, l, rx, y + i * lsz * 1.22, { font: lfont, color: th.gold }));
+        break;
+      }
+    }
+    // The price breakdown.
+    ctx.fillStyle = th.line;
+    ctx.fillRect(60, L.divider, 960, 1.5);
+    ctTxt(ctx, 'THE PRICE BREAKDOWN', 60, L.breakdown, { font: '600 20px ' + CT_SANS, color: th.gold, spacing: 5.5 });
+    if (it.new_season) ctPill(ctx, th, 'NEW SEASON', 1020, L.breakdown + 4);
+    const rows = ctPriceRows(it);
+    const labelFont = '600 18px ' + CT_SANS;
+    if (rows.length === 1) {
+      const r = rows[0];
+      ctTxt(ctx, r.label, 60, L.pLabel, { font: labelFont, color: th.text, spacing: 4.5, alpha: 0.85 });
+      const v = r.value || 'TO CONFIRM';
+      const vs = ctFitSize(ctx, v, sz => '400 ' + sz + 'px ' + CT_ANTON, L.value, 28, 440, null);
+      ctTxt(ctx, v, 60, L.pValue, { font: '400 ' + vs + 'px ' + CT_ANTON, color: r.value ? th.grey : th.gold });
+    } else {
+      rows.forEach((r, i) => {
+        const x = 60 + i * 238;
+        ctTxt(ctx, r.label, x, L.pLabel, { font: '600 16px ' + CT_SANS, color: th.text, spacing: 3.6, alpha: 0.85 });
+        const v = r.value || 'TO CONFIRM';
+        const vs = ctFitSize(ctx, v, sz => '400 ' + sz + 'px ' + CT_ANTON, Math.round(L.value * 0.8), 24, 220, null);
+        ctTxt(ctx, v, x, L.pValue, { font: '400 ' + vs + 'px ' + CT_ANTON, color: r.value ? th.grey : th.gold });
+      });
+    }
+    const [bx, by, bw, bh] = L.box;
+    scRoundRect(ctx, bx, by, bw, bh, 16);
+    ctx.fillStyle = th.boxFill;
+    ctx.fill();
+    ctx.strokeStyle = th.gold;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctTxt(ctx, 'OUR PRICE', bx + 22, L.pLabel, { font: '600 18px ' + CT_SANS, color: th.gold, spacing: 4.5 });
+    ctTxt(ctx, it.our_price > 0 ? ctGbp(it.our_price) : '£ —', bx + 22, L.pValue, { font: '400 ' + L.value + 'px ' + CT_ANTON, color: th.text });
+    if (it.fact) {
+      const f = ctWrapLines(ctx, String(it.fact), '400 ' + L.factSize + 'px ' + CT_SANS, 960, 2);
+      f.lines.forEach((l, i) => ctTxt(ctx, l, 60, L.fact + i * (L.factSize + 9), { font: '400 ' + L.factSize + 'px ' + CT_SANS, color: th.muted }));
+    }
+    if (also.length >= 2) {
+      ctTxt(ctx, 'WE CAN ALSO GET', 60, L.strip, { font: '600 18px ' + CT_SANS, color: th.gold, spacing: 5 });
+      const gap = 22, tw = (960 - gap * (also.length - 1)) / also.length, ty = L.strip + 18, t = 104;
+      also.forEach((a, i) => {
+        const tx = 60 + i * (tw + gap);
+        ctx.save();
+        scRoundRect(ctx, tx, ty, t, t, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.clip();
+        const im = A.also[a.image_url];
+        if (im) {
+          const iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight;
+          const k = Math.min((t - 12) / iw, (t - 12) / ih);
+          ctx.drawImage(im, tx + (t - iw * k) / 2, ty + (t - ih * k) / 2, iw * k, ih * k);
+        }
+        ctx.restore();
+        scRoundRect(ctx, tx, ty, t, t, 12);
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        const nw = tw - t - 16;
+        const n = ctWrapLines(ctx, a.name, '600 18px ' + CT_SANS, nw, 2);
+        n.lines.forEach((l, j) => ctTxt(ctx, l, tx + t + 16, ty + 22 + j * 22, { font: '600 18px ' + CT_SANS, color: th.text }));
+        ctTxt(ctx, 'OUR PRICE', tx + t + 16, ty + 76, { font: '600 12px ' + CT_SANS, color: th.gold, spacing: 3 });
+        ctTxt(ctx, ctGbp(a.price), tx + t + 16, ty + 104, { font: '400 30px ' + CT_ANTON, color: th.text });
+      });
+    }
+    ctTxt(ctx, 'Prices subject to change', 1020, 1240, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
+    ctCredit(ctx, ph, th.text);
+    ctLogo(ctx, 936, 1256, 84, th.logo);
+    return { photo: L.photo, m, img };
+  }
+  function ctDrawClosing(ctx, s, p, th, A) {
+    ctBackground(ctx, th, A.photos[ctCoverIdx(p)]);
+    ctHeader(ctx, th, p, s.page, s.total);
+    ctTxt(ctx, 'SOURCED BY KICKBROS', 60, 122, { font: '600 21px ' + CT_SANS, color: th.gold, spacing: 5.5 });
+    ctx.fillStyle = th.gold;
+    ctx.fillRect(60, 138, 46, 3);
+    ctTxt(ctx, 'Sourced & similar', 60, 199, { font: '500 58px ' + CT_SERIF, color: th.text });
+    const n = A.our.length;
+    const tile = (r, x, y, w, h) => {
+      ctx.save();
+      scRoundRect(ctx, x, y, w, h, 14);
+      ctx.clip();
+      ctx.fillStyle = th.line;
+      ctx.fillRect(x, y, w, h);
+      if (r.img) ctDrawFit(ctx, r.img, x, y, w, h, null);
+      ctx.restore();
+      scRoundRect(ctx, x, y, w, h, 14);
+      ctx.strokeStyle = th.tileBorder;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    };
+    if (n) {
+      const w = 300, gap = 30;
+      const rowsOf = n <= 3 ? [A.our] : [A.our.slice(0, 3), A.our.slice(3)];
+      const h = rowsOf.length === 1 ? 560 : 410;
+      const y0 = rowsOf.length === 1 ? 240 + (853 - h) / 2 : 237;
+      rowsOf.forEach((row, ri) => {
+        const x0 = 60 + (960 - (row.length * w + (row.length - 1) * gap)) / 2;
+        row.forEach((r, i) => tile(r, x0 + i * (w + gap), y0 + ri * (h + 33), w, h));
+      });
+    }
+    scRoundRect(ctx, 60, 1113, 960, 93, 16);
+    ctx.fillStyle = th.boxFill;
+    ctx.fill();
+    ctx.strokeStyle = th.gold;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctTxt(ctx, 'Seen it on a player?', 92, 1160, { font: '500 37px ' + CT_SERIF, color: th.text });
+    ctTxt(ctx, 'We’ll source it.', 92, 1192, { font: 'italic 400 24px ' + CT_SERIF, color: th.text, alpha: 0.85 });
+    ctTxt(ctx, 'SEND US A MESSAGE', 990, 1168, { font: '600 21px ' + CT_SANS, color: th.text, spacing: 5, align: 'right' });
+    ctTxt(ctx, 'Prices may vary depending on availability.', 60, 1236, { font: '400 16px ' + CT_SANS, color: th.grey });
+    ctTxt(ctx, 'KickBros is not affiliated with or endorsed by any of the brands shown.', 60, 1262, { font: '400 16px ' + CT_SANS, color: th.grey });
+    ctCredit(ctx, null, th.text, '@kickbrosofficial');
+    ctLogo(ctx, 936, 1256, 84, th.logo);
+  }
+  function ctDrawSlide(ctx, s, p, theme, A) {
+    const th = CT_THEMES[theme] || CT_THEMES.dark;
+    ctx.textBaseline = 'alphabetic';
+    ctx.imageSmoothingQuality = 'high';
+    if (s.kind === 'cover') { ctDrawCover(ctx, p, A); return null; }
+    if (s.kind === 'closing') { ctDrawClosing(ctx, s, p, th, A); return null; }
+    return ctDrawItem(ctx, s, p, th, A);
+  }
+
+  // ---- what stops a download ----
+  function ctBlockers(p, A) {
+    const out = [];
+    if (A && !ctFontsOk) out.push({ text: 'The slide fonts haven’t loaded (EB Garamond, Anton). Check the connection and tap Download again.' });
+    if (A) A.errors.forEach(e => out.push({ text: e }));
+    const items = p.items.filter(ctOnSlides);
+    if (!items.length) out.push({ text: 'No items on the slides.' });
+    const slides = items.length + 2;
+    if (slides > CT_MAX_SLIDES) out.push({ text: slides + ' slides: Instagram takes 20. Leave ' + (slides - CT_MAX_SLIDES) + ' item' + (slides - CT_MAX_SLIDES === 1 ? '' : 's') + ' off.' });
+    items.forEach((it, i) => {
+      const n = ctPad(i + 1) + ' ' + ctItemName(it);
+      ctPriceRows(it).forEach(r => {
+        if (r.value) return;
+        out.push({ item: it, text: n + ': ' + (r.label === 'MARKET PRICE' ? 'Market price: to confirm.' : 'UK retail price missing (type it, or compare with the market price).') });
+      });
+      if (!(it.our_price > 0)) out.push({ item: it, text: n + ': our price missing.' });
+    });
+    return out;
+  }
+  function ctWarnings(p, A) {
+    const out = [];
+    const items = p.items.filter(ctOnSlides);
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      if (ctPhotoIdx(p, a) !== ctPhotoIdx(p, b)) continue;
+      const fa = a.focus || {}, fb = b.focus || {};
+      if (Math.abs((fa.x ?? 0.5) - (fb.x ?? 0.5)) < 0.05 && Math.abs((fa.y ?? 0.5) - (fb.y ?? 0.5)) < 0.05 && Math.abs((fa.zoom || 1) - (fb.zoom || 1)) < 0.15) {
+        out.push('Items ' + ctPad(i + 1) + ' and ' + ctPad(j + 1) + ' show the same crop of the same photo: move one so each slide crops in on its own item.');
+      }
+    }
+    if (A) {
+      const picks = A.our.map(o => o.row);
+      const brands = [];
+      items.forEach(it => { if (it.brand && !brands.some(b => ctSameBrand(b, it.brand))) brands.push(it.brand); });
+      const none = brands.filter(b => !ctOur.some(r => ctSameBrand(r.brand, b)));
+      if (!ctOur.length) out.push('Our photos is empty, so the closing slide has no photos. Add some from the Content screen (your own, KickBros card in shot).');
+      else {
+        if (none.length) out.push('No photos of ' + none.join(', ') + ' in Our photos.');
+        if (picks.length < 6) out.push('The closing slide has ' + picks.length + ' photo' + (picks.length === 1 ? '' : 's') + ' (6 fit): add more to Our photos.');
+        const other = picks.filter(r => !brands.some(b => ctSameBrand(b, r.brand))).length;
+        if (other && !(p.post.closing && p.post.closing.length)) out.push(other + ' of the closing photos are other brands, as there weren’t enough of this issue’s.');
+      }
+    }
+    return out;
+  }
+  function ctUpdateBlockers(A) {
+    const p = ctCur;
+    if (!p) return;
+    const list = el('crBlockers');
+    list.textContent = '';
+    const blockers = ctBlockers(p, A);
+    blockers.forEach(b => list.appendChild(ctEl('li', 'block', b.text)));
+    ctWarnings(p, A).forEach(w => list.appendChild(ctEl('li', 'warn', w)));
+    list.hidden = !list.children.length;
+    el('crDownload').disabled = ctBusy;
+    el('crShare').disabled = ctBusy;
+  }
+
+  // ---- the review screen ----
+  function ctOpenReview(p, priceNow) {
+    if (ctCur && ctCur !== p) ctLeave();
+    ctCur = p;
+    switchTab('contentReview');
+    ctBuildReview();
+    ctScheduleRender(0);
+    ctReviewMsg('');
+    if (priceNow || (p.status === 'picked' && !p.post.priced_at)) ctPricePitch(p);
+  }
+  function ctBuildReview() {
+    const p = ctCur;
+    if (!p) return;
+    el('crTitle').textContent = p.player;
+    el('crSub').textContent = [p.club, p.format, p.status === 'posted' ? 'Posted ' + ctDateLabel(p.posted_at) : p.status === 'picked' ? 'Picked' : p.status === 'archived' ? 'Archived' : 'In the pool'].filter(Boolean).join(' · ');
+    scSetSeg('crThemeSeg', ctTheme);
+    const wrap = el('crSlides');
+    wrap.textContent = '';
+    ctCanvases = [];
+    ctSlides(p).forEach(s => wrap.appendChild(ctSlideBlock(p, s)));
+    const off = p.items.filter(it => it.off && ctKind(it) !== 'needs' && ctKind(it) !== 'skip');
+    const needs = p.items.filter(it => ctKind(it) === 'needs' || ctKind(it) === 'skip');
+    if (off.length || needs.length) {
+      const box = ctEl('div', 'cr-slide cr-off');
+      box.appendChild(ctEl('div', 'cr-slide-title', 'Not on the slides'));
+      off.forEach(it => {
+        const row = ctEl('div', 'cr-off-row');
+        row.appendChild(ctEl('span', null, ctItemName(it)));
+        const b = ctEl('button', 'cr-mini', 'Add back');
+        b.type = 'button';
+        b.addEventListener('click', () => { it.off = false; ctQueueSave(); ctBuildReview(); ctScheduleRender(0); });
+        row.appendChild(b);
+        box.appendChild(row);
+      });
+      needs.forEach(it => box.appendChild(ctEl('div', 'cr-off-row', ctItemName(it) + ': ' + (ctKind(it) === 'needs' ? 'needs a better photo, not identified exactly' : 'skipped by the scout'))));
+      wrap.appendChild(box);
+    }
+    el('crCaption').value = p.caption != null ? p.caption : ctDefaultCaption(p);
+    el('crPosted').textContent = p.status === 'posted' ? 'Posted' : 'Mark as posted';
+    el('crPosted').disabled = p.status === 'posted';
+    el('crShare').hidden = !ctCanShareFiles();
+    ctUpdateBlockers(ctLastAssets);
+  }
+  function ctField(label, value, onInput, o) {
+    const f = ctEl('label', 'ct-f' + (o && o.wide ? ' wide' : ''));
+    f.appendChild(ctEl('span', null, label));
+    const inp = document.createElement(o && o.area ? 'textarea' : 'input');
+    if (o && o.area) inp.rows = o.rows || 3;
+    else inp.type = (o && o.type) || 'text';
+    if (o && o.inputmode) inp.inputMode = o.inputmode;
+    if (o && o.placeholder) inp.placeholder = o.placeholder;
+    inp.value = value == null ? '' : value;
+    inp.addEventListener('input', () => onInput(inp.value, inp));
+    f.appendChild(inp);
+    return f;
+  }
+  function ctRange(label, value, min, max, step, onInput) {
+    const f = ctEl('label', 'ct-f ct-range');
+    const head = ctEl('span', null, label);
+    f.appendChild(head);
+    const inp = document.createElement('input');
+    inp.type = 'range';
+    inp.min = min; inp.max = max; inp.step = step;
+    inp.value = value;
+    inp.addEventListener('input', () => onInput(parseFloat(inp.value)));
+    f.appendChild(inp);
+    return f;
+  }
+  function ctCheck(label, checked, onChange) {
+    const f = ctEl('label', 'ct-check');
+    const inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.checked = !!checked;
+    inp.addEventListener('change', () => onChange(inp.checked));
+    f.appendChild(inp);
+    f.appendChild(ctEl('span', null, label));
+    return f;
+  }
+  function ctPhotoSelect(p, value, onChange) {
+    const f = ctEl('label', 'ct-f');
+    f.appendChild(ctEl('span', null, 'Photo'));
+    const sel = document.createElement('select');
+    p.photos.forEach((ph, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = 'Photo ' + (i + 1) + (ph.credit ? ' (@' + String(ph.credit).replace(/^@/, '') + ')' : '');
+      sel.appendChild(o);
+    });
+    sel.value = value;
+    sel.addEventListener('change', () => onChange(Number(sel.value)));
+    f.appendChild(sel);
+    return f;
+  }
+  function ctEdited() { ctQueueSave(); ctScheduleRender(); ctUpdateBlockers(ctLastAssets); }
+  function ctSlideBlock(p, s) {
+    const block = ctEl('div', 'cr-slide');
+    const head = ctEl('div', 'cr-slide-head');
+    head.appendChild(ctEl('span', 'cr-slide-n', ctPad(s.page)));
+    const title = s.kind === 'cover' ? 'Cover' : s.kind === 'closing' ? 'Sourced & similar' : ctItemName(s.it);
+    head.appendChild(ctEl('span', 'cr-slide-title', title));
+    block.appendChild(head);
+    const cv = document.createElement('canvas');
+    cv.className = 'cr-canvas';
+    cv.width = 540;
+    cv.height = 675;
+    block.appendChild(cv);
+    ctCanvases.push(cv);
+    const edit = ctEl('details', 'cr-edit');
+    const grid = ctEl('div', 'cr-grid');
+    if (s.kind === 'cover') {
+      const c = p.cover;
+      const set = (k, v) => { c[k] = v; ctEdited(); };
+      edit.appendChild(ctEl('summary', null, 'Edit the cover'));
+      grid.appendChild(ctField('Issue', ctIssue(p), v => set('issue', v)));
+      grid.appendChild(ctField('Season', ctSeason(p), v => set('season', v)));
+      grid.appendChild(ctField('Cover line (left)', c.line_left, v => set('line_left', v), { wide: true }));
+      grid.appendChild(ctField('…in italics', c.line_left_sub, v => set('line_left_sub', v), { wide: true }));
+      grid.appendChild(ctField('Inside', c.inside, v => set('inside', v), { wide: true }));
+      grid.appendChild(ctField('Above the name', c.kicker || 'The pre-match fit of', v => set('kicker', v), { wide: true }));
+      grid.appendChild(ctField('Name', c.name || p.player, v => set('name', v)));
+      grid.appendChild(ctField('Under the name', c.under != null ? c.under : [p.club, p.age ? 'Age ' + p.age : null].filter(Boolean).join('  ·  '), v => set('under', v)));
+      grid.appendChild(ctField('Hook (for the caption)', p.hook, v => { p.hook = v; ctQueueSave(); }, { wide: true }));
+      grid.appendChild(ctPhotoSelect(p, ctCoverIdx(p), v => { c.photo = v; ctEdited(); }));
+      grid.appendChild(ctCheck('Natural colour', ctNaturalOn(p, ctCoverIdx(p)), on => { p.post.natural = Object.assign({}, p.post.natural, { [ctCoverIdx(p)]: on }); ctEdited(); }));
+      const f = c.focus || (c.focus = { x: 0.5, y: 0.45 });
+      grid.appendChild(ctRange('Across', f.x ?? 0.5, 0, 1, 0.01, v => { f.x = v; ctEdited(); }));
+      grid.appendChild(ctRange('Up / down', f.y ?? 0.45, 0, 1, 0.01, v => { f.y = v; ctEdited(); }));
+      grid.appendChild(ctRange('Zoom', f.zoom || 1, 1, 3, 0.05, v => { f.zoom = v; ctEdited(); }));
+      edit.appendChild(grid);
+      block.appendChild(edit);
+      return block;
+    }
+    if (s.kind === 'closing') {
+      edit.appendChild(ctEl('summary', null, 'Choose the photos'));
+      const note = ctEl('p', 'ct-note', p.post.closing && p.post.closing.length ? 'Your choice (up to 6).' : 'Chosen for you: this issue’s brands first. Tick to choose your own (up to 6).');
+      edit.appendChild(note);
+      const g = ctEl('div', 'ct-our-grid');
+      const chosen = () => ctClosingPicks(p).map(r => r.id);
+      ctOur.forEach(r => {
+        const t = ctEl('label', 'ct-our-tile');
+        const im = ctEl('img');
+        im.alt = '';
+        im.loading = 'lazy';
+        ctSignedUrl('our-photos', r.path).then(u => { if (u) im.src = u; });
+        t.appendChild(im);
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = chosen().includes(r.id);
+        cb.addEventListener('change', () => {
+          let ids = p.post.closing && p.post.closing.length ? p.post.closing.slice() : chosen();
+          ids = cb.checked ? ids.concat([r.id]).filter((x, i, a) => a.indexOf(x) === i) : ids.filter(x => x !== r.id);
+          if (ids.length > 6) { cb.checked = false; note.textContent = 'Six at most: untick one first.'; return; }
+          p.post.closing = ids;
+          note.textContent = 'Your choice (up to 6).';
+          ctEdited();
+        });
+        t.appendChild(cb);
+        t.appendChild(ctEl('span', null, r.brand + (r.item ? ' · ' + r.item : '')));
+        g.appendChild(t);
+      });
+      if (!ctOur.length) g.appendChild(ctEl('p', 'ct-note', 'No photos in Our photos yet.'));
+      edit.appendChild(g);
+      const reset = ctEl('button', 'cr-mini', 'Choose for me');
+      reset.type = 'button';
+      reset.addEventListener('click', () => { p.post.closing = null; ctBuildReview(); ctScheduleRender(0); ctQueueSave(); });
+      edit.appendChild(reset);
+      block.appendChild(edit);
+      return block;
+    }
+    // An item.
+    const it = s.it;
+    const mv = (dir) => {
+      const shown = p.items.filter(ctOnSlides);
+      const k = shown.indexOf(it), other = shown[k + dir];
+      if (!other) return;
+      const a = p.items.indexOf(it), b = p.items.indexOf(other);
+      p.items[a] = other; p.items[b] = it;
+      ctQueueSave(); ctBuildReview(); ctScheduleRender(0);
+    };
+    const btn = (label, fn, aria) => { const b = ctEl('button', 'cr-mini', label); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); b.addEventListener('click', fn); head.appendChild(b); };
+    btn('↑', () => mv(-1), 'Move up');
+    btn('↓', () => mv(1), 'Move down');
+    btn('Leave off', () => { it.off = true; ctQueueSave(); ctBuildReview(); ctScheduleRender(0); });
+    block.appendChild(ctEl('p', 'ct-note cr-tap', 'Tap the photo on the slide to put the circle there.'));
+    cv.addEventListener('click', e => ctTapCircle(cv, it, e));
+    const prices = ctEl('div', 'cr-prices');
+    block.appendChild(prices);
+    ctUi.set(it, { prices });
+    ctFillPrices(it);
+    edit.appendChild(ctEl('summary', null, 'Edit words, photo and crop'));
+    const set = (k, v) => { it[k] = v; ctEdited(); };
+    grid.appendChild(ctField('Brand', it.brand, v => { it.brand = v; ctEdited(); }));
+    grid.appendChild(ctField('Name', it.name, v => { it.name = v; ctEdited(); }));
+    grid.appendChild(ctField('Label (“The bag”)', ctLabelOf(it), v => set('label', v)));
+    grid.appendChild(ctCheck('New season', it.new_season, on => set('new_season', on)));
+    grid.appendChild(ctField('Italic line', it.line, v => set('line', v), { wide: true, area: true, rows: 2 }));
+    grid.appendChild(ctField('Fact', it.fact, v => set('fact', v), { wide: true, area: true, rows: 3 }));
+    if (it.fact_source) {
+      const src = ctEl('p', 'ct-note wide', 'Fact from: ' + it.fact_source);
+      grid.appendChild(src);
+    }
+    grid.appendChild(ctPhotoSelect(p, ctPhotoIdx(p, it), v => { it.photo = v; ctEdited(); }));
+    grid.appendChild(ctCheck('Natural colour', ctNaturalOn(p, ctPhotoIdx(p, it)), on => { p.post.natural = Object.assign({}, p.post.natural, { [ctPhotoIdx(p, it)]: on }); ctEdited(); }));
+    const f = it.focus || (it.focus = { x: 0.5, y: 0.5, zoom: 1 });
+    grid.appendChild(ctRange('Crop: across', f.x ?? 0.5, 0, 1, 0.01, v => { f.x = v; ctEdited(); }));
+    grid.appendChild(ctRange('Crop: up / down', f.y ?? 0.5, 0, 1, 0.01, v => { f.y = v; ctEdited(); }));
+    grid.appendChild(ctRange('Crop: zoom', f.zoom || 1, 1, 4, 0.05, v => { f.zoom = v; ctEdited(); }));
+    const z = it.zoom || (it.zoom = ctZoomOf(it));
+    grid.appendChild(ctRange('Circle: zoom in', 0.36 - z.r, 0.02, 0.33, 0.005, v => { z.r = Math.round((0.36 - v) * 1000) / 1000; ctEdited(); }));
+    edit.appendChild(grid);
+    const alsoBox = ctEl('div', 'cr-also');
+    edit.appendChild(alsoBox);
+    ctUi.get(it).also = alsoBox;
+    ctFillAlso(it);
+    block.appendChild(edit);
+    return block;
+  }
+  // Tapping the item's photo on a preview moves the circle's spot there.
+  function ctTapCircle(cv, it, e) {
+    const info = ctFitMap.get(cv);
+    if (!info || !info.m || !info.img) return;
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * CT_H;
+    const [px, py, pw, ph] = info.photo;
+    if (x < px || x > px + pw || y < py || y > py + ph) return;
+    const iw = info.img.width || info.img.naturalWidth, ih = info.img.height || info.img.naturalHeight;
+    const z = it.zoom || (it.zoom = ctZoomOf(it));
+    z.x = Math.round(((x - px) / info.m.s + info.m.sx) / iw * 1000) / 1000;
+    z.y = Math.round(((y - py) / info.m.s + info.m.sy) / ih * 1000) / 1000;
+    ctEdited();
+  }
+  function ctFillPrices(it) {
+    const ui = ctUi.get(it);
+    if (!ui || !ui.prices) return;
+    const box = ui.prices;
+    box.textContent = '';
+    const k = ctKind(it);
+    const status = k === 'store' ? 'In store only' : k === 'archive' ? 'Archive (discontinued)' : k === 'nolink' ? 'Can’t link' : null;
+    const seg = ctEl('div', 'seg cr-compare wide');
+    [['retail', 'Compare with retail'], ['market', 'With market price']].forEach(([v, label]) => {
+      const b = ctEl('button', null, label);
+      b.type = 'button';
+      b.dataset.v = v;
+      b.setAttribute('aria-checked', String(ctCompare(it) === v));
+      b.addEventListener('click', () => { it.compare = v; ctFillPrices(it); ctEdited(); });
+      seg.appendChild(b);
+    });
+    if (status) box.appendChild(ctEl('p', 'ct-note wide', 'Retail: ' + status + '. The slide shows that, the market price and our price.'));
+    else box.appendChild(seg);
+    if (!status && ctCompare(it) === 'retail') {
+      box.appendChild(ctField('UK retail £', it.uk_price > 0 ? it.uk_price : '', v => { it.uk_price = ctNum(v); ctEdited(); }, { inputmode: 'decimal', placeholder: 'To confirm' }));
+    }
+    if (ctNeedsMarket(it)) {
+      const f = ctField('Market price £ (saved to the catalog)', it.market_price > 0 ? it.market_price : '', v => { it.market_price = ctNum(v); ctQueueMarketSave(it); ctEdited(); },
+        { inputmode: 'decimal', placeholder: 'To confirm' });
+      box.appendChild(f);
+      if (!(it.market_price > 0)) box.appendChild(ctEl('p', 'ct-warn wide', 'Market price: to confirm. Download waits for it.'));
+      const find = ctEl('button', 'cr-mini wide', 'Find a market price (Suggest / eBay)');
+      find.type = 'button';
+      find.addEventListener('click', () => ctOpenProduct(it));
+      box.appendChild(find);
+    }
+    const our = ctField('Our price £ (this post only)', it.our_price > 0 ? it.our_price : '', v => { it.our_price = ctNum(v); it.our_typed = true; ctFillOurNote(it); ctEdited(); },
+      { inputmode: 'decimal', placeholder: 'To confirm' });
+    box.appendChild(our);
+    const ourNote = ctEl('p', 'ct-note wide');
+    box.appendChild(ourNote);
+    ui.ourNote = ourNote;
+    ctFillOurNote(it);
+    if (it.product_id) {
+      const open = ctEl('button', 'cr-mini', 'Open in the catalog');
+      open.type = 'button';
+      open.addEventListener('click', () => ctOpenProduct(it));
+      box.appendChild(open);
+    }
+  }
+  function ctFillOurNote(it) {
+    const ui = ctUi.get(it);
+    if (!ui || !ui.ourNote) return;
+    const n = ui.ourNote;
+    n.textContent = '';
+    if (it.hub_price > 0 && it.our_typed && Math.round(it.our_price) !== it.hub_price) {
+      n.appendChild(document.createTextNode('The Hub’s price is ' + ctGbp(it.hub_price) + '. '));
+      const b = ctEl('button', 'text-link', 'Use it');
+      b.type = 'button';
+      b.addEventListener('click', () => { it.our_typed = false; it.our_price = it.hub_price; ctFillPrices(it); ctEdited(); });
+      n.appendChild(b);
+    } else if (it.hub_price > 0) n.textContent = 'The Hub’s sale price.';
+    else if (!(it.our_price > 0)) n.textContent = it.product_id ? 'No FR price in the catalog to work it out from: type it, or open it in the catalog.' : 'Not priced yet.';
+  }
+  function ctFillAlso(it) {
+    const ui = ctUi.get(it);
+    if (!ui || !ui.also) return;
+    const box = ui.also;
+    box.textContent = '';
+    box.appendChild(ctEl('div', 'cr-also-head', 'We can also get'));
+    const list = Array.isArray(it.also) ? it.also : [];
+    if (!Array.isArray(it.also)) box.appendChild(ctEl('p', 'ct-note', 'Chosen when the prices are checked.'));
+    list.forEach((a, i) => {
+      const row = ctEl('div', 'cr-off-row');
+      row.appendChild(ctEl('span', null, a.name + ' · ' + (a.price > 0 ? ctGbp(a.price) : 'no price')));
+      const x = ctEl('button', 'cr-mini', 'Remove');
+      x.type = 'button';
+      x.addEventListener('click', () => { it.also.splice(i, 1); ctFillAlso(it); ctEdited(); });
+      row.appendChild(x);
+      box.appendChild(row);
+    });
+    if (Array.isArray(it.also) && list.length < 2) box.appendChild(ctEl('p', 'ct-note', list.length ? 'Only one: the strip shows with two or three.' : 'None: the strip is left off this slide.'));
+    if (list.length < 3) {
+      const cands = catalogRows.filter(r => ctSameBrand(r.brand, it.brand) && r.id !== it.product_id && r.image_url && !list.some(a => a.product_id === r.id));
+      if (cands.length) {
+        const sel = document.createElement('select');
+        sel.className = 'cr-also-add';
+        const o0 = document.createElement('option');
+        o0.value = '';
+        o0.textContent = '+ Add a ' + (it.brand || 'same-brand') + ' product from the catalog';
+        sel.appendChild(o0);
+        cands.slice(0, 80).forEach(r => {
+          const o = document.createElement('option');
+          o.value = r.id;
+          o.textContent = (r.product_name || 'Untitled') + (ctRowPrice(r, pcRate) ? ' · ' + ctGbp(ctRowPrice(r, pcRate)) : '');
+          sel.appendChild(o);
+        });
+        sel.addEventListener('change', () => {
+          const r = catalogRows.find(x => x.id === sel.value);
+          if (!r) return;
+          const price = ctRowPrice(r, pcRate);
+          if (!(price > 0)) { sel.value = ''; return; }
+          it.also = (Array.isArray(it.also) ? it.also : []).concat([{ product_id: r.id, name: r.product_name || '', price, image_url: r.image_url }]);
+          ctFillAlso(it);
+          ctEdited();
+        });
+        box.appendChild(sel);
+      }
+    }
+  }
+  function ctRefreshItem(it) {
+    if (ctUi.get(it)) { ctFillPrices(it); ctFillAlso(it); }
+    ctUpdateBlockers(ctLastAssets);
+  }
+  // Market price edits save to the catalog product (the same columns as the product sheet's
+  // Market price), in their own narrow update so a missing column can't stop anything else.
+  const ctMarketTimers = new WeakMap();
+  function ctQueueMarketSave(it) {
+    clearTimeout(ctMarketTimers.get(it));
+    ctMarketTimers.set(it, setTimeout(() => ctSaveMarket(it), 700));
+  }
+  async function ctSaveMarket(it) {
+    if (!db || !it.product_id) return;
+    const patch = { market_price: it.market_price > 0 ? it.market_price : null };
+    const row = catalogRows.find(r => r.id === it.product_id);
+    if (patch.market_price && !(row && row.market_price_source)) patch.market_price_source = 'Content, ' + todayShort();
+    const { error } = await db.from('products').update(patch).eq('id', it.product_id);
+    if (error) {
+      ctReviewMsg(/market_price|PGRST204|column/i.test(error.message + ' ' + error.code)
+        ? 'Couldn’t save the market price: the market_price columns aren’t in Supabase yet (SQL in CLAUDE.md, under “Savings card”).'
+        : 'Couldn’t save the market price: ' + error.message, true);
+      return;
+    }
+    if (row) Object.assign(row, patch);
+  }
+  async function ctOpenProduct(it) {
+    if (!db) return;
+    let row = it.product_id ? await ctProductById(it.product_id) : null;
+    if (!row) {
+      // Not priced yet (no link, or the check failed): make it a catalog product now, so the
+      // market price has somewhere to live.
+      ctReviewMsg('Adding it to the catalog…');
+      let rate = null;
+      try { rate = await pcGetRate(); } catch (e) { /* fine */ }
+      const got = await ctProductFor(it, rate, () => ctCur != null);
+      row = got.row;
+      ctReviewMsg('');
+      if (!row) { ctReviewMsg('Couldn’t add it to the catalog. Check your Supabase settings.', true); return; }
+      ctApplyProduct(it, row, rate);
+      ctQueueSave();
+    }
+    openProductDetail(row, 'content');
+    setTimeout(() => { const h = el('pmMarketHead'); if (h && ctNeedsMarket(it)) h.scrollIntoView({ block: 'center' }); }, 350);
+  }
+  // Called when the product sheet closes over the review: picks up a market price chosen there.
+  async function ctAfterProductModal() {
+    const p = ctCur;
+    if (!p || !db) return;
+    const ids = p.items.map(it => it.product_id).filter(Boolean);
+    if (!ids.length) return;
+    const { data, error } = await db.from('products').select('*').in('id', ids);
+    if (error || !data) return;
+    let rate = null;
+    try { rate = await pcGetRate(); } catch (e) { /* fine */ }
+    data.forEach(r => {
+      const cached = catalogRows.find(x => x.id === r.id);
+      if (cached) Object.assign(cached, r);
+      p.items.filter(it => it.product_id === r.id).forEach(it => { ctApplyProduct(it, r, rate); ctRefreshItem(it); });
+    });
+    ctQueueSave();
+    ctScheduleRender();
+  }
+
+  // ---- previews ----
+  function ctScheduleRender(ms) {
+    clearTimeout(ctRenderTimer);
+    ctRenderTimer = setTimeout(ctRenderPreviews, ms == null ? 250 : ms);
+  }
+  async function ctRenderPreviews() {
+    const p = ctCur;
+    if (!p) return;
+    const run = ++ctRenderRun;
+    await ctLoadFonts().catch(() => false);
+    const A = await ctPrepare(p);
+    if (run !== ctRenderRun || ctCur !== p) return;
+    const slides = ctSlides(p);
+    slides.forEach((s, i) => {
+      const cv = ctCanvases[i];
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.setTransform(cv.width / CT_W, 0, 0, cv.height / CT_H, 0, 0);
+      const info = ctDrawSlide(ctx, s, p, ctTheme, A);
+      if (info) ctFitMap.set(cv, info);
+    });
+    ctLastAssets = A;
+    ctUpdateBlockers(A);
+  }
+
+  // ---- download, share, posted ----
+  function ctSlug(s) { return normalizeBrandName(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item'; }
+  function ctFileName(s) {
+    return ctPad(s.page) + '-' + (s.kind === 'cover' ? 'cover' : s.kind === 'closing' ? 'sourced-and-similar' : ctSlug(ctItemName(s.it))) + '.jpg';
+  }
+  async function ctBuildFiles(p) {
+    await ctLoadFonts().catch(() => false);
+    const A = await ctPrepare(p);
+    ctLastAssets = A;
+    const blockers = ctBlockers(p, A);
+    ctUpdateBlockers(A);
+    if (blockers.length) throw Object.assign(new Error('Fix the list above first.'), { user: true });
+    const out = [];
+    for (const s of ctSlides(p)) {
+      const c = document.createElement('canvas');
+      c.width = CT_W;
+      c.height = CT_H;
+      ctDrawSlide(c.getContext('2d'), s, p, ctTheme, A);
+      const blob = await new Promise((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('couldn’t make ' + ctFileName(s)))), 'image/jpeg', 0.92));
+      out.push({ name: ctFileName(s), blob });
+      c.width = c.height = 1;   // let iOS free the canvas straight away
+    }
+    return out;
+  }
+  async function ctDownload() {
+    const p = ctCur;
+    if (!p || ctBusy) return;
+    ctBusy = true;
+    ctUpdateBlockers(ctLastAssets);
+    ctReviewMsg('Making the slides…');
+    try {
+      ctFlushSave();
+      const files = await ctBuildFiles(p);
+      await mpLoadJsZip();
+      const zip = new window.JSZip();
+      files.forEach(f => zip.file(f.name, f.blob));
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'KickBros ' + p.player + ' ' + ctTheme + '.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      ctReviewMsg(files.length + ' slides downloaded (' + ctTheme + ').');
+    } catch (e) {
+      console.error('content download', e);
+      ctReviewMsg(e.user ? e.message : 'Couldn’t make the slides: ' + ((e && e.message) || e), true);
+    } finally {
+      ctBusy = false;
+      ctUpdateBlockers(ctLastAssets);
+    }
+  }
+  function ctCanShareFiles() {
+    try {
+      if (!navigator.canShare || !window.matchMedia('(pointer: coarse)').matches) return false;
+      return navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/jpeg' })], 'x.jpg', { type: 'image/jpeg' })] });
+    } catch (e) { return false; }
+  }
+  async function ctShare() {
+    const p = ctCur;
+    if (!p || ctBusy) return;
+    ctBusy = true;
+    ctUpdateBlockers(ctLastAssets);
+    ctReviewMsg('Making the slides…');
+    try {
+      ctFlushSave();
+      const files = (await ctBuildFiles(p)).map(f => new File([f.blob], f.name, { type: 'image/jpeg' }));
+      ctReviewMsg('');
+      await navigator.share({ files });
+    } catch (e) {
+      if (e && e.name === 'AbortError') ctReviewMsg('');
+      else ctReviewMsg(e && e.user ? e.message : 'Couldn’t share: ' + ((e && e.message) || e) + '. Try Download.', true);
+    } finally {
+      ctBusy = false;
+      ctUpdateBlockers(ctLastAssets);
+    }
+  }
+  function ctMarkPosted() {
+    const p = ctCur;
+    if (!p || p.status === 'posted') return;
+    askConfirm({ title: 'Mark as posted?', text: p.player + ' moves to Posted, and the Backlog sheet says so.', button: 'Mark as posted', onConfirm: async () => {
+      ctFlushSave();
+      const now = new Date().toISOString(), title = ctPostTitle(p);
+      const { error } = await db.from('content_pitches').update({ status: 'posted', posted_at: now, updated_at: now }).eq('id', p.id);
+      if (error) { ctReviewMsg('Couldn’t save that: ' + error.message, true); return; }
+      Object.assign(p, { status: 'posted', posted_at: now });
+      const pi = await db.from('content_post_ideas').update({ status: 'Posted', post: title, updated_at: now }).eq('pitch_id', p.id);
+      if (pi.error) console.error('post idea posted', pi.error);
+      ctBuildReview();
+      ctReviewMsg('Marked as posted.');
+      await ctSyncSheetRows(p, title);
+      ctSheetPush();
+    } });
+  }
+
+  // ---- Our photos (private bucket our-photos) ----
+  function ctOpenOur() {
+    el('ctOurMsg').textContent = '';
+    const dl = el('ctBrandList');
+    dl.textContent = '';
+    const names = new Set(Object.keys(BRANDS).map(k => BRANDS[k].name));
+    ctOur.forEach(r => names.add(r.brand));
+    Array.from(names).sort().forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+    el('ctOurOverlay').classList.add('open');
+    ctRenderOur();
+  }
+  function ctRenderOur() {
+    const list = el('ctOurList');
+    list.textContent = '';
+    if (!ctOur.length) { list.appendChild(ctEl('p', 'ct-sub', 'No photos yet.')); return; }
+    const groups = {};
+    ctOur.forEach(r => { (groups[r.brand] = groups[r.brand] || []).push(r); });
+    Object.keys(groups).sort().forEach(b => {
+      list.appendChild(ctEl('div', 'cr-also-head', b + ' (' + groups[b].length + ')'));
+      const g = ctEl('div', 'ct-our-grid');
+      groups[b].forEach(r => {
+        const t = ctEl('div', 'ct-our-tile');
+        const im = ctEl('img');
+        im.alt = '';
+        im.loading = 'lazy';
+        ctSignedUrl('our-photos', r.path).then(u => { if (u) im.src = u; });
+        t.appendChild(im);
+        t.appendChild(ctEl('span', null, r.item || ''));
+        const row = ctEl('div', 'ct-our-acts');
+        const re = ctEl('button', 'cr-mini', 'Brand');
+        re.type = 'button';
+        re.addEventListener('click', () => ctRetagOur(r));
+        const del = ctEl('button', 'cr-mini', 'Delete');
+        del.type = 'button';
+        del.addEventListener('click', () => askConfirm({ title: 'Delete this photo?', text: 'It’s removed from Our photos for good.', button: 'Delete', onConfirm: () => ctDeleteOur(r) }));
+        row.appendChild(re);
+        row.appendChild(del);
+        t.appendChild(row);
+        g.appendChild(t);
+      });
+      list.appendChild(g);
+    });
+  }
+  async function ctRetagOur(r) {
+    const brand = window.prompt('Brand for this photo', r.brand);
+    if (brand == null || !brand.trim()) return;
+    const item = window.prompt('Item (optional)', r.item || '');
+    const patch = { brand: ctBrandLabel(brand.trim()), item: item == null ? r.item : (item.trim() || null) };
+    const { error } = await db.from('content_our_photos').update(patch).eq('id', r.id);
+    if (error) { el('ctOurMsg').textContent = 'Couldn’t save: ' + error.message; return; }
+    Object.assign(r, patch);
+    ctRenderOur();
+    ctRenderLists();
+  }
+  async function ctDeleteOur(r) {
+    const rm = await db.storage.from('our-photos').remove([r.path]);
+    if (rm.error) { el('ctOurMsg').textContent = 'Couldn’t delete the file: ' + rm.error.message; return; }
+    const { error } = await db.from('content_our_photos').delete().eq('id', r.id);
+    if (error) { el('ctOurMsg').textContent = 'Couldn’t delete: ' + error.message; return; }
+    ctOur = ctOur.filter(x => x !== r);
+    ctOurCache.delete(r.path);
+    ctRenderOur();
+    ctRenderLists();
+  }
+  async function ctFileToJpeg(file, max) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImageFrom(url);
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('couldn’t read the photo'))), 'image/jpeg', 0.88));
+      return { blob, w: c.width, h: c.height };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function ctUploadOur(files) {
+    const msg = el('ctOurMsg');
+    const brand = ctBrandLabel(el('ctOurBrand').value.trim());
+    if (!brand) { msg.textContent = 'Type the brand first.'; el('ctOurBrand').focus(); return; }
+    const item = el('ctOurItem').value.trim() || null;
+    let done = 0;
+    for (const file of files) {
+      msg.textContent = 'Uploading ' + (done + 1) + ' of ' + files.length + '…';
+      try {
+        const j = await ctFileToJpeg(file, 1600);
+        const path = crypto.randomUUID() + '.jpg';
+        const up = await db.storage.from('our-photos').upload(path, j.blob, { contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        const { data, error } = await db.from('content_our_photos').insert({ path, brand, item, w: j.w, h: j.h }).select().single();
+        if (error) { await db.storage.from('our-photos').remove([path]); throw error; }
+        ctOur.unshift(data);
+        done++;
+      } catch (e) {
+        console.error('our photo upload', e);
+        const m = (e && e.message) || String(e);
+        msg.textContent = /bucket|not found/i.test(m) ? 'The our-photos folder isn’t in Supabase yet: run migration/content.sql.' : 'Couldn’t upload ' + file.name + ': ' + m;
+        break;
+      }
+    }
+    if (done) msg.textContent = done + ' photo' + (done === 1 ? '' : 's') + ' added to ' + brand + '.';
+    ctRenderOur();
+    ctRenderLists();
+    if (ctCur) { ctBuildReview(); ctScheduleRender(0); }
+  }
+
+  // ---- wiring ----
+  el('ctBack').addEventListener('click', () => switchTab('home'));
+  el('crBack').addEventListener('click', () => { ctLeave(); switchTab('content'); });
+  el('ctPoolBtn').addEventListener('click', ctOpenPool);
+  el('ctPoolClose').addEventListener('click', () => el('ctPoolOverlay').classList.remove('open'));
+  el('ctPoolOverlay').addEventListener('click', e => { if (e.target === el('ctPoolOverlay')) el('ctPoolOverlay').classList.remove('open'); });
+  el('ctPoolSeg').querySelectorAll('button').forEach(b => {
+    b.dataset.label = b.textContent;
+    b.addEventListener('click', () => { ctPoolTab = b.dataset.v; ctRenderPool(); });
+  });
+  el('ctPoolSearch').addEventListener('input', ctRenderPool);
+  el('ctPinClose').addEventListener('click', () => el('ctPinOverlay').classList.remove('open'));
+  el('ctPinOverlay').addEventListener('click', e => { if (e.target === el('ctPinOverlay')) el('ctPinOverlay').classList.remove('open'); });
+  el('ctPinSave').addEventListener('click', () => { const d = el('ctPinDate').value; if (/^\d{4}-\d{2}-\d{2}$/.test(d)) ctSavePin(d); });
+  el('ctUnpin').addEventListener('click', () => ctSavePin(null));
+  el('ctOurBtn').addEventListener('click', ctOpenOur);
+  el('ctOurClose').addEventListener('click', () => el('ctOurOverlay').classList.remove('open'));
+  el('ctOurOverlay').addEventListener('click', e => { if (e.target === el('ctOurOverlay')) el('ctOurOverlay').classList.remove('open'); });
+  el('ctOurPick').addEventListener('click', () => {
+    if (!el('ctOurBrand').value.trim()) { el('ctOurMsg').textContent = 'Type the brand first.'; el('ctOurBrand').focus(); return; }
+    el('ctOurFile').click();
+  });
+  el('ctOurFile').addEventListener('change', () => {
+    const files = Array.from(el('ctOurFile').files || []);
+    el('ctOurFile').value = '';
+    if (files.length && db) ctUploadOur(files);
+  });
+  el('crThemeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    ctTheme = b.dataset.v === 'light' ? 'light' : 'dark';
+    try { localStorage.setItem(CT_THEME_KEY, ctTheme); } catch (e) { /* fine */ }
+    scSetSeg('crThemeSeg', ctTheme);
+    ctScheduleRender(0);
+  }));
+  el('crCaption').addEventListener('input', () => { if (!ctCur) return; ctCur.caption = el('crCaption').value; ctQueueSave(); });
+  el('crCaptionReset').addEventListener('click', () => { if (!ctCur) return; ctCur.caption = null; el('crCaption').value = ctDefaultCaption(ctCur); ctQueueSave(); });
+  el('crCaptionCopy').addEventListener('click', async () => {
+    const t = el('crCaption').value;
+    try { await navigator.clipboard.writeText(t); el('crCaptionCopy').textContent = 'Copied'; }
+    catch (e) { el('crCaption').select(); el('crCaptionCopy').textContent = 'Select and copy it'; }
+    setTimeout(() => { el('crCaptionCopy').textContent = 'Copy caption'; }, 2000);
+  });
+  el('crDownload').addEventListener('click', ctDownload);
+  el('crShare').addEventListener('click', ctShare);
+  el('crPosted').addEventListener('click', ctMarkPosted);
+  el('crReprice').addEventListener('click', () => {
+    if (!ctCur) return;
+    ctCur.items.forEach(it => { if (!it.our_typed) it.our_price = null; });
+    ctPricePitch(ctCur);
+  });
+  (function ctSettingsField() {
+    const inp = el('setMarketBrands');
+    let v = null;
+    try { v = localStorage.getItem(CT_MARKET_KEY); } catch (e) { /* fine */ }
+    inp.value = v == null ? CT_MARKET_DEFAULT : v;
+    inp.addEventListener('input', () => { try { localStorage.setItem(CT_MARKET_KEY, inp.value); } catch (e) { /* fine */ } });
+  })();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && document.body.dataset.tab === 'content' && ctDay && ctDay.day !== londonToday()) ctOpen();
+  });
 
   // A #setup= link was opened: show Settings with what happened.
   if (setupResult && setupResult.locked) {

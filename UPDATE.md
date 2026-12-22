@@ -6,6 +6,36 @@ is for tracking progress at a glance — for the technical "how it works" refere
 
 ---
 
+## 2026-12-22 — Content: daily footballer-fit posts
+
+- **New "Content" tile on Home**, next to Marketplace. Each day it offers **3 pitches** (a
+  footballer's fit, from three different players where possible). Pick one; the other two stay for
+  later days. You can also skip a day, pin a pitch to a date, or browse the whole pool (and the
+  archive: pitches nobody picked for 4 weeks).
+- **On pick, the Hub prices every item with its normal check.** Each item becomes a catalog product
+  (or is matched to one you already have). Our price is the Hub's sale price; the comparison is UK
+  retail, or the **market price** for Chanel, Goyard and Hermès (that list is in Settings → Pricing).
+  "Market price: to confirm" stops the download until it's filled in. A market price you type is
+  saved to the catalog; our price you type is saved to that post only.
+- **The slides**, 1080×1350, dark and light, matching the Matchday Issue: cover, one slide per item
+  (photo, circle zoom on a detail, number, name, the fact, price breakdown, "We can also get" with
+  2–3 same-brand products), then "Sourced & similar" from **Our photos** (your own photos, KickBros
+  card in shot, uploaded from the Content screen). No links anywhere; "Prices subject to change" and
+  the photo credit (Instagram or TikTok icon + handle) on every slide.
+- **Everything is editable** before download (names, facts, cover lines, prices, photo crop, where
+  the zoom circle sits (tap the preview), order, leave an item off). **Download** gives a zip of
+  `01-cover.jpg`, `02-…`; on a phone, **Share** sends them straight to Photos/Instagram. The caption
+  (with credits) is ready to copy. **Mark as posted** when it's up.
+- **The Backlog sheet** stays in step: the Hub is the master copy and rewrites the sheet's tabs
+  after each scout run, pick and post. Players and Sources you still edit in the sheet.
+- **The weekly scout** (Wednesdays 10:35, a Claude Code cloud task, so the Mac can be off) tops the
+  pool up to 21 pitches. It doesn't run yet: see the setup steps below, then one test run of 3
+  pitches before it's scheduled.
+- **One-time setup** (full steps in CLAUDE.md, "Content"): run `migration/content.sql` in Supabase;
+  make a Google service account and share the Backlog sheet with it as Editor (and stop sharing the
+  sheet with "anyone with the link"); add its key and the sheet's ID as Supabase function secrets and
+  deploy `content-sheets`; then the first import.
+
 ## 2026-12-18 — WTB "To quote": you as the middleman
 
 - **To quote no longer looks anything up on brand websites.** Each card is something a buyer wants

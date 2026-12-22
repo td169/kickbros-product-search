@@ -59,7 +59,8 @@ Catalog, Clients, Trips). It holds the "KICKBROS HUB" heading, the trip widget, 
 per row (`.home-tile`, `data-go` = the view to open via `switchTab`) and a full-width Settings
 strip. Settings has **no tab of its own**: it's still in the `views` map and `switchTab('settings')`
 still works (the "add your token" prompts use it), but `switchTab` highlights Home while it's open,
-and `#settingsBack` returns there. The Marketplace tile works the same way (`#mpBack`). Prices keeps its own "Prices" heading and pitch copy.
+and `#settingsBack` returns there. The Marketplace tile works the same way (`#mpBack`). So does Content
+(`#ctBack`; see "Content"). Prices keeps its own "Prices" heading and pitch copy.
 
 ### Two independent data-acquisition paths, chosen per brand
 
@@ -1834,6 +1835,185 @@ the tables exist the screen says to run this SQL; the script stops with the same
 They live only in Supabase and on the laptop. `.gitignore` covers `WAExport_*/`, `*.zip`,
 `_chat.txt` and the cache folders; check `git status` before every commit. Tests use synthetic
 files only.
+
+### Content (footballer fit carousels; Home tile, `#contentView`)
+
+Built 2026-12-22 from the user's spec (`kickbros-content-scout-and-slides.md`) and rulebook, now
+**`docs/content-rulebook.md`** (the rules: sources, how many pitches, style, credit, the sheet;
+where the old documents disagree, the rulebook wins). A weekly cloud scout finds designer pieces on
+footballers and saves **pitches** (one player's fit, its items and photos) to Supabase; every day
+the Hub offers 3, the user picks one, the Hub prices it with its own check, and the review screen
+makes the carousel (dark and light) as JPGs. A **tile on Home** right after Marketplace
+(`data-go="content"`), no tab of its own: like Settings/Marketplace it's in the `views` map and
+`switchTab` keeps Home highlighted. The review screen is a second view, `#contentReviewView`
+(`contentReview` in `views`), so leaving it through any tab runs `ctLeave()` (saves what's waiting).
+Code: the `ct*` functions, just before "A #setup= link was opened". `ctCur` (the pitch on the review
+screen) is a `var`, not `let`: `switchTab` reads it during start-up, before the module's `let`s exist.
+
+**Tables and buckets** (`migration/content.sql`, run once, re-runnable): `content_players`,
+`content_sources` (read from the sheet), `content_sightings`, `content_celebrities`,
+`content_items`, `content_post_ideas` (the sheet's tabs), `content_pitches`, `content_days` (one row
+per London date: `option_ids`, `picked_id`, `skipped`), `content_runs` (the scout's runs: status,
+pitches added, players, Apify $, Google searches, summary), `content_seen_posts` (Instagram posts
+already read), `content_our_photos`, `content_sheet_snapshots`; private buckets `content-photos`
+(the scout's photos) and `our-photos`. Until they exist the screen shows the SQL
+(`buildSqlSetupNote`). All in the nightly backup and Settings' backups.
+
+**Daily options** (`ctEnsureDay`, `ctChoose`, `ctRank`, `ctInPool`): the pool is `available`
+pitches, created within 4 weeks (`CT_STALE_DAYS`; the scout archives older ones) or pinned to today
+or earlier. Ranked pinned first, then priority (1 High … 3 Low), then newest `spotted_on`, then
+newest; three **different players** where the pool allows, else repeats. Today's row is upserted
+with `ignoreDuplicates`, so two devices opening Content the same morning get the same three. If an
+option is picked elsewhere or archived (or the morning had no pitches), the empty places are
+refilled; once a pick is made or the day skipped, the row is left alone. **Pick** sets the pitch to
+`picked` and its post idea to "In production"; the other two simply stay in the pool. Also: put it
+back (`ctUnpick`), skip the day (and undo), pin a pitch to a date (`#ctPinOverlay`; pinned to a
+later day it leaves the options until then), and the **pool** (`#ctPoolOverlay`: available /
+archived / posted, search; picking an archived pitch brings it back). "Pinned" and "Posted" lists
+under the options; the last scout run's card (`ctRenderRunCard`) shows its figures and summary.
+
+**Item kinds** (`ctKind`, from the scout's `status`): built, "In store only", "Archive"
+(discontinued), "Can't link", "Needs photo" and "Skip". Needs photo and Skip are never on slides
+(spec: "never guess": an item that can't be identified exactly is left off); any item can also be
+left off by hand (`it.off`). Slides = cover + one per item + closing, at most 20 (`CT_MAX_SLIDES`).
+
+**Pricing, on pick** (`ctPricePitch`, one item at a time, then the "also" products; nothing in
+parallel, so Serper stays one request at a time):
+- `ctProductFor` finds the item's **catalog product**: its saved `product_id`, else the catalog
+  row for its link (`pcLinkInfo` + `catalogMatchForLink`, then brand + sku), else (no link) same
+  brand and same name. None: a **new catalog product** is made, priced the normal way: Apify
+  (`extractInfo`) for a non-blocked brand with both links and an Apify key, then the Google lookups
+  (`lookupLinkPrices`, the same as Perfect conditions) for whatever is missing, and saved with the
+  card's figures (`ctFigures`: détaxe, sale, profit).
+- **Our price** = the product's `sale_price`, else `scSuggestedPrice` at today's rate (`ctRowPrice`).
+  **Comparison** = UK retail, except brands in Settings → Pricing → "Compare with market price"
+  (`#setMarketBrands`, `localStorage` `kickbros_content_market_brands`, default "Chanel, Goyard,
+  Hermès"), which use the product's `market_price`. In store only / Archive show that word as Retail
+  and always show the market price too (`ctPriceRows`). Each item can be switched per pitch
+  (`it.compare`).
+- **Editing** on the review screen: a market price is saved to the **catalog product**
+  (`ctSaveMarket`, `market_price` + source "Content, <date>"); our price, retail and everything
+  else are saved to the **pitch only** (`it.our_typed`), never the catalog, trips or other posts.
+  "Open in the catalog" / "Find a market price (Suggest / eBay)" open the product sheet
+  (`openProductDetail(entry, 'content')`); closing it re-reads the product (`ctAfterProductModal`).
+- **"We can also get"** (`ctSimilarFor`): 2 to 3 catalog products of the same brand with a photo
+  and a price (same kind of thing first: bag, shoe…), never one already in the pitch; fewer than 2:
+  the scout's `similar` links are priced the same way and become catalog products too. On the
+  review screen each can be removed, or another same-brand catalog product added (3 at most).
+
+**Download is blocked** (`ctBlockers`, listed on screen) by: a comparison price missing ("Market
+price: to confirm" / UK retail missing), our price missing, no items, over 20 slides, a photo that
+didn't load, or the fonts not loaded. **Warnings** (`ctWarnings`, don't block): two items showing
+the same crop of the same photo, and Our photos short for the closing slide (empty, no photos of a
+brand, under 6, other brands used to fill).
+
+**The slides** (`ctDrawSlide`, drawn by hand on a 1080x1350 canvas, `CT_THEMES` dark/light,
+`ctTheme` remembered in `kickbros_content_theme`). Matched against the blueprint (the user's first
+issue, Luca Williams-Barnett) by rendering that issue through the app and laying each slide beside
+the blueprint page; the blueprint images are in the gitignored `design/blueprint/` (a player's
+photos, never committed).
+- Fonts: **EB Garamond** (serif: masthead, names, cover lines) and **Anton** (the player's name and
+  prices) from Google Fonts, loaded only when Content opens (`ctLoadFonts`), plus Inter. Checked by
+  finding a loaded `FontFace` (`ctFontFaceLoaded`), not `document.fonts.check`, which says true for
+  a font that never loaded; not loaded = download blocked.
+- **Cover** (`ctDrawCover`): the photo full-bleed (cover photo and focus editable), the KICKBROS
+  masthead on top, issue name + season strap, left and right cover lines with a soft shadow
+  ("INSIDE"), "The pre-match fit of" + the name (fitted to the width), club · age, credit, KB logo +
+  SWIPE →.
+- **Item** (`ctDrawItem`, `CT_LAYOUT.full` / `.strip` when it has 2+ "also" products): header
+  strap with the page number, the photo (its own crop: focus x/y/zoom per item), a **circle zoom
+  beside it** with a gold line to the spot (`it.zoom` {x, y, r}; tap the preview to move it,
+  `ctTapCircle`), number + label ("01 · THE BAG"), the name (one line if it fits, else the brand on
+  its own line, never "Goyard Boston / 45"), the line, "THE PRICE BREAKDOWN" (+ NEW SEASON pill),
+  retail/market price in grey and **OUR PRICE** in the outlined box, the fact, the "We can also
+  get" strip, credit, "Prices subject to change" (45%), KB logo.
+- **Closing** (`ctDrawClosing`): "Sourced & similar", up to 6 **Our photos** (this issue's brands
+  first, taken in turn; choosable), "Seen it on a player? We'll source it. / SEND US A MESSAGE",
+  the disclaimer, @kickbrosofficial.
+- **No links on any slide.** The credit is the Instagram or TikTok icon (`ctIgIcon`/`ctTikTokIcon`,
+  drawn) and the handle. **Natural colour** (per photo, on by default when the scout marked a
+  filter): a per-channel 0.5/99.5% levels stretch (`ctNaturalise`). The background is the photo
+  blurred (by downscaling, since canvas `filter` isn't in Safari).
+- Photos come from the private bucket with `download()` (so the canvas isn't tainted); "also"
+  product photos through `scLoadProductImage` (weserv fallback); a failed one is a blocker.
+
+**Review screen** (`ctBuildReview`): previews at 540x675 (`ctRenderPreviews`, redrawn 250ms after
+an edit), dark/light switch, the blockers list, then per slide every field: cover text and photo,
+each item's name/label/line/fact/new season/kind/compare/prices/photo/crop/zoom/order/leave off,
+"also" products, closing photos (or reset to automatic). **Caption** (`ctDefaultCaption`: the
+hook, the numbered items, "Seen it on a player? We'll source it.", a 📸 credit per handle, "Prices
+subject to change" and the not-affiliated line, no links; editable, Copy, Reset). Saved 700ms
+after the last edit (`ctQueueSave`) to `content_pitches.items`/`cover`/`post`/`caption`.
+- **Download**: a zip (`KickBros <player> <dark|light>.zip`, JSZip) of `01-cover.jpg`,
+  `02-<item>.jpg`…, `NN-sourced-and-similar.jpg`, JPEG 92%. **Share** (phones, `navigator.share` with
+  the files) shows only where file sharing works on a touch device.
+- **Mark as posted** (asks first): pitch `posted`, its post idea "Posted" with the post's title,
+  `content_items` rows get UK price / our price / "Used in post", the built sightings "Used in
+  post", then the sheet is pushed.
+
+**Our photos** (`#ctOurOverlay`): our own item photos with the KickBros card in shot, for the
+closing slide, tagged by brand (the brand typed is tidied to the app's spelling, `ctBrandLabel`)
+and item. Uploaded as JPEG, 1600px long side, to the private `our-photos` bucket under a random
+name; re-tag, delete (row and file). Never brand or scraped photos.
+
+**The Backlog sheet** (`supabase/functions/content-sheets/index.ts`): the Hub is the source of
+truth and the sheet a **one-way mirror**, except Players and Sources, which the user edits in the
+sheet and the scout reads. `GET` → `{ fn, version, google, sheet }`. `POST {action:"push"}`
+rewrites Sightings, Archive, Items, Post Ideas and Celebrities from Supabase (each tab's old
+contents saved to `content_sheet_snapshots` first, newest 20 kept) and appends new Watchlist
+players; `pull` reads Players + Sources; `import` (`dry_run` true by default) is the first load of
+every tab into empty tables. Start Here, Weekly Runs and Players' "Sightings so far" formula are
+never touched. The app pushes after pricing and after Mark as posted (`ctSheetPush`, message in
+`#ctSheetMsg`); the scout pulls at start and pushes at the end. **The Google key and the sheet's ID
+are only Supabase function secrets** (`GOOGLE_SERVICE_ACCOUNT` = the whole JSON key,
+`BACKLOG_SHEET_ID`), never in the repo or the page: the repo is public. Errors: 503 `no_keys`, 502
+`google_failed`, 500 `db_failed`.
+
+**The weekly scout** (`scripts/content/scout.mjs`, steps in `docs/content-scout-task.md`, the
+prompt for a Claude Code **cloud** scheduled task, Wednesdays 10:35 UK): Claude does the looking and
+identifying; the script does the plumbing (`start [--limit N]`, `fetch` Instagram via Apify's
+`instagram-post-scraper`, `images` Google Images via Serper with agency/stock sources blocked
+(`AGENCY_RE`), `search`, `page`, `save`, `finish`, `status`). Working files are in
+`~/.kickbros-content/<run>/` (other people's photos: never in the repo). Pool topped up to 21
+available pitches; unpicked after 4 weeks → archived. Names only from the account, tags or caption,
+never a face. Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APIFY_TOKEN`, `SERPER_API_KEY`.
+
+**Setup, once** (the user's own accounts; nothing secret in the repo):
+1. Run `migration/content.sql` in the Supabase SQL editor.
+2. Google Cloud: a project, enable the **Google Sheets API**, create a **service account** (no
+   roles needed), add a JSON key. Share the Backlog sheet with the service account's email as
+   **Editor**, and make sure the sheet is shared with the two of them and the service account only
+   (General access: Restricted, not "Anyone with the link").
+3. Supabase → Edge Functions → Secrets: `GOOGLE_SERVICE_ACCOUNT` (the whole JSON file's contents)
+   and `BACKLOG_SHEET_ID` (the part of the sheet's link between `/d/` and `/edit`). Deploy
+   `content-sheets` (Via Editor, exactly that name; "Verify JWT" off if the anon key is
+   `sb_publishable_…`). Check: opening `<supabase url>/functions/v1/content-sheets` shows
+   `"google":true,"sheet":true`.
+4. First import: `POST {action:"import"}` (dry run) and read the counts, then `{action:"import",
+   dry_run:false}`.
+5. Claude Code cloud environment for the scout: the four env vars above, network access to
+   api.apify.com, Instagram's CDNs (`*.cdninstagram.com`, `*.fbcdn.net`), google.serper.dev, the
+   Supabase host and image hosts. Do one test run (`--limit 3`) and look at the slides and the cost
+   **before** creating the Wednesday schedule; then turn off the old desktop "KickBros Wednesday
+   scout".
+6. Upload our own photos to Our photos.
+
+**Tested** (2026-12-22, headless Chromium, fake Supabase/Storage, a stubbed content-sheets and
+Serper, synthetic players "Test Player One…Five" and generated images; 80 checks): SQL note,
+tile, options (different players, priority, stale left out, same after reload), pick, pricing
+(Goyard with no links → catalog product, Gucci matched by link, Prada priced through Serper into a
+new product with both links, also-products from the catalog), blockers and refused download, market
+price to the catalog / our price to the pitch, warnings, edits, reorder, tap to move the circle,
+fonts, both zips (names, 1080x1350), caption, leave off/add back, posted (sheet rows and push),
+pool/archive/pin, skip, Our photos upload and delete, the Settings field. The scout script against
+a fake Supabase/Apify/Serper (39 checks), the sheet function under Node with Google stubbed, the SQL
+on PGlite. The blueprint issue rendered through the app and compared by eye with the blueprint
+(dark and light). **Not run live**: no Google, Apify or Serper keys on the machine that built it;
+the real 3-pitch test run is the user's next step.
+
+**Not built**: the blueprint's group layouts (p03 collection list, p04 set grid, p05 two-up): the
+spec says one slide per item, so only cover, single-item and closing templates exist. Video is out
+of scope.
 
 ### Works the same in any country (and on a slow phone connection)
 
