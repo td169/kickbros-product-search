@@ -1989,8 +1989,10 @@ never a face. Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APIFY_TOKEN`, `SERPER_A
    `content-sheets` (Via Editor, exactly that name; "Verify JWT" off if the anon key is
    `sb_publishable_…`). Check: opening `<supabase url>/functions/v1/content-sheets` shows
    `"google":true,"sheet":true`.
-4. First import: `POST {action:"import"}` (dry run) and read the counts, then `{action:"import",
-   dry_run:false}`.
+4. Check and first import, from a terminal with `SUPABASE_URL`/`SUPABASE_ANON_KEY` set:
+   `node scripts/content/scout.mjs sheet` (says whether the function, key and sheet ID are there),
+   `node scripts/content/scout.mjs sheet --import` (dry run: counts per tab, nothing written), then
+   `... sheet --import --real`. The import fills only empty tables, so a second run changes nothing.
 5. Claude Code cloud environment for the scout: the four env vars above, network access to
    api.apify.com, Instagram's CDNs (`*.cdninstagram.com`, `*.fbcdn.net`), google.serper.dev, the
    Supabase host and image hosts. Do one test run (`--limit 3`) and look at the slides and the cost

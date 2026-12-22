@@ -13,6 +13,9 @@
 //   node scripts/content/scout.mjs save --file pitches.json [--dry-run]
 //   node scripts/content/scout.mjs finish --summary-file summary.md [--failed]
 //   node scripts/content/scout.mjs status                 the newest run and the pool
+//   node scripts/content/scout.mjs sheet                  is the content-sheets function set up?
+//   node scripts/content/scout.mjs sheet --import [--real] the sheet's first import (a dry run
+//                                                         unless --real: counts only)
 //
 // Environment: SUPABASE_URL, SUPABASE_ANON_KEY (always), APIFY_TOKEN (fetch), SERPER_API_KEY
 // (images, search). Nothing here prints a key.
@@ -512,6 +515,27 @@ async function cmdStatus() {
   out({ newest_run: runs[0] || null, pitches: by, in_progress: readState() });
 }
 
-const cmds = { start: cmdStart, fetch: cmdFetch, images: cmdImages, search: cmdSearch, page: cmdPage, save: cmdSave, finish: cmdFinish, status: cmdStatus };
-if (!cmds[cmd]) die('Usage: node scripts/content/scout.mjs start|fetch|images|search|page|save|finish|status (see the top of this file)');
+// The Backlog sheet's setup check and first import. The import fills only tables that are still
+// empty, so running it again after a real import changes nothing.
+async function cmdSheet() {
+  if (opt('import')) {
+    const real = !!opt('real');
+    const r = await sheetsFn('import', { dry_run: !real });
+    out(Object.assign({ mode: real ? 'real import' : 'dry run (nothing written; add --real to import)' }, r));
+    if (r.ok === false) process.exit(1);
+    return;
+  }
+  let res;
+  try { res = await fetch(sbBase() + '/functions/v1/content-sheets', { headers: sbHeaders() }); }
+  catch (e) { die('Couldn’t reach Supabase: ' + (e.message || e)); }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404) die('content-sheets isn’t deployed (see CLAUDE.md, "Content", setup step 3).');
+  if (res.status === 401) die('Supabase refused it (401): turn off "Verify JWT" for content-sheets.');
+  out(Object.assign({ http: res.status }, data,
+    data.google === false ? { fix: 'Add the GOOGLE_SERVICE_ACCOUNT secret in Supabase.' } : {},
+    data.sheet === false ? { fix_sheet: 'Add the BACKLOG_SHEET_ID secret in Supabase.' } : {}));
+}
+
+const cmds = { start: cmdStart, fetch: cmdFetch, images: cmdImages, search: cmdSearch, page: cmdPage, save: cmdSave, finish: cmdFinish, status: cmdStatus, sheet: cmdSheet };
+if (!cmds[cmd]) die('Usage: node scripts/content/scout.mjs start|fetch|images|search|page|save|finish|status|sheet (see the top of this file)');
 cmds[cmd]().catch(e => { console.error(String(e && e.stack || e)); process.exit(1); });
