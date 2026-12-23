@@ -1919,7 +1919,12 @@ photos, never committed).
 - **Cover** (`ctDrawCover`): the photo full-bleed (cover photo and focus editable), the KICKBROS
   masthead on top, issue name + season strap, left and right cover lines with a soft shadow
   ("INSIDE"), "The pre-match fit of" + the name (fitted to the width), club · age, credit, KB logo +
-  SWIPE →.
+  SWIPE →. **"Move the photo down"** (`cover.drop`, 0–0.3 of the height, `CT_COVER_MAX_DROP`): a
+  4:5 photo can't be cropped lower, so with the head at the very top the masthead sat across the
+  face (John Victor, first real test); the photo moves down, its bottom goes under the name, and the
+  gap above is the same photo blurred, feathered in. The scout sets it too (task doc). The cover
+  lines get a soft dark patch behind them (they sit below where the top shade has faded, and the
+  gold italic line couldn't be read over a crowd).
 - **Item** (`ctDrawItem`, `CT_LAYOUT.full` / `.strip` when it has 2+ "also" products): header
   strap with the page number, the photo (its own crop: focus x/y/zoom per item), a **circle zoom
   beside it** with a gold line to the spot (`it.zoom` {x, y, r}; tap the preview to move it,

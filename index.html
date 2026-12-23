@@ -18839,11 +18839,34 @@
     return min;
   }
 
+  const CT_COVER_MAX_DROP = 0.3;
   function ctDrawCover(ctx, p, A) {
     const c = p.cover || {}, idx = ctCoverIdx(p), img = A.photos[idx], ph = p.photos[idx];
     ctx.fillStyle = '#0b0b0b';
     ctx.fillRect(0, 0, CT_W, CT_H);
-    if (img) ctDrawFit(ctx, img, 0, 0, CT_W, CT_H, c.focus || { x: 0.5, y: 0.45 });
+    // "Move the photo down" (cover.drop, a share of the slide's height): for a photo whose head is
+    // right at the top, where the masthead would sit across the face (first real test, John Victor,
+    // 2026-12-23). A slide-shaped photo can't be cropped any lower, so the photo itself moves down
+    // (its bottom goes off the slide, under the name) and the gap above is the same photo blurred,
+    // feathered into it so there's no hard line.
+    const drop = Math.round(Math.max(0, Math.min(CT_COVER_MAX_DROP, Number(c.drop) || 0)) * CT_H);
+    if (img && drop > 0) ctx.drawImage(ctBlurred(img), -60, -60, CT_W + 120, CT_H + 120);
+    if (img) ctDrawFit(ctx, img, 0, drop, CT_W, CT_H, c.focus || { x: 0.5, y: 0.45 });
+    if (img && drop > 0) {
+      const feather = 110;
+      const t = document.createElement('canvas');
+      t.width = CT_W;
+      t.height = feather;
+      const tx = t.getContext('2d');
+      tx.drawImage(ctBlurred(img), -60, -60 - drop, CT_W + 120, CT_H + 120);
+      tx.globalCompositeOperation = 'destination-in';
+      const fg = tx.createLinearGradient(0, 0, 0, feather);
+      fg.addColorStop(0, 'rgba(0,0,0,1)');
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      tx.fillStyle = fg;
+      tx.fillRect(0, 0, CT_W, feather);
+      ctx.drawImage(t, 0, drop);
+    }
     let g = ctx.createLinearGradient(0, 0, 0, 470);
     g.addColorStop(0, 'rgba(0,0,0,0.62)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -19322,6 +19345,7 @@
       grid.appendChild(ctRange('Across', f.x ?? 0.5, 0, 1, 0.01, v => { f.x = v; ctEdited(); }));
       grid.appendChild(ctRange('Up / down', f.y ?? 0.45, 0, 1, 0.01, v => { f.y = v; ctEdited(); }));
       grid.appendChild(ctRange('Zoom', f.zoom || 1, 1, 3, 0.05, v => { f.zoom = v; ctEdited(); }));
+      grid.appendChild(ctRange('Move the photo down (head under KICKBROS)', Number(c.drop) || 0, 0, CT_COVER_MAX_DROP, 0.01, v => { c.drop = v; ctEdited(); }));
       edit.appendChild(grid);
       block.appendChild(edit);
       return block;

@@ -149,7 +149,10 @@ Write `~/.kickbros-content/<run id>/pitches.json`:
 - `photo`, `focus` and `zoom` use the photo's own coordinates, 0–1 from the top-left. `focus` is
   where the item slide's crop centres (`zoom` 1 = the whole photo fits, 1.5 = closer); `zoom` is
   the proof detail (logo, stamp, hardware) for the circle, `r` its radius as a share of the photo's
-  width. The cover's `focus` keeps the face below the masthead (top ~14% of the slide).
+  width. The cover's `focus` keeps the face below the masthead (top ~14% of the slide). A cover
+  photo already the slide's shape (4:5, like most Instagram posts) can't be cropped lower, so when
+  the head is in its top ~15%, set `"drop"` in `cover` (0.08–0.2, a share of the slide's height):
+  the photo moves down by that much and the gap above is filled with the same photo blurred.
 - `natural: true` when the photo has an Instagram filter on it (the Hub takes it off).
 - `sightings[].pitch` is the index of the pitch it was built into; leave it out otherwise.
 - Every item seen goes in `sightings` (whole-photo rule), even the ones not on a slide.
