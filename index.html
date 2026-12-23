@@ -1893,6 +1893,13 @@
   .ct-our-tile input[type=checkbox]{position:absolute;top:6px;right:6px;width:20px;height:20px;}
   .ct-our-acts{display:flex;gap:4px;}
   .ct-our-acts .cr-mini{padding:5px 6px;font-size:11px;flex:1;}
+  .ct-our-btns{display:flex;gap:8px;}
+  .ct-our-btns button{flex:1;}
+  .ct-our-btns button:disabled{opacity:.5;}
+  .ct-our-tagbar{display:flex;gap:8px;align-items:center;margin:4px 0 2px;}
+  .ct-our-tagbar input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--field-bg);color:var(--ink);}
+  .ct-our-tagbar button{white-space:nowrap;}
+  #ctOurOverlay.ct-drop .modal{outline:2px dashed var(--ink);outline-offset:-6px;}
 </style>
 </head>
 <body class="dock-open" data-tab="home">
@@ -2378,15 +2385,20 @@
       </div>
       <p class="pc-hint">Your own photos (KickBros card in shot) for the closing “Sourced &amp; similar” slide. Kept private in Supabase.</p>
       <div class="field">
-        <label for="ctOurBrand">Brand</label>
+        <label for="ctOurBrand">Brand <span class="hint">optional</span></label>
         <input type="text" id="ctOurBrand" list="ctBrandList" placeholder="Goyard" autocomplete="off">
       </div>
       <div class="field">
         <label for="ctOurItem">Item <span class="hint">optional</span></label>
         <input type="text" id="ctOurItem" placeholder="Saint Louis PM" autocomplete="off">
       </div>
-      <button type="button" class="btn-primary" id="ctOurPick" style="width:100%;">Choose photos</button>
+      <p class="pc-hint">Add a whole album at once: choose as many photos as you like, or a zip. A brand typed here goes on all of them; leave it empty for a mixed batch and tag them below. In a zip, folders named after a brand tag their photos for you (<i>Goyard/…</i>, or <i>Chanel/Classic Flap/…</i> for the item too). The same photo twice is only added once.</p>
+      <div class="ct-our-btns">
+        <button type="button" class="btn-primary" id="ctOurPick">Choose photos</button>
+        <button type="button" class="btn-secondary" id="ctOurZip">Upload a zip</button>
+      </div>
       <input type="file" id="ctOurFile" accept="image/*" multiple hidden>
+      <input type="file" id="ctOurZipFile" accept=".zip,application/zip,application/x-zip-compressed" multiple hidden>
       <datalist id="ctBrandList"></datalist>
       <p class="pc-hint" id="ctOurMsg"></p>
       <div id="ctOurList"></div>
@@ -18172,7 +18184,7 @@
     const avail = ctPitches.filter(p => p.status === 'available').length;
     el('ctPoolBtn').textContent = 'Pool (' + avail + ')';
     const byBrand = {};
-    ctOur.forEach(r => { byBrand[r.brand] = (byBrand[r.brand] || 0) + 1; });
+    ctOur.forEach(r => { const b = r.brand || 'no brand yet'; byBrand[b] = (byBrand[b] || 0) + 1; });
     const parts = Object.keys(byBrand).sort((a, b) => byBrand[b] - byBrand[a]).map(b => b + ' ' + byBrand[b]);
     el('ctOurSub').textContent = ctOur.length ? ctOur.length + ' photo' + (ctOur.length === 1 ? '' : 's') + ': ' + parts.join(', ') :
       'None yet. The closing “Sourced & similar” slide uses your own photos (KickBros card in shot), never brand photos.';
@@ -18636,6 +18648,7 @@
     const groups = brands.map(b => ctOur.filter(r => ctSameBrand(r.brand, b)));
     const out = [];
     for (let i = 0; out.length < 6 && groups.some(g => g[i]); i++) groups.forEach(g => { if (g[i] && out.length < 6) out.push(g[i]); });
+    ctOur.forEach(r => { if (out.length < 6 && r.brand && !out.includes(r)) out.push(r); });
     ctOur.forEach(r => { if (out.length < 6 && !out.includes(r)) out.push(r); });
     return out;
   }
@@ -19338,7 +19351,7 @@
           ctEdited();
         });
         t.appendChild(cb);
-        t.appendChild(ctEl('span', null, r.brand + (r.item ? ' · ' + r.item : '')));
+        t.appendChild(ctEl('span', null, (r.brand || 'No brand yet') + (r.item ? ' · ' + r.item : '')));
         g.appendChild(t);
       });
       if (!ctOur.length) g.appendChild(ctEl('p', 'ct-note', 'No photos in Our photos yet.'));
@@ -19709,7 +19722,7 @@
     const dl = el('ctBrandList');
     dl.textContent = '';
     const names = new Set(Object.keys(BRANDS).map(k => BRANDS[k].name));
-    ctOur.forEach(r => names.add(r.brand));
+    ctOur.forEach(r => { if (r.brand) names.add(r.brand); });
     Array.from(names).sort().forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); });
     el('ctOurOverlay').classList.add('open');
     ctRenderOur();
@@ -19719,17 +19732,47 @@
     list.textContent = '';
     if (!ctOur.length) { list.appendChild(ctEl('p', 'ct-sub', 'No photos yet.')); return; }
     const groups = {};
-    ctOur.forEach(r => { (groups[r.brand] = groups[r.brand] || []).push(r); });
-    Object.keys(groups).sort().forEach(b => {
-      list.appendChild(ctEl('div', 'cr-also-head', b + ' (' + groups[b].length + ')'));
+    ctOur.forEach(r => { const b = r.brand || ''; (groups[b] = groups[b] || []).push(r); });
+    // Photos uploaded without a brand ('' in the table, whose brand column can't be empty) come
+    // first, with one field to tag all of them, or only the ticked ones, at once.
+    Object.keys(groups).sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b))).forEach(b => {
+      const untagged = b === '';
+      list.appendChild(ctEl('div', 'cr-also-head', (untagged ? 'No brand yet' : b) + ' (' + groups[b].length + ')'));
+      const ticked = new Set();
+      let tagBtn = null;
+      if (untagged) {
+        const bar = ctEl('div', 'ct-our-tagbar');
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.id = 'ctOurTagBrand';
+        inp.setAttribute('list', 'ctBrandList');
+        inp.placeholder = 'Brand for these';
+        inp.autocomplete = 'off';
+        tagBtn = ctEl('button', 'btn-secondary', 'Tag all ' + groups[b].length);
+        tagBtn.type = 'button';
+        tagBtn.id = 'ctOurTagBtn';
+        tagBtn.addEventListener('click', () => ctTagOur(ticked.size ? groups[b].filter(r => ticked.has(r.id)) : groups[b], inp.value));
+        bar.appendChild(inp);
+        bar.appendChild(tagBtn);
+        list.appendChild(bar);
+      }
       const g = ctEl('div', 'ct-our-grid');
       groups[b].forEach(r => {
-        const t = ctEl('div', 'ct-our-tile');
+        const t = ctEl(untagged ? 'label' : 'div', 'ct-our-tile');
         const im = ctEl('img');
         im.alt = '';
         im.loading = 'lazy';
         ctSignedUrl('our-photos', r.path).then(u => { if (u) im.src = u; });
         t.appendChild(im);
+        if (untagged) {
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.addEventListener('change', () => {
+            if (cb.checked) ticked.add(r.id); else ticked.delete(r.id);
+            tagBtn.textContent = ticked.size ? 'Tag ' + ticked.size + ' ticked' : 'Tag all ' + groups[b].length;
+          });
+          t.appendChild(cb);
+        }
         t.appendChild(ctEl('span', null, r.item || ''));
         const row = ctEl('div', 'ct-our-acts');
         const re = ctEl('button', 'cr-mini', 'Brand');
@@ -19754,8 +19797,7 @@
     const { error } = await db.from('content_our_photos').update(patch).eq('id', r.id);
     if (error) { el('ctOurMsg').textContent = 'Couldn’t save: ' + error.message; return; }
     Object.assign(r, patch);
-    ctRenderOur();
-    ctRenderLists();
+    ctOurChanged();
   }
   async function ctDeleteOur(r) {
     const rm = await db.storage.from('our-photos').remove([r.path]);
@@ -19764,8 +19806,7 @@
     if (error) { el('ctOurMsg').textContent = 'Couldn’t delete: ' + error.message; return; }
     ctOur = ctOur.filter(x => x !== r);
     ctOurCache.delete(r.path);
-    ctRenderOur();
-    ctRenderLists();
+    ctOurChanged();
   }
   async function ctFileToJpeg(file, max) {
     const url = URL.createObjectURL(file);
@@ -19784,34 +19825,171 @@
       return { blob, w: c.width, h: c.height };
     } finally { URL.revokeObjectURL(url); }
   }
-  async function ctUploadOur(files) {
-    const msg = el('ctOurMsg');
-    const brand = ctBrandLabel(el('ctOurBrand').value.trim());
-    if (!brand) { msg.textContent = 'Type the brand first.'; el('ctOurBrand').focus(); return; }
-    const item = el('ctOurItem').value.trim() || null;
-    let done = 0;
-    for (const file of files) {
-      msg.textContent = 'Uploading ' + (done + 1) + ' of ' + files.length + '…';
-      try {
-        const j = await ctFileToJpeg(file, 1600);
-        const path = crypto.randomUUID() + '.jpg';
-        const up = await db.storage.from('our-photos').upload(path, j.blob, { contentType: 'image/jpeg' });
-        if (up.error) throw up.error;
-        const { data, error } = await db.from('content_our_photos').insert({ path, brand, item, w: j.w, h: j.h }).select().single();
-        if (error) { await db.storage.from('our-photos').remove([path]); throw error; }
-        ctOur.unshift(data);
-        done++;
-      } catch (e) {
-        console.error('our photo upload', e);
-        const m = (e && e.message) || String(e);
-        msg.textContent = /bucket|not found/i.test(m) ? 'The our-photos folder isn’t in Supabase yet: run migration/content.sql.' : 'Couldn’t upload ' + file.name + ': ' + m;
-        break;
-      }
-    }
-    if (done) msg.textContent = done + ' photo' + (done === 1 ? '' : 's') + ' added to ' + brand + '.';
+  function ctOurChanged() {
     ctRenderOur();
     ctRenderLists();
     if (ctCur) { ctBuildReview(); ctScheduleRender(0); }
+  }
+  async function ctTagOur(rows, text) {
+    const msg = el('ctOurMsg');
+    const brand = ctBrandLabel((text || '').trim());
+    if (!brand) { msg.textContent = 'Type the brand first.'; if (el('ctOurTagBrand')) el('ctOurTagBrand').focus(); return; }
+    if (!rows.length) return;
+    for (let i = 0; i < rows.length; i += 100) {
+      const part = rows.slice(i, i + 100);
+      const { error } = await db.from('content_our_photos').update({ brand }).in('id', part.map(r => r.id));
+      if (error) { msg.textContent = 'Couldn’t save: ' + error.message; ctOurChanged(); return; }
+      part.forEach(r => { r.brand = brand; });
+    }
+    msg.textContent = rows.length + ' photo' + (rows.length === 1 ? '' : 's') + ' tagged ' + brand + '.';
+    ctOurChanged();
+  }
+
+  // Bulk adding (user request 2026-12-23: "an album or a zip, not one by one"). Photos picked from
+  // the library (as many as wanted) or zips; a zip's folders named after a brand tag their photos
+  // ("Goyard/…"), and the folder under it names the item ("Chanel/Classic Flap/…"); else the brand
+  // typed in the sheet; else none yet ('': the column is not null), tagged afterwards in one go.
+  // A photo's file name is its SHA-256, so the same photo added twice is skipped.
+  const CT_BRAND_ALIASES = { lv: 'Louis Vuitton', ysl: 'Saint Laurent', bv: 'Bottega Veneta', vca: 'Van Cleef & Arpels', 'van cleef': 'Van Cleef & Arpels', tiffany: 'Tiffany & Co.' };
+  const CT_IMG_EXT = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
+  function ctBrandWords(s) {
+    return ' ' + normalizeBrandName(s || '').replace(/[^a-z0-9]+/g, ' ').replace(/\band\b/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  }
+  function ctKnownBrandList() {
+    const names = new Set(Object.keys(BRANDS).map(k => BRANDS[k].name));
+    GENERIC_BRANDS.forEach(([, n]) => names.add(n));
+    ctOur.forEach(r => { if (r.brand) names.add(r.brand); });
+    const list = Array.from(names).map(n => [ctBrandWords(n), n]);
+    Object.keys(CT_BRAND_ALIASES).forEach(a => list.push([ctBrandWords(a), CT_BRAND_ALIASES[a]]));
+    return list.filter(([w]) => w.trim().length >= 2).sort((a, b) => b[0].length - a[0].length);
+  }
+  // A known brand named in a folder or file name, as whole words ("lv_keepall" is LV, "olive" isn't).
+  function ctBrandIn(text, known) {
+    const w = ctBrandWords(text);
+    const hit = known.find(([k]) => w.includes(k));
+    return hit ? ctBrandLabel(hit[1]) : null;
+  }
+  function ctTagFromPath(path, known) {
+    const parts = String(path || '').split('/').filter(Boolean);
+    const file = (parts.pop() || '').replace(/\.[a-z0-9]+$/i, '');
+    for (let i = 0; i < parts.length; i++) {
+      const b = ctBrandIn(parts[i], known);
+      if (b) {
+        const next = parts[i + 1];
+        return { brand: b, item: next && !ctBrandIn(next, known) ? next.trim().slice(0, 80) : null };
+      }
+    }
+    return { brand: ctBrandIn(file, known), item: null };
+  }
+  async function ctOurHashName(blob) {
+    try {
+      const d = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+      return Array.from(new Uint8Array(d).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return crypto.randomUUID(); }
+  }
+  let ctOurBusy = false;
+  function ctOurButtons(on) {
+    el('ctOurPick').disabled = !on;
+    el('ctOurZip').disabled = !on;
+  }
+  async function ctOurAdd(fileList) {
+    const msg = el('ctOurMsg');
+    if (!db) { msg.textContent = 'Set up Supabase in Settings first.'; return; }
+    if (ctOurBusy) { msg.textContent = 'Still adding the last batch: wait for it to finish.'; return; }
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    ctOurBusy = true;
+    ctOurButtons(false);
+    try {
+      const entries = [];
+      let skipped = 0;
+      for (const f of files) {
+        if (/\.zip$/i.test(f.name) || /zip/i.test(f.type)) {
+          msg.textContent = 'Opening ' + f.name + '…';
+          try { await mpLoadJsZip(); }
+          catch (e) { msg.textContent = 'Couldn’t load the zip reader (' + e.message + '). Check the connection and try again.'; return; }
+          let zip;
+          try { zip = await window.JSZip.loadAsync(f); }
+          catch (e) { msg.textContent = 'Couldn’t open ' + f.name + ': it isn’t a zip, or it’s damaged.'; return; }
+          Object.keys(zip.files).sort().forEach(name => {
+            const z = zip.files[name];
+            if (z.dir || /(^|\/)__MACOSX\//.test(name) || /(^|\/)\._/.test(name) || /(^|\/)\.DS_Store$/.test(name)) return;
+            if (!CT_IMG_EXT.test(name)) { skipped++; return; }
+            entries.push({ name: name.split('/').pop(), path: name, get: () => z.async('blob') });
+          });
+        } else if (/^image\//.test(f.type) || CT_IMG_EXT.test(f.name)) {
+          entries.push({ name: f.name, path: f.name, get: async () => f });
+        } else skipped++;
+      }
+      if (!entries.length) {
+        msg.textContent = 'No photos found' + (skipped ? ' (' + skipped + ' other file' + (skipped === 1 ? '' : 's') + ' left out)' : '') + '.';
+        return;
+      }
+      await ctUploadOur(entries, skipped);
+    } finally {
+      ctOurBusy = false;
+      ctOurButtons(true);
+    }
+  }
+  async function ctUploadOur(entries, skipped) {
+    const msg = el('ctOurMsg');
+    const typedBrand = ctBrandLabel(el('ctOurBrand').value.trim()) || '';
+    const typedItem = el('ctOurItem').value.trim() || null;
+    const known = ctKnownBrandList();
+    const inFlight = new Set();
+    const failed = [];
+    const byBrand = {};
+    let next = 0, added = 0, already = 0, stop = null;
+    async function one(en) {
+      const tag = ctTagFromPath(en.path, known);
+      const brand = tag.brand || typedBrand;
+      const item = tag.item || typedItem;
+      const src = await en.get();
+      const path = (await ctOurHashName(src)) + '.jpg';
+      if (inFlight.has(path) || ctOur.some(r => r.path === path)) { already++; return; }
+      inFlight.add(path);
+      try {
+        const j = await ctFileToJpeg(src, 1600);
+        const up = await db.storage.from('our-photos').upload(path, j.blob, { contentType: 'image/jpeg' });
+        // Already there from a batch that stopped part-way: same photo, same name, so it's fine.
+        if (up.error && !/exists|duplicate/i.test(up.error.message || '')) throw up.error;
+        const { data, error } = await db.from('content_our_photos').insert({ path, brand, item, w: j.w, h: j.h }).select().single();
+        if (error) { await db.storage.from('our-photos').remove([path]); throw error; }
+        ctOur.unshift(data);
+        added++;
+        const k = brand || 'no brand yet';
+        byBrand[k] = (byBrand[k] || 0) + 1;
+      } finally { inFlight.delete(path); }
+    }
+    // Two at a time: quicker than one by one, light enough for a phone decoding big photos.
+    async function worker() {
+      while (!stop && next < entries.length) {
+        const en = entries[next++];
+        msg.textContent = 'Adding ' + Math.min(added + already + failed.length + 1, entries.length) + ' of ' + entries.length + '…';
+        try { await one(en); }
+        catch (e) {
+          console.error('our photo upload', en.name, e);
+          const m = (e && e.message) || String(e);
+          // Supabase refusing (no bucket, no table, a policy) stops the batch; a bad photo doesn't.
+          if (/bucket|schema cache|relation|row-level|policy|jwt|unauthori|forbidden/i.test(m)) stop = m;
+          else failed.push(en.name);
+        }
+      }
+    }
+    await Promise.all([worker(), worker()]);
+    const parts = [];
+    if (stop) parts.push(/bucket|schema cache|relation/i.test(stop) ? 'The our-photos folder or table isn’t in Supabase yet: run migration/content.sql' : 'Supabase refused the upload (' + stop + ')');
+    if (added) parts.push(added + ' photo' + (added === 1 ? '' : 's') + ' added (' + Object.keys(byBrand).map(b => b + ' ' + byBrand[b]).join(', ') + ')');
+    if (already) parts.push(already + ' already in Our photos');
+    if (failed.length) {
+      parts.push(failed.length + ' couldn’t be read: ' + failed.slice(0, 5).join(', ') + (failed.length > 5 ? '…' : '') +
+        (failed.some(n => /\.hei[cf]$/i.test(n)) ? ' (for HEIC photos, choose them from the photo library instead: that turns them into JPEGs)' : ''));
+    }
+    if (skipped) parts.push(skipped + ' other file' + (skipped === 1 ? '' : 's') + ' left out');
+    const untagged = ctOur.filter(r => !r.brand).length;
+    if (untagged && added) parts.push(untagged + ' need' + (untagged === 1 ? 's' : '') + ' a brand: tag them below');
+    msg.textContent = (parts.length ? parts.join('. ') : 'Nothing added') + '.';
+    ctOurChanged();
   }
 
   // ---- wiring ----
@@ -19832,15 +20010,27 @@
   el('ctOurBtn').addEventListener('click', ctOpenOur);
   el('ctOurClose').addEventListener('click', () => el('ctOurOverlay').classList.remove('open'));
   el('ctOurOverlay').addEventListener('click', e => { if (e.target === el('ctOurOverlay')) el('ctOurOverlay').classList.remove('open'); });
-  el('ctOurPick').addEventListener('click', () => {
-    if (!el('ctOurBrand').value.trim()) { el('ctOurMsg').textContent = 'Type the brand first.'; el('ctOurBrand').focus(); return; }
-    el('ctOurFile').click();
-  });
-  el('ctOurFile').addEventListener('change', () => {
-    const files = Array.from(el('ctOurFile').files || []);
-    el('ctOurFile').value = '';
-    if (files.length && db) ctUploadOur(files);
-  });
+  el('ctOurPick').addEventListener('click', () => el('ctOurFile').click());
+  el('ctOurZip').addEventListener('click', () => el('ctOurZipFile').click());
+  ['ctOurFile', 'ctOurZipFile'].forEach(id => el(id).addEventListener('change', () => {
+    const files = Array.from(el(id).files || []);
+    el(id).value = '';
+    if (files.length) ctOurAdd(files);
+  }));
+  // On a computer, photos or zips can be dropped onto the sheet.
+  (function ctOurDrop() {
+    const ov = el('ctOurOverlay');
+    const hasFiles = e => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+    ov.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); ov.classList.add('ct-drop'); });
+    ov.addEventListener('dragleave', e => { if (!e.relatedTarget || !ov.contains(e.relatedTarget)) ov.classList.remove('ct-drop'); });
+    ov.addEventListener('drop', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      ov.classList.remove('ct-drop');
+      ctOurAdd(Array.from(e.dataTransfer.files || []));
+    });
+  })();
   el('crThemeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     ctTheme = b.dataset.v === 'light' ? 'light' : 'dark';
     try { localStorage.setItem(CT_THEME_KEY, ctTheme); } catch (e) { /* fine */ }

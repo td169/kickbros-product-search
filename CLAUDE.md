@@ -1952,9 +1952,25 @@ after the last edit (`ctQueueSave`) to `content_pitches.items`/`cover`/`post`/`c
   post", then the sheet is pushed.
 
 **Our photos** (`#ctOurOverlay`): our own item photos with the KickBros card in shot, for the
-closing slide, tagged by brand (the brand typed is tidied to the app's spelling, `ctBrandLabel`)
-and item. Uploaded as JPEG, 1600px long side, to the private `our-photos` bucket under a random
-name; re-tag, delete (row and file). Never brand or scraped photos.
+closing slide, tagged by brand (tidied to the app's spelling, `ctBrandLabel`) and item. Uploaded as
+JPEG, 1600px long side, to the private `our-photos` bucket; re-tag, delete (row and file). Never
+brand or scraped photos.
+- **Added in bulk** (user instruction 2026-12-23: "an album or a zip, not one by one";
+  `ctOurAdd`/`ctUploadOur`): "Choose photos" takes any number from the library, "Upload a zip"
+  takes zips (JSZip, `mpLoadJsZip`), and on a computer both can be dropped onto the sheet. Two
+  uploads at a time. The brand is optional: a zip folder named after a known brand tags its photos
+  (`ctTagFromPath`: `Goyard/…`; the folder under it is the item, `Chanel/Classic Flap/…`), so does a
+  file name with a brand in it (`lv_keepall.jpg`; whole words only, `ctBrandIn`, from `BRANDS`,
+  `GENERIC_BRANDS`, brands already used and `CT_BRAND_ALIASES` LV/YSL/BV/VCA), else the brand typed
+  in the sheet, else none yet.
+- **No brand yet** is `brand = ''` (the column is `not null`, so no SQL change). Those photos are
+  listed first with one field to tag all of them or the ticked ones (`ctTagOur`), and the closing
+  slide only uses them after every tagged photo.
+- **The same photo twice is added once**: a photo's file name is the first 32 hex of the original
+  file's SHA-256 (older uploads kept their random names). A file already in the bucket from a batch
+  that stopped part-way counts as uploaded. A photo that can't be read (HEIC outside Safari, a
+  broken file) is listed and skipped; Supabase refusing (no bucket/table, a policy) stops the batch
+  with the setup message. Tested headless with synthetic images and a fake Supabase (31 checks).
 
 **The Backlog sheet** (`supabase/functions/content-sheets/index.ts`): the Hub is the source of
 truth and the sheet a **one-way mirror**, except Players and Sources, which the user edits in the
