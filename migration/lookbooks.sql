@@ -13,12 +13,17 @@ create table if not exists lookbooks (
   currency text default 'GBP' check (currency in ('GBP', 'EUR', 'USD', 'AED')),
   -- The pages in order. Each is a snapshot, so editing it never changes the catalog:
   --   { id, type: 'product', src: 'catalog' | 'custom', product_id, brand, name,
-  --     price (GBP, whole pounds, null = "Price on request"), price_from, image_url }
+  --     price (GBP, whole pounds, null = "Price on request"), price_from, image_url,
+  --     market_price, market_from (Goyard with client pricing: where its market price came from) }
   --   { id, type: 'section', title }
   items jsonb default '[]'::jsonb,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
+
+-- Added 2026-12-24: the lookbook's own settings, { per: products per page (1 to 6),
+-- client: client pricing on }. Until this column exists the app keeps them on the device.
+alter table lookbooks add column if not exists settings jsonb not null default '{}'::jsonb;
 
 alter table lookbooks enable row level security;
 do $$ begin

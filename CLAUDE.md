@@ -1151,7 +1151,31 @@ lookbook). Code: the `lb*` functions just before the `#setup=` handling at the e
   optional subtitle. Section page: a title. Product page: the photo contained in a 1000x1000 box,
   then brand, name (2 lines at most), our price; no photo (or one that won't load) puts the words
   mid-page and the message says which. Optional footer line on every page. **Never a saving, RRP,
-  profit or source.** Letter spacing is drawn character by character (`lbDrawText`), since canvas
+  profit or source.**
+- **Products per page** (user request 2026-12-24, `book.per`, 1 to 6, `#lbPerSeg`): 1 is the page
+  above (`lbDrawOne`, unchanged); 2 one above the other; 3-4 two across, two down; 5-6 two across,
+  three down (`LB_GRID`, `lbDrawGrid`: smaller words, each photo contained in its cell and set on
+  its bottom so the words sit just under it; a short last row is centred; no photo = the words in
+  the middle of the cell). `lbPages` groups them: a section page is still a page of its own, and
+  the products after it start a new page. The page count in the editor and the PDF follow it.
+- **Client pricing** (same request, `book.client`, `#lbClient`): the PDF shows our price + 5%,
+  to the nearest £5 (`ctRound5`). **Goyard** (`LB_MARKET_BRANDS`; the brand, or the name when a
+  custom product has no brand) is **10% under its market price** instead, "like on the content":
+  `market_price` on the page, refreshed from the catalog product's whenever the lookbook opens or
+  the PDF is made; a page with none that was never looked up gets `mktLowestNew` (Google
+  Shopping, lowest new from your sellers, one search at a time, `lbFillMarket`), saved to the page
+  and to the catalog product when it has none (never replacing one). With no market price it's
+  our price + 5% and the row and the PDF message say so; "Find … on Google Shopping" searches
+  again on purpose. The page sheet shows the market price (Goyard only, client pricing on) with
+  where it came from (`market_from`) and a Google Shopping button; a typed one is saved to the
+  catalog too ("Lookbook, <date>"). So the market price is the one thing a lookbook writes to
+  `products`; everything else on a page is still a snapshot. Rows say "Client £1,350 · 10% under
+  market £1,500 · our £1,185", warn "under our price" and "no market price yet". Only Goyard: the
+  Content setting "Compare with market price" (Chanel, Goyard, Hermès) isn't used here.
+- **Settings are stored** in `lookbooks.settings` (jsonb `{ per, client }`, added to
+  `migration/lookbooks.sql`, re-runnable). Until that column exists (`lbSettingsCol`, from a read
+  or a PGRST204 on save, `lbUpsert` then saves without it) they're kept on the device
+  (`localStorage` `kickbros_lookbook_settings`, by id) and the editor shows the SQL. Letter spacing is drawn character by character (`lbDrawText`), since canvas
   `letterSpacing` isn't in every Safari. Inter 300 was added to the Google Fonts link for it; the
   weights used are awaited with `document.fonts.load` first.
 - **Prices**: stored per page in GBP, whole pounds; `null` prints "Price on request". From the
@@ -1172,6 +1196,13 @@ lookbook). Code: the `lb*` functions just before the `#setup=` handling at the e
   photo file needs Supabase. In the nightly backup and Settings' backups.
 - **Share PDF** (`navigator.share` with the file, shown only where `canShare` accepts it, i.e. the
   phone) and **Download PDF**; file name `KickBros Lookbook - <title>.pdf`. Delete asks first.
+- **Settings tested** (2026-12-24, headless, fake Supabase, synthetic catalog, Google Shopping
+  stubbed with a saved answer; 66 checks): 1 to 6 per page (page counts, photo positions, short
+  rows centred, pages looked at), client prices (+5% to £5, Goyard from the catalog's market price
+  and from Google Shopping, saved to the catalog only when empty, typed, none found, the Find
+  button, one search at a time, none with client pricing off), the PDF's prices in £ and €, the
+  table without the settings column (kept on the device, SQL shown) and with it, no table at all,
+  delete; the SQL on PGlite (fresh, and an old table keeping its rows).
 - **Tested** (2026-12-18, headless, fake Supabase, made-up catalog and photos): table missing then
   created (device copy moved in), catalog multi-add with sale/suggested/no price, custom product
   with an uploaded photo, section page reordered, a broken photo, edits not touching the catalog,

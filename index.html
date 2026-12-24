@@ -1308,6 +1308,11 @@
   .lb-make [hidden]{display:none !important;}
   .lb-make .btn-primary:disabled{opacity:.5;cursor:default;}
   .lb-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+  .lb-client .ct-check{padding:4px 0 2px;}
+  .lb-client #lbMarketBtn{display:block;margin-top:2px;text-align:left;}
+  .lb-client [hidden], #lbItemMarketWrap[hidden], #lbItemMarketWrap [hidden]{display:none !important;}
+  #lbItemMarketBtn{display:block;margin-top:2px;text-align:left;}
+  #lbMarketMsg:empty, #lbItemMarketNote:empty{display:none;}
   .lb-preview:empty{display:none;}
   .lb-preview img{width:100%;aspect-ratio:1240/1754;object-fit:contain;background:#fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.18);}
   .lb-delete{display:block;margin:26px auto 10px;color:var(--danger);}
@@ -2206,6 +2211,24 @@
       </div>
       <p class="pc-hint" id="lbCurNote"></p>
     </div>
+    <div class="field">
+      <label id="lbPerLabel">Products per page</label>
+      <div class="seg" id="lbPerSeg" role="radiogroup" aria-labelledby="lbPerLabel">
+        <button type="button" role="radio" data-v="1" aria-checked="true">1</button>
+        <button type="button" role="radio" data-v="2" aria-checked="false">2</button>
+        <button type="button" role="radio" data-v="3" aria-checked="false">3</button>
+        <button type="button" role="radio" data-v="4" aria-checked="false">4</button>
+        <button type="button" role="radio" data-v="5" aria-checked="false">5</button>
+        <button type="button" role="radio" data-v="6" aria-checked="false">6</button>
+      </div>
+      <p class="pc-hint" id="lbPerNote"></p>
+    </div>
+    <div class="field lb-client">
+      <label class="ct-check"><input type="checkbox" id="lbClient"><span>Client pricing</span></label>
+      <p class="pc-hint">The PDF shows our price + 5%, rounded to £5. Goyard is 10% under its market price instead: the catalog’s, or the lowest new price on Google Shopping from your sellers (Settings → Pricing).</p>
+      <p class="pc-hint" id="lbMarketMsg" aria-live="polite"></p>
+      <button type="button" class="text-link" id="lbMarketBtn" hidden>Find them on Google Shopping</button>
+    </div>
     <div class="lb-pages-head">
       <h2 class="lb-h2">Pages</h2>
       <span class="lb-count" id="lbCount"></span>
@@ -2463,6 +2486,12 @@
         <div class="field">
           <label for="lbItemPrice">Our price <span class="hint">£, leave blank for “Price on request”</span></label>
           <input type="number" id="lbItemPrice" min="0" step="1" inputmode="decimal">
+        </div>
+        <div class="field" id="lbItemMarketWrap" hidden>
+          <label for="lbItemMarket">Market price <span class="hint">£, the client price is 10% under it</span></label>
+          <input type="number" id="lbItemMarket" min="0" step="1" inputmode="decimal">
+          <p class="pc-hint" id="lbItemMarketNote"></p>
+          <button type="button" class="text-link" id="lbItemMarketBtn">Lowest new price on Google Shopping</button>
         </div>
         <p class="pc-hint" id="lbItemNote"></p>
       </div>
@@ -17097,11 +17126,24 @@
   var lbShowAll = false;
   var lbPdf = null;          // { blob, url, name } the PDF last made for lbCur
   var lbMakeRun = 0;
+  var lbMaking = false;
   var lbEditIdx = -1;        // the page open in the item sheet (-1 = adding one)
   var lbEditKind = 'product';
   var lbEditPhoto = '';
   var lbPicked = [];         // catalog ids ticked in the picker, in the order they were tapped
   var lbPickRate = null;
+  // The lookbook's own settings ({ per, client } in the `settings` column, added 2026-12-24). Until
+  // that column exists (lbSettingsCol false) they're kept on this device, by lookbook id.
+  const LB_SETTINGS_KEY = 'kickbros_lookbook_settings';
+  var lbSettingsCol = null;  // true / false once a read or a save has said
+  // Client pricing: our price + 5%; a market-price brand (Goyard, user 2026-12-24) is 10% under its
+  // market price instead. Both to the nearest £5, like Content.
+  const LB_CLIENT_UP = 0.05, LB_MARKET_OFF = 0.10;
+  const LB_MARKET_BRANDS = { goyard: 'Goyard' };
+  var lbFilling = false;     // a Goyard market price search is running
+  var lbFillChain = Promise.resolve();
+  var lbLastFill = null;     // { book, res } from the last search, for the message
+  var lbEditMarketFrom = null;
 
   function lbUuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -17112,15 +17154,44 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
   function lbNormal(b) {
+    const s = b.settings && typeof b.settings === 'object' ? b.settings : {};
+    const per = Math.round(Number(b.per != null ? b.per : s.per));
     return {
       id: b.id, title: b.title || '', subtitle: b.subtitle || '', footer: b.footer || '',
       currency: SC_SYMBOL[b.currency] ? b.currency : 'GBP',
       items: Array.isArray(b.items) ? b.items : [],
+      per: per >= 1 && per <= 6 ? per : 1,
+      client: !!(b.client != null ? b.client : s.client),
       created_at: b.created_at || new Date().toISOString(), updated_at: b.updated_at || new Date().toISOString()
     };
   }
   function lbDbRow(b) {
-    return { id: b.id, title: b.title, subtitle: b.subtitle, footer: b.footer, currency: b.currency, items: b.items, updated_at: b.updated_at };
+    const row = { id: b.id, title: b.title, subtitle: b.subtitle, footer: b.footer, currency: b.currency, items: b.items, updated_at: b.updated_at };
+    if (lbSettingsCol !== false) row.settings = { per: b.per, client: b.client };
+    return row;
+  }
+  function lbLocalSettings() {
+    try { const o = JSON.parse(localStorage.getItem(LB_SETTINGS_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; }
+    catch (e) { return {}; }
+  }
+  function lbKeepSettings(books) {
+    const o = lbLocalSettings();
+    books.forEach(b => { o[b.id] = { per: b.per, client: b.client }; });
+    try { localStorage.setItem(LB_SETTINGS_KEY, JSON.stringify(o)); } catch (e) { /* private mode */ }
+  }
+  function lbIsSettingsColError(e) {
+    return !!e && /settings/.test(e.message || '') && (e.code === 'PGRST204' || e.code === '42703' || /column/i.test(e.message || ''));
+  }
+  // Upsert, and if the table has no settings column yet, again without it (kept on this device).
+  async function lbUpsert(books) {
+    let r = await db.from('lookbooks').upsert(books.map(lbDbRow), { onConflict: 'id' });
+    if (r.error && lbSettingsCol !== false && lbIsSettingsColError(r.error)) {
+      lbSettingsCol = false;
+      if (lbCur) lbRenderSetup();
+      r = await db.from('lookbooks').upsert(books.map(lbDbRow), { onConflict: 'id' });
+    } else if (!r.error && lbSettingsCol == null) lbSettingsCol = true;
+    if (!r.error && lbSettingsCol === false) lbKeepSettings(books);
+    return r;
   }
   function lbSort(list) {
     return list.slice().sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
@@ -17150,11 +17221,16 @@
       return lbBooks;
     }
     lbState = 'ok';
+    if (data && data.length) lbSettingsCol = Object.prototype.hasOwnProperty.call(data[0], 'settings');
     const rows = (data || []).map(lbNormal);
+    if (lbSettingsCol === false) {
+      const keep = lbLocalSettings();
+      rows.forEach(r => { if (keep[r.id]) Object.assign(r, lbNormal(Object.assign({}, r, keep[r.id]))); });
+    }
     // Made on this device before the table existed (or while Supabase couldn't be reached): move
     // them in now. A device copy newer than the table's wins.
     if (local.length) {
-      const up = await db.from('lookbooks').upsert(local.map(lbDbRow), { onConflict: 'id' });
+      const up = await lbUpsert(local);
       if (up.error) console.error('lookbooks: moving this device’s copies', up.error);
       else lbLocalWrite([]);
       local.forEach(b => {
@@ -17185,7 +17261,7 @@
     if (!book) return Promise.resolve(true);
     const p = (async () => {
       if (lbState === 'ok' && db) {
-        const { error } = await db.from('lookbooks').upsert(lbDbRow(book), { onConflict: 'id' });
+        const { error } = await lbUpsert([book]);
         if (!error) {
           const local = lbLocalRead();
           if (local.some(b => b.id === book.id)) lbLocalWrite(local.filter(b => b.id !== book.id));
@@ -17293,9 +17369,12 @@
     el('lbSubtitle').value = book.subtitle;
     el('lbFooter').value = book.footer;
     lbSetCurrency(book.currency);
+    lbSetPer(book.per);
     lbRenderSetup();
     lbRenderItems();
     lbSetSaved(lbState === 'ok' ? '' : (lbState === 'missing' || lbState === 'local' ? 'Saved on this device' : ''));
+    // Client pricing: bring in the catalog's Goyard market prices, and look up any never looked up.
+    if (book.client) lbAutoMarket(false);
   }
   function lbNew() {
     const now = new Date().toISOString();
@@ -17326,13 +17405,165 @@
       p.textContent = 'Couldn’t reach Supabase, so this is saved on this device for now. It moves across next time the lookbooks load.';
       box.appendChild(p);
     }
+    if (lbState === 'ok' && lbSettingsCol === false) {
+      box.appendChild(buildSqlSetupNote('Products per page and client pricing are kept on this device only until the lookbooks table has its settings column. Run lookbooks.sql once more in Supabase’s SQL editor (it only adds what’s missing).',
+        LB_SQL_URLS, /add column if not exists settings/, 'migration/lookbooks.sql'));
+    }
+  }
+  function lbSetPer(n) {
+    el('lbPerSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.v) === n)));
+    el('lbPerNote').textContent = n === 1 ? 'One product per page, photo across the page.'
+      : n === 2 ? 'Two products per page, one above the other.'
+      : 'Up to ' + n + ' products per page, two across. A section page still has a page to itself.';
+  }
+  // ---- client pricing ----
+  function lbGbp(v) { return '£' + Math.round(v).toLocaleString('en-GB'); }
+  function lbMarketBrandOf(it) {
+    const words = t => ' ' + normalizeBrandName(t || '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    const brand = String(it.brand || '').trim();
+    const hay = brand ? words(brand) : words(it.name);   // a custom product with no brand: its name
+    const k = Object.keys(LB_MARKET_BRANDS).find(m => hay.includes(' ' + m + ' '));
+    return k ? LB_MARKET_BRANDS[k] : null;
+  }
+  function lbIsMarketItem(it) { return !!it && it.type !== 'section' && !!lbMarketBrandOf(it); }
+  // { price (GBP, whole, or null), how: 'our' | 'plus' | 'market' | 'nomarket' }
+  function lbClientPrice(it, book) {
+    const our = it.price > 0 ? Math.round(it.price) : null;
+    if (!book || !book.client) return { price: our, how: 'our' };
+    const mk = lbIsMarketItem(it);
+    if (mk && it.market_price > 0) return { price: ctRound5(it.market_price * (1 - LB_MARKET_OFF)), how: 'market' };
+    return { price: our ? ctRound5(our * (1 + LB_CLIENT_UP)) : null, how: mk ? 'nomarket' : 'plus' };
+  }
+  function lbShownPrice(it, book) { return lbClientPrice(it, book).price; }
+  function lbPriceParts(it, book) {
+    const our = it.price > 0 ? lbGbp(it.price) : null;
+    if (!book || !book.client) return { text: our || 'Price on request', warn: '' };
+    const c = lbClientPrice(it, book);
+    if (c.how === 'market') {
+      return {
+        text: 'Client ' + lbGbp(c.price) + ' · 10% under market ' + lbGbp(it.market_price) + (our ? ' · our ' + our : ''),
+        warn: it.price > 0 && c.price < it.price ? ' · under our price' : ''
+      };
+    }
+    return {
+      text: c.price ? 'Client ' + lbGbp(c.price) + ' · our ' + our + ' + 5%' : 'Price on request',
+      warn: c.how === 'nomarket' ? ' · no market price yet' : ''
+    };
+  }
+  function lbMarketFromText(f) {
+    if (!f) return '';
+    if (f.none) return 'Google Shopping: none of your sellers (Settings → Pricing) list “' + f.q + '” new.';
+    if (f.catalog) return 'The catalog’s market price' + (f.source ? ' (' + f.source + ')' : '') + '.';
+    if (f.source) return 'From Google Shopping, lowest new: ' + f.price + ' at ' + f.source + ' (“' + f.title + '”). Check it’s this item.';
+    return '';
+  }
+  // Saved to the catalog product too: a market price is the product's, as in Content. With
+  // onlyIfEmpty, one the catalog already has is never replaced.
+  async function lbSaveMarketToCatalog(productId, price, source, onlyIfEmpty) {
+    if (!db || !productId || isLocalId(productId)) return true;
+    const row = catalogRows.find(r => r.id === productId);
+    if (onlyIfEmpty && row && Number(row.market_price) > 0) return true;
+    const patch = { market_price: price > 0 ? price : null };
+    if (price > 0) patch.market_price_source = source;
+    // The catalog's copy on this device first, so a refresh from it (lbFillMarket) right after
+    // can't put the old price back while the save is on its way.
+    if (row) Object.assign(row, patch);
+    const { error } = await db.from('products').update(patch).eq('id', productId);
+    if (error) {
+      console.error('lookbook market price', error);
+      if (lbCur) el('lbMarketMsg').textContent = /market_price|PGRST204|column/i.test(error.message + ' ' + error.code)
+        ? 'Couldn’t save the market price to the catalog: the market_price columns aren’t in Supabase yet (SQL in CLAUDE.md, under “Savings card”). It’s kept in this lookbook.'
+        : 'Couldn’t save the market price to the catalog: ' + error.message;
+      return false;
+    }
+    return true;
+  }
+  // Goyard pages: the catalog's market price when it has one, else the lowest new price on Google
+  // Shopping (mktLowestNew, one search at a time). force: also search pages already searched.
+  function lbFillMarket(book, onProgress, force) {
+    const p = lbFillChain.then(() => lbFillMarketNow(book, onProgress, force));
+    lbFillChain = p.catch(() => {});
+    return p;
+  }
+  async function lbFillMarketNow(book, onProgress, force) {
+    const res = { changed: false, found: 0, none: 0, failed: 0, nokey: false, missing: 0 };
+    const want = book.items.filter(lbIsMarketItem);
+    if (!want.length) return res;
+    if (want.some(it => it.product_id) && !catalogRows.length && db) {
+      try { catalogRows = await loadCatalog(); } catch (e) { console.error('lookbook catalog', e); }
+    }
+    want.forEach(it => {
+      const row = it.product_id && catalogRows.find(r => r.id === it.product_id);
+      const m = row ? Math.round(Number(row.market_price)) : 0;
+      if (m > 0 && m !== it.market_price) {
+        it.market_price = m;
+        it.market_from = { catalog: true, source: row.market_price_source || '' };
+        res.changed = true;
+      }
+    });
+    const todo = want.filter(it => !(it.market_price > 0) && (force || !it.market_from));
+    res.missing = want.filter(it => !(it.market_price > 0)).length;
+    if (!todo.length) return res;
+    const token = serperTokenInput.value.trim();
+    if (!token) { res.nokey = true; return res; }
+    for (let i = 0; i < todo.length; i++) {
+      const it = todo[i];
+      if (onProgress) onProgress(i, todo.length);
+      let r = null;
+      try { r = await mktLowestNew(it.brand || lbMarketBrandOf(it), it.name, token); } catch (e) { console.error('lookbook lowest new', e); }
+      if (!r) { res.failed++; continue; }
+      res.changed = true;
+      if (!r.best) { it.market_from = { none: true, q: r.q, at: londonToday() }; res.none++; continue; }
+      it.market_price = Math.round(r.best.gbp);
+      it.market_from = { source: r.best.source, title: r.best.title, price: r.best.price, at: londonToday() };
+      res.found++;
+      await lbSaveMarketToCatalog(it.product_id, it.market_price, mktSourceText(r.best), true);
+    }
+    res.missing = want.filter(it => !(it.market_price > 0)).length;
+    return res;
+  }
+  async function lbAutoMarket(force) {
+    const book = lbCur;
+    if (!book || !book.client || !book.items.some(lbIsMarketItem)) { lbRenderClient(); return; }
+    lbFilling = true;
+    lbRenderClient();
+    const res = await lbFillMarket(book, (i, n) => {
+      if (book === lbCur) el('lbMarketMsg').textContent = 'Looking up Goyard market prices on Google Shopping (' + (i + 1) + ' of ' + n + ')…';
+    }, force);
+    lbFilling = false;
+    lbLastFill = { book, res };
+    if (res.changed) {
+      if (book === lbCur) { lbRenderItems(); lbQueueSave(); }
+      else { book.updated_at = new Date().toISOString(); lbSaveNow(book); }
+    }
+    if (book === lbCur) lbRenderClient();
+  }
+  function lbRenderClient() {
+    const book = lbCur;
+    const on = !!(book && book.client);
+    el('lbClient').checked = on;
+    const mk = book ? book.items.filter(lbIsMarketItem) : [];
+    const missing = mk.filter(it => !(it.market_price > 0));
+    el('lbMarketBtn').hidden = !on || !missing.length || lbFilling;
+    el('lbMarketBtn').textContent = missing.length === 1 ? 'Find its market price on Google Shopping' : 'Find their market prices on Google Shopping';
+    if (lbFilling) return;
+    if (!on || !mk.length) { el('lbMarketMsg').textContent = ''; return; }
+    const parts = [];
+    const last = lbLastFill && lbLastFill.book === book ? lbLastFill.res : null;
+    if (last) {
+      if (last.nokey) parts.push('Add your Serper key in Settings to look up market prices on Google Shopping.');
+      if (last.found) parts.push((last.found === 1 ? 'One market price' : last.found + ' market prices') + ' found on Google Shopping (lowest new from your sellers): check ' + (last.found === 1 ? 'it’s' : 'they’re') + ' the right item' + (last.found === 1 ? '' : 's') + '.');
+      if (last.none) parts.push(last.none === 1 ? 'One isn’t listed new by your sellers.' : last.none + ' aren’t listed new by your sellers.');
+      if (last.failed) parts.push('Couldn’t reach Google for ' + (last.failed === 1 ? 'one' : last.failed) + '. Try again.');
+    }
+    if (missing.length) parts.push(missing.length === 1 ? '1 Goyard product has no market price, so it’s our price + 5%. Tap it to type one.'
+      : missing.length + ' Goyard products have no market price, so they’re our price + 5%. Tap one to type its price.');
+    else parts.push(mk.length === 1 ? 'The Goyard product is 10% under its market price.' : 'All ' + mk.length + ' Goyard products are 10% under their market price.');
+    el('lbMarketMsg').textContent = parts.join(' ');
   }
   function lbSetCurrency(cur) {
     el('lbCurSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === cur)));
     el('lbCurNote').textContent = LB_CUR_NOTE[cur] || '';
-  }
-  function lbPriceText(it) {
-    return it.price > 0 ? '£' + Math.round(it.price).toLocaleString('en-GB') : 'Price on request';
   }
   function lbRenderItems() {
     const wrap = el('lbItems');
@@ -17342,9 +17573,22 @@
     items.forEach((it, i) => wrap.appendChild(lbItemRow(it, i, items.length)));
     const n = lbProducts(lbCur).length;
     el('lbItemsEmpty').hidden = items.length > 0;
-    el('lbCount').textContent = n ? (n === 1 ? '1 product' : n + ' products') + ' · ' + (items.length + 1) + ' pages with the cover' : '';
-    el('lbMakeBtn').disabled = !n;
-    if (!lbPdf) el('lbMakeMsg').textContent = n ? '' : 'Add at least one product to make the PDF.';
+    el('lbCount').textContent = n ? (n === 1 ? '1 product' : n + ' products') + ' · ' + (lbPages(lbCur).length + 1) + ' pages with the cover' : '';
+    el('lbMakeBtn').disabled = !n || lbMaking;
+    if (!lbPdf && !lbMaking) el('lbMakeMsg').textContent = n ? '' : 'Add at least one product to make the PDF.';
+    lbRenderClient();
+  }
+  // The PDF's pages after the cover: a section on its own page, products `per` to a page (a
+  // section starts a new page).
+  function lbPages(book) {
+    const per = book.per || 1, pages = [];
+    let cur = null;
+    book.items.forEach(it => {
+      if (it.type === 'section') { cur = null; pages.push(it); return; }
+      if (!cur || cur.items.length >= per) { cur = { kind: 'products', items: [] }; pages.push(cur); }
+      cur.items.push(it);
+    });
+    return pages;
   }
   function lbItemRow(it, i, count) {
     const row = document.createElement('div');
@@ -17379,11 +17623,13 @@
     if (!isSec) {
       const price = document.createElement('span');
       price.className = 'lb-item-price';
-      price.textContent = lbPriceText(it);
-      if (!it.image_url) {
+      const pp = lbPriceParts(it, lbCur);
+      price.textContent = pp.text;
+      const warnText = pp.warn + (it.image_url ? '' : ' · no photo, tap to add one');
+      if (warnText) {
         const warn = document.createElement('span');
         warn.className = 'lb-item-warn';
-        warn.textContent = ' · no photo, tap to add one';
+        warn.textContent = warnText;
         price.appendChild(warn);
       }
       text.appendChild(price);
@@ -17446,13 +17692,22 @@
     el('lbItemPrice').value = !isSec && it && it.price > 0 ? Math.round(it.price) : '';
     lbEditPhoto = !isSec && it ? (it.image_url || '') : '';
     lbShowEditPhoto();
+    lbEditMarketFrom = null;
+    el('lbItemMarket').value = !isSec && it && it.market_price > 0 ? Math.round(it.market_price) : '';
+    el('lbItemMarketNote').textContent = !isSec && it ? lbMarketFromText(it.market_from) : '';
+    lbItemMarketShow();
     let note = '';
     if (it && it.src === 'catalog') {
-      note = 'From your catalog. Changes here only change this lookbook.';
+      note = 'From your catalog. Changes here only change this lookbook' + (lbCur.client ? ', except the market price, which is the catalog product’s.' : '.');
       if (it.price_from === 'suggested') note += ' The price is the suggested sale price (normal pricing at the rate when it was added).';
       else if (it.price_from === 'sale') note += ' The price is its sale price in the catalog.';
     }
-    el('lbItemNote').textContent = note;
+    if (it && lbCur.client) {
+      const c = lbClientPrice(it, lbCur);
+      if (c.how === 'market') note += ' With client pricing the PDF shows ' + lbGbp(c.price) + ', 10% under the market price.';
+      else if (c.price) note += ' With client pricing the PDF shows ' + lbGbp(c.price) + ', our price + 5%.';
+    }
+    el('lbItemNote').textContent = note.trim();
     el('lbItemErr').textContent = '';
     el('lbItemRemove').hidden = !it;
     el('lbItemSave').textContent = it ? 'Save' : 'Add';
@@ -17482,12 +17737,29 @@
         price = Math.round(n);
       }
       const fields = { name, brand: el('lbItemBrand').value.trim(), price, image_url: lbEditPhoto || '' };
-      if (lbEditIdx >= 0) {
-        const it = lbCur.items[lbEditIdx];
-        if ((it.price || null) !== price) it.price_from = 'typed';
-        Object.assign(it, fields);
-      } else {
-        lbCur.items.push(Object.assign({ id: lbUuid(), type: 'product', src: 'custom', price_from: 'typed' }, fields));
+      // Market price: only asked for (and only used) for Goyard with client pricing on.
+      let market;   // undefined = not shown, leave it as it was
+      if (!el('lbItemMarketWrap').hidden) {
+        const mraw = String(el('lbItemMarket').value).trim();
+        if (mraw === '') market = null;
+        else {
+          const m = Number(mraw);
+          if (!(m > 0)) { err('The market price should be more than £0, or leave it blank.'); return; }
+          market = Math.round(m);
+        }
+      }
+      const it = lbEditIdx >= 0 ? lbCur.items[lbEditIdx]
+        : (lbCur.items[lbCur.items.length] = { id: lbUuid(), type: 'product', src: 'custom', price_from: 'typed' });
+      if (lbEditIdx >= 0 && (it.price || null) !== price) it.price_from = 'typed';
+      Object.assign(it, fields);
+      if (market !== undefined) {
+        const from = lbEditMarketFrom;
+        if (market !== (it.market_price > 0 ? it.market_price : null)) {
+          it.market_price = market;
+          it.market_from = market ? (from && from.source && Math.round(from.gbp) === market ? from : { typed: true }) : { cleared: true };
+          const source = it.market_from.source ? 'Google Shopping, lowest new: ' + it.market_from.source + ', ' + todayShort() : 'Lookbook, ' + todayShort();
+          lbSaveMarketToCatalog(it.product_id, market, source, false);
+        } else if (!market && from && from.none) it.market_from = from;
       }
     }
     const added = lbEditIdx < 0;
@@ -17495,6 +17767,32 @@
     lbRenderItems();
     lbQueueSave();
     if (added) { const last = el('lbItems').lastElementChild; if (last) last.scrollIntoView({ block: 'nearest' }); }
+    if (lbCur.client && lbEditKind !== 'section') lbAutoMarket(false);
+  }
+  function lbItemMarketShow() {
+    el('lbItemMarketWrap').hidden = !lbCur || !lbCur.client || lbEditKind === 'section' ||
+      !lbIsMarketItem({ type: 'product', brand: el('lbItemBrand').value, name: el('lbItemName').value });
+  }
+  async function lbItemMarketSearch() {
+    const b = el('lbItemMarketBtn'), note = t => { el('lbItemMarketNote').textContent = t; };
+    const name = el('lbItemName').value.trim();
+    const brand = el('lbItemBrand').value.trim() || lbMarketBrandOf({ name }) || '';
+    if (!name) { note('Add the product’s name first.'); return; }
+    const token = serperTokenInput.value.trim();
+    if (!token) { note('Add your Serper key in Settings to search Google Shopping.'); return; }
+    const idx = lbEditIdx;
+    b.disabled = true;
+    b.textContent = 'Searching Google Shopping…';
+    let r = null;
+    try { r = await mktLowestNew(brand, name, token); } catch (e) { console.error('lookbook lowest new', e); }
+    b.disabled = false;
+    b.textContent = 'Lowest new price on Google Shopping';
+    if (lbEditIdx !== idx || !el('lbItemOverlay').classList.contains('open')) return;
+    if (!r) { note('Couldn’t reach Google. Try again.'); return; }
+    if (!r.best) { lbEditMarketFrom = { none: true, q: r.q, at: londonToday() }; note(lbMarketFromText(lbEditMarketFrom)); return; }
+    lbEditMarketFrom = { source: r.best.source, title: r.best.title, price: r.best.price, gbp: r.best.gbp, at: londonToday() };
+    el('lbItemMarket').value = Math.round(r.best.gbp);
+    note(lbMarketFromText(lbEditMarketFrom) + ' Saved when you tap Save.');
   }
   function lbRemoveItem() {
     if (!lbCur || lbEditIdx < 0) return;
@@ -17617,10 +17915,12 @@
       const e = byId.get(id);
       if (!e) return;
       const cp = lbCatalogPrice(e, lbPickRate);
+      const m = Math.round(Number(e.market_price));
       lbCur.items.push({
         id: lbUuid(), type: 'product', src: 'catalog', product_id: e.id,
         name: e.product_name || '', brand: e.brand || '', price: cp.price, price_from: cp.from,
-        image_url: e.image_url || ''
+        image_url: e.image_url || '',
+        market_price: m > 0 ? m : null, market_from: m > 0 ? { catalog: true, source: e.market_price_source || '' } : null
       });
       n++;
     });
@@ -17628,6 +17928,7 @@
     if (!n) return;
     lbRenderItems();
     lbQueueSave();
+    if (lbCur.client) lbAutoMarket(false);
   }
 
   // ---- drawing the pages ----
@@ -17695,7 +17996,7 @@
     const w = lbWrap(ctx, t, LB_W - 260, 1, 1.2);
     lbDrawText(ctx, w.lines[0], LB_W / 2, LB_H - 78, 1.2);
   }
-  function lbDrawPage(ctx, page, book, rate, img) {
+  function lbDrawPage(ctx, page, book, rate, imgs) {
     const cx = LB_W / 2;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, LB_W, LB_H);
@@ -17738,15 +18039,22 @@
       lbDrawFooter(ctx, book);
       return;
     }
-    // A product: photo, then brand, name and our price. Positions are worked out from the top of
-    // each line of capitals (CAP: Inter's capital height as a share of the font size).
+    if ((book.per || 1) > 1) lbDrawGrid(ctx, page.items, book, rate, imgs || []);
+    else lbDrawOne(ctx, page.items[0], book, rate, (imgs || [])[0] || null);
+    lbDrawFooter(ctx, book);
+  }
+  // One product on the page: photo, then brand, name and our price. Positions are worked out from
+  // the top of each line of capitals (CAP: Inter's capital height as a share of the font size).
+  function lbDrawOne(ctx, page, book, rate, img) {
+    const cx = LB_W / 2;
     const CAP = 0.73;
     const brand = (page.brand || '').trim().toUpperCase();
     const name = lbFit(ctx, (page.name || '').trim().toUpperCase(), 300, [40, 35, 31], LB_W - 280, 2, 0.075);
     const nameLh = Math.round(name.size * 1.36);
-    const hasPrice = page.price > 0;
+    const shown = lbShownPrice(page, book);
+    const hasPrice = shown > 0;
     const priceSize = hasPrice ? 38 : 30;
-    const priceText = hasPrice ? scFmt(page.price * rate, book.currency) : 'Price on request';
+    const priceText = hasPrice ? scFmt(shown * rate, book.currency) : 'Price on request';
     const nameH = name.lines.length ? (name.lines.length - 1) * nameLh + name.size * CAP + 40 : 0;
     const blockH = (brand ? 24 * CAP + 34 : 0) + nameH + priceSize * CAP;
     let top;
@@ -17775,7 +18083,81 @@
     ctx.fillStyle = hasPrice ? '#000' : '#5a5a5a';
     ctx.font = (hasPrice ? '500 ' : '400 ') + priceSize + 'px ' + LB_FONT;
     lbDrawText(ctx, priceText, cx, top + priceSize * CAP, hasPrice ? 1.5 : 2);
-    lbDrawFooter(ctx, book);
+  }
+  // 2 to 6 products on a page. 2: one above the other; 3-4: two across, two down; 5-6: two across,
+  // three down. A short last row is centred. Each cell: the photo contained in its box, then brand,
+  // name (2 lines at most) and price, as on a one-product page but smaller.
+  const LB_GRID = {
+    2: { cols: 1, rows: 2, gapX: 0, gapY: 64, brand: 22, bsp: 5, names: [34, 30, 27], price: 32, gapTop: 30 },
+    4: { cols: 2, rows: 2, gapX: 60, gapY: 64, brand: 18, bsp: 4, names: [27, 24, 22], price: 27, gapTop: 26 },
+    6: { cols: 2, rows: 3, gapX: 60, gapY: 46, brand: 15, bsp: 3, names: [22, 20, 18], price: 22, gapTop: 18 }
+  };
+  const LB_AREA = { x: 100, y: 290, w: LB_W - 200, h: 1320 };   // below the logo, above the footer
+  function lbGridSpec(per) { return LB_GRID[per <= 2 ? 2 : per <= 4 ? 4 : 6]; }
+  function lbGridCells(per) {
+    const g = lbGridSpec(per), A = LB_AREA;
+    const cellW = (A.w - g.gapX * (g.cols - 1)) / g.cols, cellH = (A.h - g.gapY * (g.rows - 1)) / g.rows;
+    const n0 = g.names[0], CAP = 0.73;
+    // Room for the words at their biggest (brand, two lines of name, price), the rest is photo.
+    const words = g.brand * CAP + Math.round(g.brand * 1.3) + Math.round(n0 * 1.36) + n0 * CAP + Math.round(n0 * 0.95) + g.price * CAP;
+    return { g, cellW, cellH, photoH: Math.floor(cellH - words - g.gapTop) };
+  }
+  function lbCellWords(ctx, it, book, rate, g, maxW) {
+    const CAP = 0.73;
+    const brand = (it.brand || '').trim().toUpperCase();
+    const name = lbFit(ctx, (it.name || '').trim().toUpperCase(), 300, g.names, maxW, 2, 0.075);
+    const nameLh = Math.round(name.size * 1.36);
+    const shown = lbShownPrice(it, book);
+    const priceSize = shown > 0 ? g.price : Math.round(g.price * 0.8);
+    const brandH = brand ? g.brand * CAP + Math.round(g.brand * 1.3) : 0;
+    const nameH = name.lines.length ? (name.lines.length - 1) * nameLh + name.size * CAP + Math.round(name.size * 0.95) : 0;
+    return {
+      brand, name, nameLh, shown, priceSize, brandH, nameH,
+      priceText: shown > 0 ? scFmt(shown * rate, book.currency) : 'Price on request',
+      h: brandH + nameH + priceSize * CAP
+    };
+  }
+  function lbDrawCellWords(ctx, W, g, cx, top, maxW) {
+    const CAP = 0.73;
+    if (W.brand) {
+      ctx.fillStyle = '#7a7a7a';
+      ctx.font = '600 ' + g.brand + 'px ' + LB_FONT;
+      const b = lbWrap(ctx, W.brand, maxW, 1, g.bsp);
+      lbDrawText(ctx, b.lines[0], cx, top + g.brand * CAP, g.bsp);
+      top += W.brandH;
+    }
+    ctx.fillStyle = '#000';
+    ctx.font = '300 ' + W.name.size + 'px ' + LB_FONT;
+    W.name.lines.forEach((l, i) => lbDrawText(ctx, l, cx, top + i * W.nameLh + W.name.size * CAP, W.name.spacing));
+    top += W.nameH;
+    ctx.fillStyle = W.shown > 0 ? '#000' : '#5a5a5a';
+    ctx.font = (W.shown > 0 ? '500 ' : '400 ') + W.priceSize + 'px ' + LB_FONT;
+    lbDrawText(ctx, W.priceText, cx, top + W.priceSize * CAP, W.shown > 0 ? 1.2 : 1.5);
+  }
+  function lbDrawGrid(ctx, items, book, rate, imgs) {
+    const { g, cellW, cellH, photoH } = lbGridCells(book.per);
+    const A = LB_AREA, textW = cellW - 16;
+    items.forEach((it, i) => {
+      const row = Math.floor(i / g.cols), col = i % g.cols;
+      const inRow = Math.min(g.cols, items.length - row * g.cols);
+      const x = A.x + (g.cols - inRow) * (cellW + g.gapX) / 2 + col * (cellW + g.gapX);
+      const y = A.y + row * (cellH + g.gapY);
+      const cx = x + cellW / 2;
+      const W = lbCellWords(ctx, it, book, rate, g, textW);
+      const img = imgs[i];
+      let top;
+      if (img) {
+        const sc = Math.min(cellW / img.naturalWidth, photoH / img.naturalHeight);
+        const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, cx - w / 2, y + photoH - h, w, h);   // on the bottom of its box: words just under it
+        top = y + photoH + g.gapTop;
+      } else {
+        top = Math.round(y + cellH / 2 - W.h / 2);   // no photo: the words in the middle of the cell
+      }
+      lbDrawCellWords(ctx, W, g, cx, top, textW);
+    });
   }
 
   // ---- the PDF: one full-page JPEG per page, written by hand ----
@@ -17843,7 +18225,25 @@
     lbPdfClear();
     const msg = (t, err) => { if (run !== lbMakeRun) return; el('lbMakeMsg').textContent = t; el('lbMakeMsg').classList.toggle('sc-err', !!err); };
     el('lbMakeBtn').disabled = true;
+    lbMaking = run;
     try {
+      // Client pricing: Goyard needs its market price first (the catalog's, or Google Shopping's
+      // lowest new for one never looked up).
+      if (book.client && book.items.some(lbIsMarketItem)) {
+        msg('Getting the Goyard market prices…');
+        lbFilling = true;
+        lbRenderClient();
+        const res = await lbFillMarket(book, (i, n) => msg('Looking up Goyard market prices on Google Shopping (' + (i + 1) + ' of ' + n + ')…'), false);
+        lbFilling = false;
+        lbLastFill = { book, res };
+        if (res.changed) {
+          book.updated_at = new Date().toISOString();
+          lbSaveNow(book);
+          if (book === lbCur) lbRenderItems();
+        }
+        if (book === lbCur) lbRenderClient();
+        if (run !== lbMakeRun) return;
+      }
       let rate = 1;
       if (book.currency !== 'GBP') {
         msg('Getting today’s exchange rate…');
@@ -17859,7 +18259,7 @@
         await Promise.all(['300 40px Inter', '400 30px Inter', '500 38px Inter', '600 24px Inter'].map(f => document.fonts.load(f, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ £€$0123456789')));
         await document.fonts.ready;
       } catch (e) { /* the fallback font will do */ }
-      const pages = [{ kind: 'cover' }].concat(book.items);
+      const pages = [{ kind: 'cover' }].concat(lbPages(book));
       const canvas = document.createElement('canvas');
       canvas.width = LB_W;
       canvas.height = LB_H;
@@ -17875,12 +18275,17 @@
         if (run !== lbMakeRun) return;
         msg('Drawing page ' + (i + 1) + ' of ' + pages.length + '…');
         const p = pages[i];
-        let img = null;
-        if (p.kind !== 'cover' && p.type !== 'section' && p.image_url) {
-          img = await scLoadProductImage(p.image_url);
-          if (!img) failed.push(p.name || 'a product');
+        const imgs = [];
+        for (const it of (p.kind === 'products' ? p.items : [])) {
+          let img = null;
+          if (it.image_url) {
+            img = await scLoadProductImage(it.image_url);
+            if (!img) failed.push(it.name || 'a product');
+          }
+          imgs.push(img);
         }
-        lbDrawPage(ctx, p, book, rate, img);
+        if (run !== lbMakeRun) return;
+        lbDrawPage(ctx, p, book, rate, imgs);
         const blob = await new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('the page couldn’t be turned into a JPEG'))), 'image/jpeg', 0.88));
         out.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: LB_W, h: LB_H });
         tctx.drawImage(canvas, 0, 0, thumbC.width, thumbC.height);
@@ -17903,13 +18308,21 @@
       const mb = pdf.size / 1048576;
       let text = pages.length + ' pages, ' + (mb < 1 ? Math.max(1, Math.round(pdf.size / 1024)) + ' KB' : mb.toFixed(1) + ' MB') + '.';
       if (book.currency !== 'GBP') text += ' Prices in ' + book.currency + ' at today’s rate.';
-      if (failed.length) text += ' ' + (failed.length === 1 ? 'The photo for “' + failed[0] + '” couldn’t be loaded, so its page' : failed.length + ' photos couldn’t be loaded, so those pages') + ' show just the name and price. Tap it to add another photo.';
+      if (book.client) {
+        const noMk = lbProducts(book).filter(it => lbClientPrice(it, book).how === 'nomarket').length;
+        text += ' Client prices: our price + 5%' + (book.items.some(lbIsMarketItem) ? ', Goyard 10% under market' : '') + '.';
+        if (noMk) text += ' ' + (noMk === 1 ? 'One Goyard product has' : noMk + ' Goyard products have') + ' no market price, so ' + (noMk === 1 ? 'it’s' : 'they’re') + ' at our price + 5%.';
+      }
+      if (failed.length) text += ' ' + (failed.length === 1 ? 'The photo for “' + failed[0] + '” couldn’t be loaded, so it' : failed.length + ' photos couldn’t be loaded, so those products') + ' show just the name and price. Tap it to add another photo.';
       msg(text, false);
     } catch (e) {
       console.error('lookbook pdf', e);
       msg('Couldn’t make the PDF: ' + (e.message || e), true);
     } finally {
-      if (run === lbMakeRun) el('lbMakeBtn').disabled = !(lbCur && lbProducts(lbCur).length);
+      if (lbMaking === run) {
+        lbMaking = false;
+        el('lbMakeBtn').disabled = !(lbCur && lbProducts(lbCur).length);
+      }
     }
   }
   function lbDownload() {
@@ -17947,6 +18360,8 @@
           if (error) { console.error('lookbook delete', error); alert('Couldn’t delete it: ' + error.message); return; }
         }
         lbLocalWrite(lbLocalRead().filter(b => b.id !== book.id));
+        const keep = lbLocalSettings();
+        if (keep[book.id]) { delete keep[book.id]; try { localStorage.setItem(LB_SETTINGS_KEY, JSON.stringify(keep)); } catch (e) { /* fine */ } }
         lbBooks = (lbBooks || []).filter(b => b.id !== book.id);
         lbCur = null;
         lbPdfClear();
@@ -17970,6 +18385,25 @@
     lbSetCurrency(lbCur.currency);
     lbQueueSave();
   }));
+  el('lbPerSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const n = Number(b.dataset.v);
+    if (!lbCur || lbCur.per === n) return;
+    lbCur.per = n;
+    lbSetPer(n);
+    lbRenderItems();
+    lbQueueSave();
+  }));
+  el('lbClient').addEventListener('change', () => {
+    if (!lbCur) return;
+    lbCur.client = el('lbClient').checked;
+    lbRenderItems();
+    lbQueueSave();
+    if (lbCur.client) lbAutoMarket(false);
+  });
+  el('lbMarketBtn').addEventListener('click', () => lbAutoMarket(true));
+  el('lbItemMarketBtn').addEventListener('click', lbItemMarketSearch);
+  el('lbItemMarket').addEventListener('input', () => { lbEditMarketFrom = null; el('lbItemMarketNote').textContent = ''; });
+  ['lbItemBrand', 'lbItemName'].forEach(id => el(id).addEventListener('input', lbItemMarketShow));
   el('lbAddCatalog').addEventListener('click', lbOpenPicker);
   el('lbAddCustom').addEventListener('click', () => lbOpenItem(-1, 'product'));
   el('lbAddSection').addEventListener('click', () => lbOpenItem(-1, 'section'));
@@ -17977,7 +18411,7 @@
   el('lbItemOverlay').addEventListener('click', e => { if (e.target === el('lbItemOverlay')) lbCloseItem(); });
   el('lbItemSave').addEventListener('click', lbSaveItem);
   el('lbItemRemove').addEventListener('click', lbRemoveItem);
-  ['lbItemName', 'lbItemBrand', 'lbItemPrice', 'lbItemSecTitle'].forEach(id => el(id).addEventListener('keydown', e => { if (e.key === 'Enter') lbSaveItem(); }));
+  ['lbItemName', 'lbItemBrand', 'lbItemPrice', 'lbItemMarket', 'lbItemSecTitle'].forEach(id => el(id).addEventListener('keydown', e => { if (e.key === 'Enter') lbSaveItem(); }));
   el('lbItemPhotoBtn').addEventListener('click', () => {
     openPhotoSheet({ id: 'lookbook', apply: url => { lbEditPhoto = url; lbShowEditPhoto(); return true; } }, lbEditPhoto);
   });
