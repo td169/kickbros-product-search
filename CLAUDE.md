@@ -1952,6 +1952,16 @@ parallel, so Serper stays one request at a time):
   review screen each can be removed, or another same-brand catalog product added (3 at most).
   Each keeps a copy of the product's photo; opening the review screen swaps in the catalog's
   current photo when it has changed (`ctSyncAlsoPhotos`, not for a posted pitch).
+- **No black bars** (user, 2026-12-24: a screenshot's dark status bar showed in the strip).
+  `ctContentBox` finds dark bars along a picture's edges (the edge row 90% one colour of 40 or
+  under, within 12; the rows after it 70% that colour, so a status bar's clock doesn't end it; 30%
+  a side at most), and `ctFit` keeps every crop inside them, with focus and zoom spots still
+  fractions of the whole picture (nothing saved moves). So player photos, Our photos and the
+  cover never show letterboxing. A strip tile (`ctCleanProduct`) also trims a plain background
+  around the product, skips a hairline along an edge, and fills the tile with that background's
+  colour, or, for a photo with no plain background, fills the tile with the photo. Checked on
+  every catalog photo, the pitches' photos and Our photos: only the screenshot (and photos already
+  replaced) had anything cut.
   **No repeats** (2026-12-24, the example issue: four Goyard slides all showed the same three
   bags, and the Cisalpin's strip had "Goyard Cisalpin"): never a product another slide's strip
   already shows, nor the same name twice, nor another row of a pitch item (the catalog has a row

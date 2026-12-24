@@ -18905,13 +18905,124 @@
     ctx.globalAlpha = a0;
     return w;
   }
+  // No black bars on a slide (user, 2026-12-24: a screenshot's dark status bar showed in the
+  // "We can also get" strip). ctContentBox finds dark bars along a picture's edges (a phone
+  // screenshot's status bar, letterboxing): a row or column counts when 90% of it is within 12 of
+  // its own middle value and that value is dark (40 or under), so status-bar text doesn't stop it.
+  // At most 30% a side. Returns the part inside the bars, in the picture's own pixels. Tried on
+  // every catalog photo, the pitches' photos and Our photos: it found the screenshot bar and
+  // nothing in the player photos.
+  const ctBoxCache = new WeakMap();
+  function ctContentBox(img) {
+    if (ctBoxCache.has(img)) return ctBoxCache.get(img);
+    const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+    let box = { l: 0, t: 0, r: iw, b: ih };
+    try {
+      const k = Math.min(1, 300 / Math.max(iw, ih));
+      const w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      // The edge row must be 90% one dark colour; the rows after it only 70% that same colour,
+      // so a status bar's clock and icons further in don't end it early.
+      const bar = (n, at, ref) => {
+        const ch = [[], [], []];
+        for (let i = 0; i < n; i++) { const o = at(i) * 4; ch[0].push(d[o]); ch[1].push(d[o + 1]); ch[2].push(d[o + 2]); }
+        const med = ref || ch.map(a => a.slice().sort((p, q) => p - q)[a.length >> 1]);
+        if (!ref && (med[0] + med[1] + med[2]) / 3 > 40) return null;
+        let near = 0;
+        for (let i = 0; i < n; i++) if (Math.abs(ch[0][i] - med[0]) <= 12 && Math.abs(ch[1][i] - med[1]) <= 12 && Math.abs(ch[2][i] - med[2]) <= 12) near++;
+        return near / n >= (ref ? 0.7 : 0.9) ? med : null;
+      };
+      const run = (max, test) => {
+        let n = 0, ref = null;
+        while (n < max) { const m = test(n, ref); if (!m) break; ref = m; n++; }
+        return n ? Math.min(max, n + 1) : 0;
+      };
+      const top = run(Math.floor(h * 0.3), (y, ref) => bar(w, i => y * w + i, ref));
+      const bot = run(Math.floor(h * 0.3), (y, ref) => bar(w, i => (h - 1 - y) * w + i, ref));
+      const lef = run(Math.floor(w * 0.3), (xx, ref) => bar(h, i => i * w + xx, ref));
+      const rig = run(Math.floor(w * 0.3), (xx, ref) => bar(h, i => i * w + (w - 1 - xx), ref));
+      box = { l: Math.round(lef / k), t: Math.round(top / k), r: iw - Math.round(rig / k), b: ih - Math.round(bot / k) };
+      if (box.r - box.l < iw * 0.4 || box.b - box.t < ih * 0.4) box = { l: 0, t: 0, r: iw, b: ih };
+    } catch (e) { /* unreadable: the whole picture */ }
+    ctBoxCache.set(img, box);
+    return box;
+  }
+  // A product photo for a small tile: dark bars cut off, then the plain background around the
+  // product trimmed, so the product is as big as the tile allows. bg is the colour to fill the
+  // tile with (the photo's own background, so it reads as one picture), or null when the photo
+  // has no plain background (a shop or a street): then it's drawn to fill the tile instead.
+  const ctCleanCache = new WeakMap();
+  function ctCleanProduct(img) {
+    if (ctCleanCache.has(img)) return ctCleanCache.get(img);
+    let out = { img, bg: null, box: ctContentBox(img) };
+    try {
+      const b = out.box, bw = b.r - b.l, bh = b.b - b.t;
+      const k = Math.min(1, 240 / Math.max(bw, bh));
+      const w = Math.max(1, Math.round(bw * k)), h = Math.max(1, Math.round(bh * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, b.l, b.t, bw, bh, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      const px = (xx, y) => { const o = (y * w + xx) * 4; return [d[o], d[o + 1], d[o + 2]]; };
+      const ring = [];
+      for (let xx = 0; xx < w; xx++) { ring.push(px(xx, 0), px(xx, h - 1)); }
+      for (let y = 0; y < h; y++) { ring.push(px(0, y), px(w - 1, y)); }
+      const med = [0, 1, 2].map(i => ring.map(p => p[i]).sort((p, q) => p - q)[ring.length >> 1]);
+      const same = p => Math.abs(p[0] - med[0]) <= 14 && Math.abs(p[1] - med[1]) <= 14 && Math.abs(p[2] - med[2]) <= 14;
+      const plain = ring.filter(same).length / ring.length;
+      if (plain >= 0.6) {
+        const rowPlain = y => { let n = 0; for (let xx = 0; xx < w; xx++) if (same(px(xx, y))) n++; return n / w >= 0.97; };
+        const colPlain = xx => { let n = 0; for (let y = 0; y < h; y++) if (same(px(xx, y))) n++; return n / h >= 0.97; };
+        // A hairline along an edge (the bottom of a screenshot, a border) that isn't the
+        // background: up to 2 rows/columns that are one flat colour are skipped first.
+        const flat = list => {
+          const m = [0, 1, 2].map(i => list.map(p => p[i]).sort((p, q) => p - q)[list.length >> 1]);
+          return list.filter(p => Math.abs(p[0] - m[0]) <= 18 && Math.abs(p[1] - m[1]) <= 18 && Math.abs(p[2] - m[2]) <= 18).length / list.length >= 0.9;
+        };
+        const row = y => Array.from({ length: w }, (_, xx) => px(xx, y));
+        const col = xx => Array.from({ length: h }, (_, y) => px(xx, y));
+        let t0 = 0, b0 = h - 1, l0 = 0, r0 = w - 1;
+        while (t0 < 2 && !rowPlain(t0) && flat(row(t0))) t0++;
+        while (b0 > h - 3 && !rowPlain(b0) && flat(row(b0))) b0--;
+        while (l0 < 2 && !colPlain(l0) && flat(col(l0))) l0++;
+        while (r0 > w - 3 && !colPlain(r0) && flat(col(r0))) r0--;
+        let t = t0, bo = b0, l = l0, r = r0;
+        while (t < h * 0.45 && rowPlain(t)) t++;
+        while (bo > h * 0.55 && rowPlain(bo)) bo--;
+        while (l < w * 0.45 && colPlain(l)) l++;
+        while (r > w * 0.55 && colPlain(r)) r--;
+        const pad = Math.round(Math.max(r - l, bo - t) * 0.04);
+        t = Math.max(t0, t - pad); l = Math.max(l0, l - pad); bo = Math.min(b0, bo + pad); r = Math.min(r0, r + pad);
+        const cx = b.l + l / k, cy = b.t + t / k, cw = (r - l + 1) / k, chh = (bo - t + 1) / k;
+        const cc = document.createElement('canvas');
+        cc.width = Math.max(1, Math.round(cw)); cc.height = Math.max(1, Math.round(chh));
+        cc.getContext('2d').drawImage(img, cx, cy, cw, chh, 0, 0, cc.width, cc.height);
+        out = { img: cc, bg: 'rgb(' + med.join(',') + ')' };
+      } else if (b.l || b.t || b.r < (img.width || img.naturalWidth) || b.b < (img.height || img.naturalHeight)) {
+        const cc = document.createElement('canvas');
+        cc.width = bw; cc.height = bh;
+        cc.getContext('2d').drawImage(img, b.l, b.t, bw, bh, 0, 0, bw, bh);
+        out = { img: cc, bg: null };
+      }
+    } catch (e) { /* unreadable: as it is */ }
+    ctCleanCache.set(img, out);
+    return out;
+  }
   function ctFit(img, w, h, f) {
     const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+    // The crop stays inside any dark bars (ctContentBox); focus and zoom spots are still
+    // fractions of the whole picture, so nothing saved moves.
+    const b = ctContentBox(img), bw = b.r - b.l, bh = b.b - b.t;
     const fx = f && f.x != null ? Number(f.x) : 0.5, fy = f && f.y != null ? Number(f.y) : 0.5;
-    const s = Math.max(w / iw, h / ih) * Math.max(1, Number(f && f.zoom) || 1);
+    const s = Math.max(w / bw, h / bh) * Math.max(1, Number(f && f.zoom) || 1);
     const sw = w / s, sh = h / s;
-    const sx = Math.min(Math.max(0, fx * iw - sw / 2), iw - sw);
-    const sy = Math.min(Math.max(0, fy * ih - sh / 2), ih - sh);
+    const sx = Math.min(Math.max(b.l, fx * iw - sw / 2), b.r - sw);
+    const sy = Math.min(Math.max(b.t, fy * ih - sh / 2), b.b - sh);
     return { sx, sy, sw, sh, s, iw, ih };
   }
   function ctDrawFit(ctx, img, x, y, w, h, f) {
@@ -19308,9 +19419,16 @@
         ctx.clip();
         const im = A.also[a.image_url];
         if (im) {
-          const iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight;
-          const k = Math.min((t - 12) / iw, (t - 12) / ih);
-          ctx.drawImage(im, tx + (t - iw * k) / 2, ty + (t - ih * k) / 2, iw * k, ih * k);
+          // Bars cut off; a plain background trimmed and continued across the tile; a busy
+          // photo fills the tile instead of sitting in it with gaps (ctCleanProduct).
+          const cl = ctCleanProduct(im);
+          if (cl.bg) {
+            ctx.fillStyle = cl.bg;
+            ctx.fillRect(tx, ty, t, t);
+            const iw = cl.img.width, ih = cl.img.height;
+            const k = Math.min((t - 10) / iw, (t - 10) / ih);
+            ctx.drawImage(cl.img, tx + (t - iw * k) / 2, ty + (t - ih * k) / 2, iw * k, ih * k);
+          } else ctDrawFit(ctx, cl.img, tx, ty, t, t, null);
         }
         ctx.restore();
         scRoundRect(ctx, tx, ty, t, t, 12);
