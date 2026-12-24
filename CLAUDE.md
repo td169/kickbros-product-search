@@ -1941,7 +1941,10 @@ photos, never committed).
   get" strip, credit, "Prices subject to change" (45%), KB logo.
 - **Closing** (`ctDrawClosing`): "Sourced & similar", up to 6 **Our photos** (this issue's brands
   first, taken in turn; choosable), "Seen it on a player? We'll source it. / SEND US A MESSAGE",
-  the disclaimer, @kickbrosofficial.
+  the disclaimer, @kickbrosofficial. `ctClosingPicks` takes one photo per item first (same brand +
+  `item` text, case and accents ignored; a photo with no item counts as its own), then the issue's
+  brands' other shots of an item already used, then other brands (new items first). Added
+  2026-12-24: two photos of one Dior hoodie sat side by side.
 - **No links on any slide.** The credit is the Instagram or TikTok icon (`ctIgIcon`/`ctTikTokIcon`,
   drawn) and the handle. **Natural colour** (per photo, on by default when the scout marked a
   filter): a per-channel 0.5/99.5% levels stretch (`ctNaturalise`). The background is the photo

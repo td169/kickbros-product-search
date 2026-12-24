@@ -18664,15 +18664,25 @@
     }
     return ctOurCache.get(path);
   }
-  // Up to six of our photos: the issue's brands first (taken in turn), then any others.
+  // Up to six of our photos: the issue's brands first (taken in turn), then any others. One photo
+  // per item first (two shots of the same Dior hoodie side by side looked like a mistake); another
+  // photo of an item already shown only once every item of the issue's brands has had its turn.
   function ctClosingPicks(p) {
     const byId = new Map(ctOur.map(r => [r.id, r]));
     if (Array.isArray(p.post.closing) && p.post.closing.length) return p.post.closing.map(id => byId.get(id)).filter(Boolean).slice(0, 6);
     const brands = [];
     p.items.filter(ctOnSlides).forEach(it => { if (it.brand && !brands.some(b => ctSameBrand(b, it.brand))) brands.push(it.brand); });
-    const groups = brands.map(b => ctOur.filter(r => ctSameBrand(r.brand, b)));
+    const itemKey = r => r.item ? normalizeBrandName(r.brand + '|' + r.item).replace(/[^a-z0-9|]+/g, ' ').trim() : r.id;
+    const firsts = [], repeats = [], seen = new Set();
+    ctOur.forEach(r => { const k = itemKey(r); (seen.has(k) ? repeats : firsts).push(r); seen.add(k); });
     const out = [];
-    for (let i = 0; out.length < 6 && groups.some(g => g[i]); i++) groups.forEach(g => { if (g[i] && out.length < 6) out.push(g[i]); });
+    const turns = list => {
+      const groups = brands.map(b => list.filter(r => ctSameBrand(r.brand, b)));
+      for (let i = 0; out.length < 6 && groups.some(g => g[i]); i++) groups.forEach(g => { if (g[i] && out.length < 6) out.push(g[i]); });
+    };
+    turns(firsts);
+    turns(repeats);
+    firsts.forEach(r => { if (out.length < 6 && r.brand && !out.includes(r)) out.push(r); });
     ctOur.forEach(r => { if (out.length < 6 && r.brand && !out.includes(r)) out.push(r); });
     ctOur.forEach(r => { if (out.length < 6 && !out.includes(r)) out.push(r); });
     return out;
