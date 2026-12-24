@@ -18526,6 +18526,48 @@
     const s = scSuggestedPrice(r, rate);
     return s > 0 ? Math.round(s) : null;
   }
+  // Content's own "Our price" (user, 2026-12-24): an item shown against a market price (the
+  // brands in Settings, In store only, Archive) is the Hub's sale price + 10%; an item shown
+  // against retail is 5.3% off UK retail. Always to the nearest £5, so it ends in 0 or 5. Only
+  // the post's price: the catalog's sale price is never changed. A price typed on the review
+  // screen stays as typed.
+  const CT_MARKET_UP = 0.10, CT_RETAIL_OFF = 0.053;
+  function ctRound5(v) { return v > 0 ? Math.round(v / 5) * 5 : null; }
+  function ctRulePrice(it) {
+    if (ctNeedsMarket(it)) return it.hub_price > 0 ? ctRound5(it.hub_price * (1 + CT_MARKET_UP)) : null;
+    return it.uk_price > 0 ? ctRound5(it.uk_price * (1 - CT_RETAIL_OFF)) : null;
+  }
+  function ctRuleText(it) {
+    if (ctNeedsMarket(it)) return it.hub_price > 0 ? 'The Hub’s sale price ' + ctGbp(it.hub_price) + ' + 10%, to the nearest £5.' : '';
+    return it.uk_price > 0 ? '5.3% off UK retail ' + ctGbp(it.uk_price) + ', to the nearest £5.' : '';
+  }
+  // The same for a "We can also get" product, by its brand: a market-price brand's Hub price
+  // + 10%, else 5.3% off its UK retail (the Hub price to the nearest £5 when it has none).
+  function ctAlsoPrice(r, rate) {
+    if (!r) return null;
+    if (ctIsMarketBrand(r.brand)) { const h = ctRowPrice(r, rate); return h > 0 ? ctRound5(h * (1 + CT_MARKET_UP)) : null; }
+    if (Number(r.uk_retail) > 0) return ctRound5(Number(r.uk_retail) * (1 - CT_RETAIL_OFF));
+    const h = ctRowPrice(r, rate);
+    return h > 0 ? ctRound5(h) : null;
+  }
+  // Opening a pitch puts its prices on the rule (an old pitch was priced before it), except
+  // typed ones and a posted pitch. The strip needs today's rate for a product with no sale price.
+  function ctApplyRule(p, rate) {
+    if (!p || p.status === 'posted') return false;
+    let changed = false;
+    (p.items || []).forEach(it => {
+      if (!it.our_typed) {
+        const v = ctRulePrice(it);
+        if (v !== (it.our_price > 0 ? it.our_price : null)) { it.our_price = v; changed = true; }
+      }
+      (it.also || []).forEach(a => {
+        const r = a && a.product_id ? catalogRows.find(x => x.id === a.product_id) : null;
+        const v = r ? ctAlsoPrice(r, rate) : null;
+        if (v > 0 && v !== a.price) { a.price = v; changed = true; }
+      });
+    });
+    return changed;
+  }
   async function ctProductById(id) {
     const hit = catalogRows.find(r => r.id === id);
     if (hit) return hit;
@@ -18596,7 +18638,7 @@
     if (row.market_price != null) it.market_price = Number(row.market_price);
     const hub = ctRowPrice(row, rate);
     it.hub_price = hub;
-    if (!it.our_typed) it.our_price = hub;
+    if (!it.our_typed) it.our_price = ctRulePrice(it);
   }
   async function ctSimilarFor(it, p, rate, alive) {
     // Never a product already in the post, nor one another slide's strip shows (four Goyard
@@ -18634,7 +18676,7 @@
       const k = nameKey(r.product_name);
       if (usedNames.has(k) || usedSkus.has(String(r.sku || '').toLowerCase()) || samePrices(r) || sameModel(r)) continue;
       usedNames.add(k);
-      out.push({ product_id: r.id, name: r.product_name || '', price: ctRowPrice(r, rate), image_url: r.image_url });
+      out.push({ product_id: r.id, name: r.product_name || '', price: ctAlsoPrice(r, rate), image_url: r.image_url });
     }
     // Fewer than two in the catalog: the scout's suggestions, priced the same way (they become
     // catalog products too).
@@ -18645,7 +18687,7 @@
       const got = await ctProductFor({ brand: it.brand, name: s.name, url_uk: s.url_uk, url_fr: s.url_fr }, rate, alive);
       const r = got.row;
       if (r && r.image_url && ctRowPrice(r, rate) > 0 && !out.some(o => o.product_id === r.id)) {
-        out.push({ product_id: r.id, name: r.product_name || s.name, price: ctRowPrice(r, rate), image_url: r.image_url });
+        out.push({ product_id: r.id, name: r.product_name || s.name, price: ctAlsoPrice(r, rate), image_url: r.image_url });
       }
     }
     return out;
@@ -19693,6 +19735,13 @@
         out.push('Items ' + ctPad(i + 1) + ' and ' + ctPad(j + 1) + ' show the same crop of the same photo: move one so each slide crops in on its own item.');
       }
     }
+    // The +10% on a market-price item can pass the price it's shown against.
+    items.forEach((it, i) => {
+      const vs = ctNeedsMarket(it) ? it.market_price : it.uk_price;
+      if (it.our_price > 0 && vs > 0 && it.our_price >= vs) {
+        out.push(ctPad(i + 1) + ' · ' + ctItemName(it) + ': our price ' + ctGbp(it.our_price) + ' isn’t below the ' + (ctNeedsMarket(it) ? 'market price' : 'retail price') + ' ' + ctGbp(vs) + '.');
+      }
+    });
     if (A) {
       const picks = A.our.map(o => o.row);
       const brands = [];
@@ -19737,16 +19786,17 @@
   function ctOpenReview(p, priceNow) {
     if (ctCur && ctCur !== p) ctLeave();
     ctCur = p;
-    const photosChanged = ctSyncAlsoPhotos(p);
+    const changed = ctSyncAlsoPhotos(p) | ctApplyRule(p, pcRate);
     switchTab('contentReview');
-    if (photosChanged) ctQueueSave();
-    else if (!catalogRows.length && db) {
-      // Content opened before anything loaded the catalog: check the photos once it's in.
-      loadCatalog().then(rows => {
-        if (!catalogRows.length) catalogRows = rows || [];
-        if (ctCur === p && ctSyncAlsoPhotos(p)) { ctQueueSave(); ctScheduleRender(0); }
-      }).catch(e => console.error('content: catalog for photos', e));
-    }
+    if (changed) ctQueueSave();
+    // The strip's photos and prices come from the catalog, and a product with no sale price
+    // needs today's rate: check again once both are in.
+    (async () => {
+      if (!catalogRows.length && db) { const rows = await loadCatalog(); if (!catalogRows.length) catalogRows = rows || []; }
+      const rate = await pcGetRate();
+      if (ctCur !== p) return;
+      if (ctSyncAlsoPhotos(p) | ctApplyRule(p, rate)) { ctQueueSave(); p.items.forEach(ctRefreshItem); ctScheduleRender(0); }
+    })().catch(e => console.error('content: catalog photos and prices', e));
     ctBuildReview();
     ctScheduleRender(0);
     ctReviewMsg('');
@@ -20062,6 +20112,7 @@
   function ctFillPrices(it) {
     const ui = ctUi.get(it);
     if (!ui || !ui.prices) return;
+    if (!it.our_typed) it.our_price = ctRulePrice(it);   // compare or kind may have changed
     const box = ui.prices;
     box.textContent = '';
     const k = ctKind(it);
@@ -20078,7 +20129,15 @@
     if (status) box.appendChild(ctEl('p', 'ct-note wide', 'Retail: ' + status + '. The slide shows that, the market price and our price.'));
     else box.appendChild(seg);
     if (!status && ctCompare(it) === 'retail') {
-      box.appendChild(ctField('UK retail £', it.uk_price > 0 ? it.uk_price : '', v => { it.uk_price = ctNum(v); ctEdited(); }, { inputmode: 'decimal', placeholder: 'To confirm' }));
+      box.appendChild(ctField('UK retail £', it.uk_price > 0 ? it.uk_price : '', v => {
+        it.uk_price = ctNum(v);
+        if (!it.our_typed) {
+          it.our_price = ctRulePrice(it);
+          if (ui.ourInput) ui.ourInput.value = it.our_price > 0 ? it.our_price : '';
+          ctFillOurNote(it);
+        }
+        ctEdited();
+      }, { inputmode: 'decimal', placeholder: 'To confirm' }));
     }
     if (ctNeedsMarket(it)) {
       const f = ctField('Market price £ (saved to the catalog)', it.market_price > 0 ? it.market_price : '', v => { it.market_price = ctNum(v); ctQueueMarketSave(it); ctEdited(); },
@@ -20093,6 +20152,7 @@
     const our = ctField('Our price £ (this post only)', it.our_price > 0 ? it.our_price : '', v => { it.our_price = ctNum(v); it.our_typed = true; ctFillOurNote(it); ctEdited(); },
       { inputmode: 'decimal', placeholder: 'To confirm' });
     box.appendChild(our);
+    ui.ourInput = our.querySelector('input');
     const ourNote = ctEl('p', 'ct-note wide');
     box.appendChild(ourNote);
     ui.ourNote = ourNote;
@@ -20109,14 +20169,17 @@
     if (!ui || !ui.ourNote) return;
     const n = ui.ourNote;
     n.textContent = '';
-    if (it.hub_price > 0 && it.our_typed && Math.round(it.our_price) !== it.hub_price) {
-      n.appendChild(document.createTextNode('The Hub’s price is ' + ctGbp(it.hub_price) + '. '));
+    const rule = ctRulePrice(it);
+    if (it.our_typed && rule > 0 && Math.round(it.our_price) !== rule) {
+      n.appendChild(document.createTextNode('Typed. The usual price is ' + ctGbp(rule) + ' (' + ctRuleText(it).replace(/\.$/, '') + '). '));
       const b = ctEl('button', 'text-link', 'Use it');
       b.type = 'button';
-      b.addEventListener('click', () => { it.our_typed = false; it.our_price = it.hub_price; ctFillPrices(it); ctEdited(); });
+      b.addEventListener('click', () => { it.our_typed = false; it.our_price = rule; ctFillPrices(it); ctEdited(); });
       n.appendChild(b);
-    } else if (it.hub_price > 0) n.textContent = 'The Hub’s sale price.';
-    else if (!(it.our_price > 0)) n.textContent = it.product_id ? 'No FR price in the catalog to work it out from: type it, or open it in the catalog.' : 'Not priced yet.';
+    } else if (!it.our_typed && rule > 0) n.textContent = ctRuleText(it);
+    else if (!(it.our_price > 0)) n.textContent = ctNeedsMarket(it)
+      ? (it.product_id ? 'No FR price in the catalog to work it out from: type it, or open it in the catalog.' : 'Not priced yet.')
+      : 'Worked out from UK retail (5.3% off): add the UK retail price, or type our price.';
   }
   function ctFillAlso(it) {
     const ui = ctUi.get(it);
@@ -20148,13 +20211,13 @@
         cands.slice(0, 80).forEach(r => {
           const o = document.createElement('option');
           o.value = r.id;
-          o.textContent = (r.product_name || 'Untitled') + (ctRowPrice(r, pcRate) ? ' · ' + ctGbp(ctRowPrice(r, pcRate)) : '');
+          o.textContent = (r.product_name || 'Untitled') + (ctAlsoPrice(r, pcRate) ? ' · ' + ctGbp(ctAlsoPrice(r, pcRate)) : '');
           sel.appendChild(o);
         });
         sel.addEventListener('change', () => {
           const r = catalogRows.find(x => x.id === sel.value);
           if (!r) return;
-          const price = ctRowPrice(r, pcRate);
+          const price = ctAlsoPrice(r, pcRate);
           if (!(price > 0)) { sel.value = ''; return; }
           it.also = (Array.isArray(it.also) ? it.also : []).concat([{ product_id: r.id, name: r.product_name || '', price, image_url: r.image_url }]);
           ctFillAlso(it);
