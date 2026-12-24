@@ -904,10 +904,28 @@ the client. Everything is in the `sc*` functions next to the pricing calc.
   product-detail modal (`.pm-market`) and saved with its own narrow patch (`saveMarketPrice`),
   never through `buildPmPatch()`: until the columns exist PostgREST rejects any PATCH naming them
   (PGRST204), and that must not break the modal's normal editing; the modal says the SQL is
-  missing instead. "Suggest" runs ONE `/shopping` search (`serperShoppingList`, gl gb) for brand +
-  name and lists resale listings, the brand's own store left out (that's RRP). It never fills the
-  field by itself (product instruction: condition varies, a person always picks); tapping a £
-  listing fills price and "Seller, date"; non-£ listings show but can't be picked. SQL, once:
+  missing instead. "Suggest" runs ONE `/shopping` search and lists the listings, the brand's own
+  store left out (that's RRP). Nothing is filled until a listing is tapped; tapping a £ listing
+  fills price and "Seller, date"; non-£ listings show but can't be picked. SQL, once:
+  **The market price is the lowest NEW price on Google Shopping** (user, 2026-12-24, with a
+  screenshot of Google's "Sponsored products" for "Goyard Saint Louis PM Bag": "£1,499.99 is the
+  lowest as we don't regard used products"). `mktLowestNew(brand, name, token)`: one `/shopping`
+  search, `gl gb`, `num 40`, with Google's "new" filter (`tbs: 'mr:1,new:1'`, which Serper accepts
+  and echoes back; it isn't strict, pre-owned listings still come back). A listing counts when it's
+  in £, `titleIsProduct` (same model and size words), has no pre-owned/pre-loved/used/vintage/renew
+  in its title (`MKT_USED_RE`), no limited edition/pre-order/custom/replica (`MKT_ODD_RE`) or
+  accessory word (wallet, strap, insert, pouch unless "with pouch"…) the name doesn't have, and
+  isn't the brand's own shop. The market price is the cheapest of those **from a seller in Settings
+  → Pricing → "Market price: new from"** (`#setMarketSellers`, `localStorage`
+  `kickbros_market_sellers`, default "astyla, Crepslocker, Instakicksz, StockX", the four in the
+  user's screenshot), because the rest include pre-owned shops that don't say so and sites with
+  made-up prices. Live, that search returned 40 listings: u-buy £419, a Japanese second-hand market
+  £1,098, Plug Lab £1,480, astyla £1,499.99, StockX £2,528 and up; astyla's other listing of the bag
+  said "Authentic Pre-Loved". Serper's answers don't include Google's sponsored row; its Shopping
+  results are the nearest thing and had the same £1,499.99. Suggest shows the lowest new first
+  ("Lowest new, your sellers"), then the rest, each saying why it doesn't count ("pre-owned", "not
+  this item?", "not one of your sellers"); the source it fills is "Google Shopping, lowest new:
+  <seller>, <date>" (`mktSourceText`). Logged in `serperLog` ("shopping (lowest new)" and the pick).
   ```sql
   alter table products add column if not exists market_price numeric;
   alter table products add column if not exists market_price_source text;
@@ -1949,8 +1967,16 @@ parallel, so Serper stays one request at a time):
   Hermès"), which use the product's `market_price`. In store only / Archive show that word as Retail
   and always show the market price too (`ctPriceRows`). Each item can be switched per pitch
   (`it.compare`).
+- **Market price from Google Shopping** (user, 2026-12-24): when a pitch is priced (pick, or
+  "Check the prices again"), every item and "We can also get" product shown against a market price
+  whose catalog product has none gets `mktLowestNew` (one search each, one at a time,
+  `ctFindLowestNew`), saved to the catalog with its source; one already there is never replaced.
+  The review screen says where it came from (`it.market_from`, "From Google Shopping, lowest new:
+  £1,499.99 at astyla (…). Check it's this item.") or that none of your sellers list it; a
+  "Lowest new price on Google Shopping" button on each market price runs it again.
 - **Editing** on the review screen: a market price is saved to the **catalog product**
-  (`ctSaveMarket`, `market_price` + source "Content, <date>"); our price, retail and everything
+  (`ctSaveMarket`, `market_price` + source "Content, <date>" when typed, the seller when it came
+  from Google Shopping); our price, retail and everything
   else are saved to the **pitch only** (`it.our_typed`), never the catalog, trips or other posts.
   "Open in the catalog" / "Find a market price (Suggest / eBay)" open the product sheet
   (`openProductDetail(entry, 'content')`); closing it re-reads the product (`ctAfterProductModal`).
@@ -1958,6 +1984,13 @@ parallel, so Serper stays one request at a time):
   and a price (same kind of thing first: bag, shoe…), never one already in the pitch; fewer than 2:
   the scout's `similar` links are priced the same way and become catalog products too. On the
   review screen each can be removed, or another same-brand catalog product added (3 at most).
+  **Each one's our price and market price can be edited there** (user, 2026-12-24): our price is
+  the post's only (`a.price_typed`, then "Use it" goes back to the usual price); market price is
+  saved to the catalog product like an item's. An entry keeps `market_price` and `uk_price` from
+  the catalog (`ctAlsoEntry`, refreshed by `ctApplyRule`), and the strip tile shows "MARKET £X"
+  (market-price brand) or "RETAIL £X" between the name and OUR PRICE, only when it's above our
+  price (`ctAlsoCompare`; a two-line name is set at 16px to make room). A warning when our price
+  isn't below it, or when an entry has no price (the strip leaves it out).
   Each keeps a copy of the product's photo; opening the review screen swaps in the catalog's
   current photo when it has changed (`ctSyncAlsoPhotos`, not for a posted pitch).
 - **No black bars** (user, 2026-12-24: a screenshot's dark status bar showed in the strip).

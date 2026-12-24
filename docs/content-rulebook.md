@@ -154,14 +154,16 @@ same code as the Prices tab), and each item becomes (or is linked to) a catalog 
 | Figure | Where it comes from |
 |---|---|
 | **Our price** | Shown against a market price (the brands below, In store only, Archive): the Hub's sale price for that product (the catalog's, else the card's normal suggestion) **+ 10%**. Shown against retail: **5.3% off UK retail**. Always to the nearest £5 (ends in 0 or 5). "We can also get" products the same way, by brand |
-| **Comparison** | UK retail, except **Chanel, Goyard and Hermès** (editable in Settings), which use the **market price** (the catalog's Market price, with its Suggest and eBay median) |
+| **Comparison** | UK retail, except **Chanel, Goyard and Hermès** (editable in Settings), which use the **market price** (the catalog's Market price) |
+| **Market price** | The **lowest new price on Google Shopping** from our sellers (Settings → "Market price: new from", starting with astyla, Crepslocker, Instakicksz, StockX). Used and pre-owned listings never count. Found by itself when a post is priced and the catalog has none; never replaces one already there |
 | No market price yet | "Market price: to confirm", and the slides can't be downloaded until it's filled in |
 | In store only (Goyard, Hermès) | Retail shows "In store only"; market price and our price still show |
 | Discontinued | "ARCHIVE" |
 
-Every price can be changed on the review screen before download. A changed market price is saved
-to the catalog product; a changed "our price" is saved to that post only, never to the catalog,
-trips or other posts.
+Every price can be changed on the review screen before download, "We can also get" products'
+included (the strip shows their market or retail price above our price). A changed market price
+is saved to the catalog product; a changed "our price" is saved to that post only, never to the
+catalog, trips or other posts.
 
 ---
 

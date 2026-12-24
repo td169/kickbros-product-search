@@ -889,6 +889,7 @@
   .pm-market-list{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px;}
   .pm-market-list:empty{display:none;}
   .pm-mk-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface);}
+  .pm-mk-best{box-shadow:inset 3px 0 0 var(--ink);}
   .pm-mk-pick{
     flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;
     border:none;background:none;padding:0;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;
@@ -1889,6 +1890,9 @@
   .cr-edit summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0;}
   .cr-also{margin-top:14px;display:flex;flex-direction:column;gap:6px;}
   .cr-also-head{font-size:13px;font-weight:800;margin:10px 0 4px;}
+  .cr-also-item{padding-bottom:10px;border-bottom:1px solid var(--line);}
+  .cr-also-item .cr-off-row{border-bottom:0;font-weight:600;}
+  .cr-also-item .cr-prices{margin-top:2px;}
   .cr-off-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);}
   .cr-off-row span{min-width:0;}
   .cr-off .cr-slide-title{margin-bottom:6px;white-space:normal;}
@@ -3335,6 +3339,11 @@
         <label for="setMarketBrands">Content slides: market price for <span class="hint">brands, comma-separated</span></label>
         <input type="text" id="setMarketBrands" placeholder="Chanel, Goyard, Hermès" autocomplete="off">
         <div class="settings-note">These brands are compared with the market price on the slides, not UK retail.</div>
+      </div>
+      <div class="field">
+        <label for="setMarketSellers">Market price: new from <span class="hint">sellers, comma-separated</span></label>
+        <input type="text" id="setMarketSellers" placeholder="astyla, Crepslocker, Instakicksz, StockX" autocomplete="off">
+        <div class="settings-note">A market price found on Google Shopping is the cheapest new listing of the item from one of these sellers. Pre-owned listings never count.</div>
       </div>
 
       <h3>Backups</h3>
@@ -7147,9 +7156,10 @@
   }
   ['pmMarketPrice', 'pmMarketSource'].forEach(id => el(id).addEventListener('input', () => { setPmMarketMsg(''); scheduleMarketSave(); }));
 
-  // "Suggest": ONE Google Shopping search for the item's name, listing what resellers ask so the
-  // user can tap one. It never fills the field by itself: resale prices depend on condition, so a
-  // person always picks. The brand's own store is left out (that's RRP, not market price).
+  // "Suggest": ONE Google Shopping search (mktLowestNew) for the item's name. The lowest new price
+  // from the sellers in Settings comes first, then the other listings, each saying why it doesn't
+  // count (pre-owned, maybe another item, not one of your sellers). Nothing is filled until a
+  // listing is tapped. The brand's own store is left out (that's RRP, not market price).
   function shoppingGbp(price) {
     const s = String(price || '');
     if (!/£/.test(s) || /[€$]/.test(s)) return null;
@@ -7181,58 +7191,57 @@
     if (run === pmMarketRun && productModalEntry === entry) el('pmMarketSuggest').disabled = false;
   });
   async function pmShoppingSuggest(entry, brand, name, token, run) {
-    const q = (brand && !normalizeBrandName(name).includes(normalizeBrandName(brand)) ? brand + ' ' : '') + name;
     setPmMarketMsg('Searching Google Shopping…');
-    let items = null;
-    try { items = await serperShoppingList(q, token); }
+    let r = null;
+    try { r = await mktLowestNew(brand, name, token); }
     catch (e) { console.error('market suggest', e); }
     if (run !== pmMarketRun || productModalEntry !== entry) return;
-    if (items == null) { setPmMarketMsg('Couldn’t reach Google. Tap Suggest to try again.', true); return; }
-    const wanted = normalizeBrandName(brand);
-    const resale = items.filter(it => {
-      const src = normalizeBrandName(it.source);
-      return !(wanted && src && (src === wanted || src.includes(wanted) || wanted.includes(src)));
-    });
-    if (!resale.length) { setPmMarketMsg('No resale listings on Google Shopping for “' + q + '”. Enter a price by hand if you have one.'); return; }
-    setPmMarketMsg('Google Shopping: tap a £ listing to use its price. Check its condition first, resale prices vary.');
+    if (r == null) { setPmMarketMsg('Couldn’t reach Google. Tap Suggest to try again.', true); return; }
+    const shown = r.listings.filter(l => !l.own && l.price).slice(0, 10);
+    if (!shown.length) { setPmMarketMsg('Nothing on Google Shopping for “' + r.q + '”. Enter a price by hand if you have one.'); return; }
+    setPmMarketMsg(r.best
+      ? 'Lowest new from your sellers: ' + r.best.price + ' at ' + r.best.source + '. Tap it to use it.'
+      : 'None of your sellers (Settings → Market price: new from) list it new. Tap a listing to use its price; check it’s new first.');
     const list = el('pmMarketList');
-    resale.slice(0, 8).forEach(it => {
-      const gbp = shoppingGbp(it.price);
-      const row = document.createElement('div');
-      row.className = 'pm-mk-row';
+    const row = (l, isBest) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'pm-mk-row' + (isBest ? ' pm-mk-best' : '');
       const pick = document.createElement('button');
       pick.type = 'button';
       pick.className = 'pm-mk-pick';
-      pick.disabled = gbp == null;
-      const p = document.createElement('span');
-      p.className = 'pm-mk-price';
-      p.textContent = it.price ? String(it.price) + (gbp == null ? ' (not £, can’t use)' : '') : 'no price';
+      pick.disabled = l.gbp == null;
+      const pr = document.createElement('span');
+      pr.className = 'pm-mk-price';
+      const tag = isBest ? 'Lowest new, your sellers' : l.used ? 'pre-owned' : !l.fits ? 'not this item?' : !l.trusted ? 'not one of your sellers' : '';
+      pr.textContent = (l.price || 'no price') + (l.gbp == null && l.price ? ' (not £, can’t use)' : '') + (tag ? ' · ' + tag : '');
       const meta = document.createElement('span');
       meta.className = 'pm-mk-meta';
-      meta.textContent = (it.source || 'Unknown seller') + (it.title ? ' · ' + it.title : '');
-      pick.appendChild(p);
+      meta.textContent = (l.source || 'Unknown seller') + (l.title ? ' · ' + l.title : '');
+      pick.appendChild(pr);
       pick.appendChild(meta);
       pick.addEventListener('click', () => {
-        if (productModalEntry !== entry || gbp == null) return;
-        el('pmMarketPrice').value = Math.round(gbp);
-        el('pmMarketSource').value = (it.source || 'Google Shopping') + ', ' + todayShort();
-        list.querySelectorAll('.pm-mk-row').forEach(r => r.style.outline = '');
-        row.style.outline = '2px solid var(--ink)';
-        setPmMarketMsg('Filled in from ' + (it.source || 'that listing') + '. Change it if you need to.');
+        if (productModalEntry !== entry || l.gbp == null) return;
+        el('pmMarketPrice').value = Math.round(l.gbp);
+        el('pmMarketSource').value = isBest ? mktSourceText(l) : (l.source || 'Google Shopping') + ', ' + todayShort();
+        list.querySelectorAll('.pm-mk-row').forEach(x => x.style.outline = '');
+        rowEl.style.outline = '2px solid var(--ink)';
+        setPmMarketMsg('Filled in from ' + (l.source || 'that listing') + '. Change it if you need to.');
         scheduleMarketSave();
       });
-      row.appendChild(pick);
-      if (it.link) {
+      rowEl.appendChild(pick);
+      if (l.link) {
         const open = document.createElement('a');
         open.className = 'pm-mk-open';
-        open.href = it.link;
+        open.href = l.link;
         open.target = '_blank';
         open.rel = 'noopener noreferrer';
         open.textContent = 'Open ↗';
-        row.appendChild(open);
+        rowEl.appendChild(open);
       }
-      list.appendChild(row);
-    });
+      list.appendChild(rowEl);
+    };
+    if (r.best) row(r.best, true);
+    shown.filter(l => l !== r.best).forEach(l => row(l, false));
   }
 
   // ---- eBay asking prices (in Suggest) ----
@@ -9653,6 +9662,63 @@
     logSerper('shopping (market price)', body, data);
     return (data && data.shopping) || [];
   }
+
+  // Market price = the lowest NEW price on Google Shopping (user, 2026-12-24: "£1,499.99 is the
+  // lowest as we don't regard used products"). One /shopping search with Google's "new" filter
+  // (tbs new:1; it isn't strict, pre-owned listings still come back) and the listings sorted out:
+  // a listing counts only when it's in £, is this product (titleIsProduct: same model and size
+  // words; no limited edition, pre-order, custom piece or accessory such as a wallet or strap
+  // that the name doesn't have), doesn't say pre-owned/pre-loved/used/vintage, and isn't the
+  // brand's own shop (that's retail). The market price is the cheapest of those from a seller in
+  // Settings → "Market price: new from" (default the four in the user's search: astyla,
+  // Crepslocker, Instakicksz, StockX), because the rest include pre-owned shops that don't say so
+  // and sites with made-up prices (live: £419 at u-buy, £1,098 at a Japanese second-hand market
+  // for a Saint Louis PM). Google's "Sponsored products" row (where the user saw these) isn't in
+  // Serper's answers; its Shopping results are the nearest thing and carried the same £1,499.99.
+  const MKT_SELLERS_KEY = 'kickbros_market_sellers';
+  const MKT_SELLERS_DEFAULT = 'astyla, Crepslocker, Instakicksz, StockX';
+  const mktKey = t => normalizeBrandName(String(t || '')).replace(/[^a-z0-9]+/g, '');
+  function mktSellers() {
+    let raw = null;
+    try { raw = localStorage.getItem(MKT_SELLERS_KEY); } catch (e) { /* private mode */ }
+    return String(raw == null ? MKT_SELLERS_DEFAULT : raw).split(',').map(mktKey).filter(Boolean);
+  }
+  function mktTrusted(source) {
+    const k = mktKey(source);
+    return !!k && mktSellers().some(m => k === m || k.startsWith(m) || (m.length >= 5 && k.includes(m)));
+  }
+  const MKT_USED_RE = /\b(pre[\s-]?owned|pre[\s-]?loved|preloved|second[\s-]?hand|secondhand|used|vintage|renew|refurbished|consigned)\b/i;
+  const MKT_ODD_RE = /\b(limited|edition|pre[\s-]?order|preorder|custom|customi[sz]ed|painted|hand[\s-]?painted|personali[sz]ed|replica|inspired|dupe|style)\b/i;
+  const MKT_ACCESSORY = ['wallet', 'card holder', 'cardholder', 'card case', 'strap', 'charm', 'insert', 'organiser', 'organizer', 'keyring', 'key ring',
+    'dust bag', 'dustbag', 'box only', 'cover', 'liner', 'shaper', 'pouch'];
+  function mktListing(r, brand, name) {
+    const title = String(r.title || ''), lname = normalizeBrandName(name), ltitle = normalizeBrandName(title);
+    const gbp = shoppingGbp(r.price);
+    const wanted = normalizeBrandName(brand), src = normalizeBrandName(r.source || '');
+    const own = !!(wanted && src && (src === wanted || src.includes(wanted) || wanted.includes(src)));
+    const used = MKT_USED_RE.test(title) && !MKT_USED_RE.test(name);
+    const odd = (MKT_ODD_RE.test(title) && !MKT_ODD_RE.test(name)) ||
+      MKT_ACCESSORY.some(w => ltitle.includes(w) && !lname.includes(w) && !(w === 'pouch' && /\bwith (a |its |the )?pouch\b/.test(ltitle)));
+    const fits = !odd && titleIsProduct(title, name, brand);
+    return { title, source: r.source || '', link: r.link || '', price: r.price || '', gbp, own, used, fits, trusted: mktTrusted(r.source) };
+  }
+  // { q, best, listings } (best: the market price, or null), or null when Google couldn't be reached.
+  async function mktLowestNew(brand, name, token) {
+    const q = (brand && !normalizeBrandName(name).includes(normalizeBrandName(brand)) ? brand + ' ' : '') + name;
+    const body = JSON.stringify({ q, num: 40, gl: 'gb', hl: 'en', tbs: 'mr:1,new:1' });
+    const res = await serperPost('shopping', body, token, 'shopping (lowest new)');
+    if (!res.ok) { logSerper('shopping (lowest new)', body, null); return null; }
+    const data = await res.json();
+    logSerper('shopping (lowest new)', body, data);
+    const listings = ((data && data.shopping) || []).map(r => mktListing(r, brand, name));
+    const ok = l => l.gbp && l.fits && !l.used && !l.own;
+    listings.sort((a, b) => (ok(b) - ok(a)) || (b.trusted - a.trusted) || ((a.gbp || 1e12) - (b.gbp || 1e12)));
+    const best = listings.filter(l => ok(l) && l.trusted).sort((a, b) => a.gbp - b.gbp)[0] || null;
+    serperLog.push({ kind: 'lowest new (market price)', q, best: best && { price: best.price, source: best.source, title: best.title },
+      counted: listings.filter(ok).length, from_your_sellers: listings.filter(l => ok(l) && l.trusted).length });
+    return { q, best, listings };
+  }
+  function mktSourceText(l) { return 'Google Shopping, lowest new: ' + (l.source || 'unknown seller') + ', ' + todayShort(); }
 
   // Runs one Google search via Serper and returns the whole response. A search repeated within
   // a few minutes reuses the first answer: finding a Loro Piana item's other link and then
@@ -18550,6 +18616,17 @@
     const h = ctRowPrice(r, rate);
     return h > 0 ? ctRound5(h) : null;
   }
+  // A "We can also get" entry: the product, our price for it (a.price; a.price_typed when typed
+  // on the review screen, then it stays), and what the strip shows it against: its market price
+  // (a market-price brand, kept the same as the catalog's) or its UK retail.
+  function ctAlsoEntry(r, rate) {
+    return { product_id: r.id, name: r.product_name || '', price: ctAlsoPrice(r, rate), image_url: r.image_url,
+      market_price: Number(r.market_price) > 0 ? Number(r.market_price) : null, uk_price: Number(r.uk_retail) > 0 ? Number(r.uk_retail) : null };
+  }
+  function ctAlsoCompare(a, brand) {
+    if (ctIsMarketBrand(brand)) return { label: 'MARKET', price: a.market_price > 0 ? a.market_price : null, market: true };
+    return { label: 'RETAIL', price: a.uk_price > 0 ? a.uk_price : null, market: false };
+  }
   // Opening a pitch puts its prices on the rule (an old pitch was priced before it), except
   // typed ones and a posted pitch. The strip needs today's rate for a product with no sale price.
   function ctApplyRule(p, rate) {
@@ -18562,7 +18639,12 @@
       }
       (it.also || []).forEach(a => {
         const r = a && a.product_id ? catalogRows.find(x => x.id === a.product_id) : null;
-        const v = r ? ctAlsoPrice(r, rate) : null;
+        if (!r) return;
+        const mk = Number(r.market_price) > 0 ? Number(r.market_price) : null, uk = Number(r.uk_retail) > 0 ? Number(r.uk_retail) : null;
+        if ((a.market_price || null) !== mk) { a.market_price = mk; changed = true; }
+        if ((a.uk_price || null) !== uk) { a.uk_price = uk; changed = true; }
+        if (a.price_typed) return;
+        const v = ctAlsoPrice(r, rate);
         if (v > 0 && v !== a.price) { a.price = v; changed = true; }
       });
     });
@@ -18676,7 +18758,7 @@
       const k = nameKey(r.product_name);
       if (usedNames.has(k) || usedSkus.has(String(r.sku || '').toLowerCase()) || samePrices(r) || sameModel(r)) continue;
       usedNames.add(k);
-      out.push({ product_id: r.id, name: r.product_name || '', price: ctAlsoPrice(r, rate), image_url: r.image_url });
+      out.push(ctAlsoEntry(r, rate));
     }
     // Fewer than two in the catalog: the scout's suggestions, priced the same way (they become
     // catalog products too).
@@ -18687,7 +18769,7 @@
       const got = await ctProductFor({ brand: it.brand, name: s.name, url_uk: s.url_uk, url_fr: s.url_fr }, rate, alive);
       const r = got.row;
       if (r && r.image_url && ctRowPrice(r, rate) > 0 && !out.some(o => o.product_id === r.id)) {
-        out.push({ product_id: r.id, name: r.product_name || s.name, price: ctAlsoPrice(r, rate), image_url: r.image_url });
+        out.push(Object.assign(ctAlsoEntry(r, rate), { name: r.product_name || s.name }));
       }
     }
     return out;
@@ -18721,6 +18803,30 @@
       try { it.also = await ctSimilarFor(it, p, rate, alive); } catch (e) { console.error('content similar', e); it.also = []; }
       if (!alive()) return;
       ctRefreshItem(it);
+    }
+    // A market price the catalog doesn't have yet: the lowest new price on Google Shopping from
+    // your sellers (user, 2026-12-24), one search at a time. Never replaces one already there.
+    const want = [];
+    items.forEach(it => {
+      if (ctNeedsMarket(it) && !(it.market_price > 0) && it.product_id) want.push({ x: it, owner: it, brand: it.brand, name: ctItemName(it) });
+      (Array.isArray(it.also) ? it.also : []).forEach(a => {
+        if (ctAlsoCompare(a, it.brand).market && !(a.market_price > 0) && a.product_id) want.push({ x: a, owner: it, brand: it.brand, name: a.name });
+      });
+    });
+    if (want.length && serperTokenInput.value.trim()) {
+      let found = 0;
+      for (let i = 0; i < want.length; i++) {
+        const w = want[i];
+        ctReviewMsg('Market prices on Google Shopping, ' + (i + 1) + ' of ' + want.length + ': ' + w.name + '…');
+        const res = await ctFindLowestNew(w.x, w.brand, w.name);
+        if (!alive()) return;
+        if (res === 'found') found++;
+        if (res === 'failed') { notes.push('Couldn’t reach Google Shopping for the market prices.'); break; }
+        ctRefreshItem(w.owner);
+        ctQueueSave();
+        ctScheduleRender();
+      }
+      if (found) notes.push(found + ' market price' + (found === 1 ? '' : 's') + ' from Google Shopping (lowest new): check ' + (found === 1 ? 'it' : 'them') + '.');
     }
     p.post.priced_at = new Date().toISOString();
     ctQueueSave();
@@ -19478,10 +19584,19 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
         const nw = tw - t - 16;
-        const n = ctWrapLines(ctx, a.name, '600 18px ' + CT_SANS, nw, 2);
-        n.lines.forEach((l, j) => ctTxt(ctx, l, tx + t + 16, ty + 22 + j * 22, { font: '600 18px ' + CT_SANS, color: th.text }));
-        ctTxt(ctx, 'OUR PRICE', tx + t + 16, ty + 76, { font: '600 12px ' + CT_SANS, color: th.gold, spacing: 3 });
-        ctTxt(ctx, ctGbp(a.price), tx + t + 16, ty + 104, { font: '400 30px ' + CT_ANTON, color: th.text });
+        // What it's shown against (market price for a market-price brand, else UK retail), only
+        // when it's known and above our price.
+        const cmp = ctAlsoCompare(a, it.brand);
+        const showCmp = cmp.price > 0 && a.price > 0 && cmp.price > a.price;
+        // With the comparison line a two-line name is set a size smaller to make room.
+        let nf = 18, n = ctWrapLines(ctx, a.name, '600 18px ' + CT_SANS, nw, 2);
+        if (showCmp && n.lines.length > 1) { nf = 16; n = ctWrapLines(ctx, a.name, '600 16px ' + CT_SANS, nw, 2); }
+        const two = n.lines.length > 1;
+        const ny = !showCmp ? 22 : two ? 14 : 16, lh = !showCmp ? 22 : two ? 19 : 20;
+        n.lines.forEach((l, j) => ctTxt(ctx, l, tx + t + 16, ty + ny + j * lh, { font: '600 ' + nf + 'px ' + CT_SANS, color: th.text }));
+        if (showCmp) ctTxt(ctx, cmp.label + ' ' + ctGbp(cmp.price), tx + t + 16, ty + (two ? 53 : 42), { font: '600 ' + (two ? 12 : 13) + 'px ' + CT_SANS, color: th.grey, spacing: 2 });
+        ctTxt(ctx, 'OUR PRICE', tx + t + 16, ty + (showCmp ? 73 : 76), { font: '600 12px ' + CT_SANS, color: th.gold, spacing: 3 });
+        ctTxt(ctx, a.price > 0 ? ctGbp(a.price) : '£ —', tx + t + 16, ty + 104, { font: '400 30px ' + CT_ANTON, color: th.text });
       });
     }
     ctTxt(ctx, 'Prices subject to change', 1020, 1240, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
@@ -19741,6 +19856,13 @@
       if (it.our_price > 0 && vs > 0 && it.our_price >= vs) {
         out.push(ctPad(i + 1) + ' · ' + ctItemName(it) + ': our price ' + ctGbp(it.our_price) + ' isn’t below the ' + (ctNeedsMarket(it) ? 'market price' : 'retail price') + ' ' + ctGbp(vs) + '.');
       }
+      (Array.isArray(it.also) ? it.also : []).forEach(a => {
+        const c = ctAlsoCompare(a, it.brand);
+        if (a && a.name && !(a.price > 0)) out.push(ctPad(i + 1) + ' · We can also get ' + a.name + ': no price, so the strip leaves it out.');
+        if (a.price > 0 && c.price > 0 && a.price >= c.price) {
+          out.push(ctPad(i + 1) + ' · We can also get ' + a.name + ': our price ' + ctGbp(a.price) + ' isn’t below the ' + (c.market ? 'market price' : 'retail price') + ' ' + ctGbp(c.price) + ', so the strip shows our price only.');
+        }
+      });
     });
     if (A) {
       const picks = A.our.map(o => o.row);
@@ -20144,6 +20266,8 @@
         { inputmode: 'decimal', placeholder: 'To confirm' });
       box.appendChild(f);
       if (!(it.market_price > 0)) box.appendChild(ctEl('p', 'ct-warn wide', 'Market price: to confirm. Download waits for it.'));
+      if (it.market_from) box.appendChild(ctEl('p', 'ct-note wide', ctMarketFromText(it)));
+      box.appendChild(ctLowestNewButton(it, it.brand, ctItemName(it), () => ctFillPrices(it)));
       const find = ctEl('button', 'cr-mini wide', 'Find a market price (Suggest / eBay)');
       find.type = 'button';
       find.addEventListener('click', () => ctOpenProduct(it));
@@ -20190,13 +20314,46 @@
     const list = Array.isArray(it.also) ? it.also : [];
     if (!Array.isArray(it.also)) box.appendChild(ctEl('p', 'ct-note', 'Chosen when the prices are checked.'));
     list.forEach((a, i) => {
+      const wrap = ctEl('div', 'cr-also-item');
       const row = ctEl('div', 'cr-off-row');
-      row.appendChild(ctEl('span', null, a.name + ' · ' + (a.price > 0 ? ctGbp(a.price) : 'no price')));
+      row.appendChild(ctEl('span', null, a.name || 'Untitled'));
       const x = ctEl('button', 'cr-mini', 'Remove');
       x.type = 'button';
       x.addEventListener('click', () => { it.also.splice(i, 1); ctFillAlso(it); ctEdited(); });
       row.appendChild(x);
-      box.appendChild(row);
+      wrap.appendChild(row);
+      const grid = ctEl('div', 'cr-prices');
+      const r = catalogRows.find(c => c.id === a.product_id);
+      const rule = r ? ctAlsoPrice(r, pcRate) : null;
+      const note = ctEl('p', 'ct-note wide');
+      const fillNote = () => {
+        note.textContent = '';
+        if (a.price_typed && rule > 0 && Math.round(a.price) !== rule) {
+          note.appendChild(document.createTextNode('Typed. The usual price is ' + ctGbp(rule) + '. '));
+          const b = ctEl('button', 'text-link', 'Use it');
+          b.type = 'button';
+          b.addEventListener('click', () => { a.price_typed = false; a.price = rule; ctFillAlso(it); ctEdited(); });
+          note.appendChild(b);
+        } else if (!(a.price > 0)) note.textContent = 'No price: type one, or it’s left off the strip.';
+      };
+      grid.appendChild(ctField('Our price £ (this post only)', a.price > 0 ? a.price : '', v => { a.price = ctNum(v); a.price_typed = true; fillNote(); ctEdited(); },
+        { inputmode: 'decimal', placeholder: 'To confirm' }));
+      const cmp = ctAlsoCompare(a, it.brand);
+      if (cmp.market) {
+        grid.appendChild(ctField('Market price £ (saved to the catalog)', a.market_price > 0 ? a.market_price : '', v => {
+          a.market_price = ctNum(v);
+          ctQueueMarketSave(a);
+          ctEdited();
+        }, { inputmode: 'decimal', placeholder: 'None yet' }));
+      } else {
+        grid.appendChild(ctEl('p', 'ct-note', a.uk_price > 0 ? 'UK retail ' + ctGbp(a.uk_price) + ' (from the catalog)' : 'No UK retail in the catalog: the strip shows our price only.'));
+      }
+      grid.appendChild(note);
+      fillNote();
+      if (cmp.market) grid.appendChild(ctLowestNewButton(a, it.brand, a.name, () => ctFillAlso(it)));
+      if (a.market_from && cmp.market) grid.appendChild(ctEl('p', 'ct-note wide', ctMarketFromText(a)));
+      wrap.appendChild(grid);
+      box.appendChild(wrap);
     });
     if (Array.isArray(it.also) && list.length < 2) box.appendChild(ctEl('p', 'ct-note', list.length ? 'Only one: the strip shows with two or three.' : 'None: the strip is left off this slide.'));
     if (list.length < 3) {
@@ -20219,7 +20376,7 @@
           if (!r) return;
           const price = ctAlsoPrice(r, pcRate);
           if (!(price > 0)) { sel.value = ''; return; }
-          it.also = (Array.isArray(it.also) ? it.also : []).concat([{ product_id: r.id, name: r.product_name || '', price, image_url: r.image_url }]);
+          it.also = (Array.isArray(it.also) ? it.also : []).concat([ctAlsoEntry(r, pcRate)]);
           ctFillAlso(it);
           ctEdited();
         });
@@ -20235,14 +20392,55 @@
   // Market price), in their own narrow update so a missing column can't stop anything else.
   const ctMarketTimers = new WeakMap();
   function ctQueueMarketSave(it) {
+    delete it.market_from;   // typed over: no longer Google's
     clearTimeout(ctMarketTimers.get(it));
     ctMarketTimers.set(it, setTimeout(() => ctSaveMarket(it), 700));
   }
-  async function ctSaveMarket(it) {
+  // The lowest new price on Google Shopping (mktLowestNew) as a market price, for an item or a
+  // "We can also get" product (anything with product_id and market_price). Saved to the catalog
+  // product, with where it came from kept on the pitch (it.market_from) so the screen can say.
+  // Returns 'found' | 'none' | 'nokey' | 'failed'.
+  async function ctFindLowestNew(x, brand, name) {
+    const token = serperTokenInput.value.trim();
+    if (!token) return 'nokey';
+    let r = null;
+    try { r = await mktLowestNew(brand, name, token); } catch (e) { console.error('content lowest new', e); }
+    if (r == null) return 'failed';
+    if (!r.best) { x.market_from = { none: true, q: r.q, at: londonToday() }; return 'none'; }
+    clearTimeout(ctMarketTimers.get(x));
+    x.market_price = Math.round(r.best.gbp);
+    x.market_from = { source: r.best.source, title: r.best.title, link: r.best.link, price: r.best.price, at: londonToday() };
+    await ctSaveMarket(x, mktSourceText(r.best));
+    return 'found';
+  }
+  function ctMarketFromText(x) {
+    const f = x.market_from;
+    if (!f) return '';
+    if (f.none) return 'Google Shopping: none of your sellers (Settings) list “' + f.q + '” new.';
+    return 'From Google Shopping, lowest new: ' + f.price + ' at ' + (f.source || 'a seller') + ' (“' + f.title + '”). Check it’s this item.';
+  }
+  function ctLowestNewButton(x, brand, name, after) {
+    const b = ctEl('button', 'cr-mini wide', 'Lowest new price on Google Shopping');
+    b.type = 'button';
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      b.textContent = 'Searching Google Shopping…';
+      const res = await ctFindLowestNew(x, brand, name);
+      if (res === 'nokey') ctReviewMsg('Add your Serper key in Settings to search Google Shopping.', true);
+      else if (res === 'failed') ctReviewMsg('Couldn’t reach Google. Try again.', true);
+      else ctReviewMsg(res === 'found' ? 'Market price from Google Shopping: ' + ctGbp(x.market_price) + '.' : ctMarketFromText(x));
+      after();
+      ctEdited();
+    });
+    return b;
+  }
+  // A market price typed here says "Content, <date>" (the catalog's old source no longer
+  // describes it); one from Google Shopping says which seller.
+  async function ctSaveMarket(it, source) {
     if (!db || !it.product_id) return;
     const patch = { market_price: it.market_price > 0 ? it.market_price : null };
     const row = catalogRows.find(r => r.id === it.product_id);
-    if (patch.market_price && !(row && row.market_price_source)) patch.market_price_source = 'Content, ' + todayShort();
+    if (patch.market_price) patch.market_price_source = source || 'Content, ' + todayShort();
     const { error } = await db.from('products').update(patch).eq('id', it.product_id);
     if (error) {
       ctReviewMsg(/market_price|PGRST204|column/i.test(error.message + ' ' + error.code)
@@ -20761,6 +20959,11 @@
     try { v = localStorage.getItem(CT_MARKET_KEY); } catch (e) { /* fine */ }
     inp.value = v == null ? CT_MARKET_DEFAULT : v;
     inp.addEventListener('input', () => { try { localStorage.setItem(CT_MARKET_KEY, inp.value); } catch (e) { /* fine */ } });
+    const sel = el('setMarketSellers');
+    let sv = null;
+    try { sv = localStorage.getItem(MKT_SELLERS_KEY); } catch (e) { /* fine */ }
+    sel.value = sv == null ? MKT_SELLERS_DEFAULT : sv;
+    sel.addEventListener('input', () => { try { localStorage.setItem(MKT_SELLERS_KEY, sel.value); } catch (e) { /* fine */ } });
   })();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && document.body.dataset.tab === 'content' && ctDay && ctDay.day !== londonToday()) ctOpen();
