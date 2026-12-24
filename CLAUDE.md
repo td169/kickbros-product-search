@@ -1990,10 +1990,10 @@ parallel, so Serper stays one request at a time):
   **Each one's our price and market price can be edited there** (user, 2026-12-24): our price is
   the post's only (`a.price_typed`, then "Use it" goes back to the usual price); market price is
   saved to the catalog product like an item's. An entry keeps `market_price` and `uk_price` from
-  the catalog (`ctAlsoEntry`, refreshed by `ctApplyRule`), and the strip tile shows "MARKET £X"
-  (market-price brand) or "RETAIL £X" between the name and OUR PRICE, only when it's above our
-  price (`ctAlsoCompare`; a two-line name is set at 16px to make room). A warning when our price
-  isn't below it, or when an entry has no price (the strip leaves it out).
+  the catalog (`ctAlsoEntry`, refreshed by `ctApplyRule`). **The strip tile shows only the name and
+  our price, never the market or retail price** (user, 2026-12-24, after a version that showed
+  "MARKET £X" there). A warning when our price isn't below the market price (market-price brand)
+  or UK retail (`ctAlsoCompare`), or when an entry has no price (the strip leaves it out).
   Each keeps a copy of the product's photo; opening the review screen swaps in the catalog's
   current photo when it has changed (`ctSyncAlsoPhotos`, not for a posted pitch).
 - **No black bars** (user, 2026-12-24: a screenshot's dark status bar showed in the strip).

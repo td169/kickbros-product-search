@@ -19587,19 +19587,11 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
         const nw = tw - t - 16;
-        // What it's shown against (market price for a market-price brand, else UK retail), only
-        // when it's known and above our price.
-        const cmp = ctAlsoCompare(a, it.brand);
-        const showCmp = cmp.price > 0 && a.price > 0 && cmp.price > a.price;
-        // With the comparison line a two-line name is set a size smaller to make room.
-        let nf = 18, n = ctWrapLines(ctx, a.name, '600 18px ' + CT_SANS, nw, 2);
-        if (showCmp && n.lines.length > 1) { nf = 16; n = ctWrapLines(ctx, a.name, '600 16px ' + CT_SANS, nw, 2); }
-        const two = n.lines.length > 1;
-        const ny = !showCmp ? 22 : two ? 14 : 16, lh = !showCmp ? 22 : two ? 19 : 20;
-        n.lines.forEach((l, j) => ctTxt(ctx, l, tx + t + 16, ty + ny + j * lh, { font: '600 ' + nf + 'px ' + CT_SANS, color: th.text }));
-        if (showCmp) ctTxt(ctx, cmp.label + ' ' + ctGbp(cmp.price), tx + t + 16, ty + (two ? 53 : 42), { font: '600 ' + (two ? 12 : 13) + 'px ' + CT_SANS, color: th.grey, spacing: 2 });
-        ctTxt(ctx, 'OUR PRICE', tx + t + 16, ty + (showCmp ? 73 : 76), { font: '600 12px ' + CT_SANS, color: th.gold, spacing: 3 });
-        ctTxt(ctx, a.price > 0 ? ctGbp(a.price) : '£ —', tx + t + 16, ty + 104, { font: '400 30px ' + CT_ANTON, color: th.text });
+        // Name and our price only: no market or retail price on the strip (user, 2026-12-24).
+        const n = ctWrapLines(ctx, a.name, '600 18px ' + CT_SANS, nw, 2);
+        n.lines.forEach((l, j) => ctTxt(ctx, l, tx + t + 16, ty + 22 + j * 22, { font: '600 18px ' + CT_SANS, color: th.text }));
+        ctTxt(ctx, 'OUR PRICE', tx + t + 16, ty + 76, { font: '600 12px ' + CT_SANS, color: th.gold, spacing: 3 });
+        ctTxt(ctx, ctGbp(a.price), tx + t + 16, ty + 104, { font: '400 30px ' + CT_ANTON, color: th.text });
       });
     }
     ctTxt(ctx, 'Prices subject to change', 1020, 1240, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
@@ -19863,7 +19855,7 @@
         const c = ctAlsoCompare(a, it.brand);
         if (a && a.name && !(a.price > 0)) out.push(ctPad(i + 1) + ' · We can also get ' + a.name + ': no price, so the strip leaves it out.');
         if (a.price > 0 && c.price > 0 && a.price >= c.price) {
-          out.push(ctPad(i + 1) + ' · We can also get ' + a.name + ': our price ' + ctGbp(a.price) + ' isn’t below the ' + (c.market ? 'market price' : 'retail price') + ' ' + ctGbp(c.price) + ', so the strip shows our price only.');
+          out.push(ctPad(i + 1) + ' · We can also get ' + a.name + ': our price ' + ctGbp(a.price) + ' isn’t below the ' + (c.market ? 'market price' : 'retail price') + ' ' + ctGbp(c.price) + '.');
         }
       });
     });
@@ -20349,7 +20341,7 @@
           ctEdited();
         }, { inputmode: 'decimal', placeholder: 'None yet' }));
       } else {
-        grid.appendChild(ctEl('p', 'ct-note', a.uk_price > 0 ? 'UK retail ' + ctGbp(a.uk_price) + ' (from the catalog)' : 'No UK retail in the catalog: the strip shows our price only.'));
+        grid.appendChild(ctEl('p', 'ct-note', a.uk_price > 0 ? 'UK retail ' + ctGbp(a.uk_price) + ' (from the catalog)' : 'No UK retail in the catalog.'));
       }
       grid.appendChild(note);
       fillNote();

@@ -161,7 +161,7 @@ same code as the Prices tab), and each item becomes (or is linked to) a catalog 
 | Discontinued | "ARCHIVE" |
 
 Every price can be changed on the review screen before download, "We can also get" products'
-included (the strip shows their market or retail price above our price). A changed market price
+included (the strip itself shows only their name and our price). A changed market price
 is saved to the catalog product; a changed "our price" is saved to that post only, never to the
 catalog, trips or other posts.
 
