@@ -1950,6 +1950,8 @@ parallel, so Serper stays one request at a time):
   and a price (same kind of thing first: bag, shoe…), never one already in the pitch; fewer than 2:
   the scout's `similar` links are priced the same way and become catalog products too. On the
   review screen each can be removed, or another same-brand catalog product added (3 at most).
+  Each keeps a copy of the product's photo; opening the review screen swaps in the catalog's
+  current photo when it has changed (`ctSyncAlsoPhotos`, not for a posted pitch).
   **No repeats** (2026-12-24, the example issue: four Goyard slides all showed the same three
   bags, and the Cisalpin's strip had "Goyard Cisalpin"): never a product another slide's strip
   already shows, nor the same name twice, nor another row of a pitch item (the catalog has a row
