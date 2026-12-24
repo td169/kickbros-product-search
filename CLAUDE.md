@@ -451,6 +451,18 @@ blocked by the same bot protection as the page itself. `serperImageSearch` uses 
 endpoint's `thumbnailUrl` (hosted on `gstatic.com`) instead of `imageUrl`, since that's the one
 that actually loads.
 
+**White background first** (user, 2026-12-24: Google's first picture for "Goyard Saint Louis PM"
+was a woman carrying it, for "Artois PM" a woman in a living room). `serperImageSearch` asks for 10
+pictures and `pickWhiteImage` reads each thumbnail's outer edge (`imgWhiteEdge`: a 48px copy, the
+3px ring, a pixel is white when its lowest channel is at least 225 and its channels are within 22 of
+each other, so light grey up to about #e1e1e1 counts and Hermès' beige doesn't). Google's order is
+kept: the first picture at 0.8 or more wins, else the whitest at 0.5 or more, else Google's first as
+before. The thumbnails are loaded all at once (image loads, not Serper calls). Each pick is in
+`serperLog` ("photo pick"). The Marketplace's photo search is separate and unchanged. On the same
+day 30 catalog photos that were lifestyle shots were replaced by hand-checked white-background ones
+(the old links are in `~/.kickbros-restore/catalog-photos-2026-12-24.json` on the laptop, to undo);
+Hermès/Prada/Moncler studio shots on beige or grey were left as they are.
+
 Because calls are sequential and each takes a moment, the user can easily open a new product
 before a previous one's image search resolves. `trySerperFill`/`tryImageFallback` used to guard
 every step with `if (current.catalogId !== id) return;`, which bailed out of the whole

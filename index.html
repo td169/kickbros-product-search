@@ -10023,15 +10023,64 @@
   // name-text search can match a different colourway/variant of the same model.
   async function serperImageSearch(url, token) {
     // gl/hl explicit like every other call: never left to Serper's default (US) or the device.
-    const res = await serperPost('images', JSON.stringify({ q: url, num: 3, gl: 'gb', hl: 'en' }), token);
+    const res = await serperPost('images', JSON.stringify({ q: url, num: 10, gl: 'gb', hl: 'en' }), token);
     if (!res.ok) return null;
     const data = await res.json();
-    const top = data && data.images && data.images[0];
-    if (!top) return null;
-    // top.imageUrl points at the source site's own CDN, which blocks us the same way the
-    // page itself does. top.thumbnailUrl is served from Google's own gstatic CDN instead —
-    // lower-res, but actually loadable, and plenty for the small sizes this app shows it at.
-    return top.thumbnailUrl || null;
+    // imageUrl points at the source site's own CDN, which blocks us the same way the page
+    // itself does. thumbnailUrl is served from Google's own gstatic CDN instead: lower-res, but
+    // actually loadable, and plenty for the small sizes this app shows it at.
+    const list = ((data && data.images) || []).filter(im => im && im.thumbnailUrl).slice(0, 10);
+    if (!list.length) return null;
+    return pickWhiteImage(list, url);
+  }
+
+  // A product photo on a white background, not someone carrying the bag or a bag on a table
+  // (user, 2026-12-24: Google's first picture for "Goyard Saint Louis PM" was a woman holding it).
+  // Google's order is kept: the first picture whose edge is mostly white wins; with none, the
+  // whitest one that's at least half white; else Google's first. Each picture is only read from
+  // Google's own thumbnail (CORS *), all at once (image loads, not Serper calls).
+  async function pickWhiteImage(list, q) {
+    const scores = await Promise.all(list.map(im => imgWhiteEdge(im.thumbnailUrl)));
+    let at = scores.findIndex(v => v != null && v >= 0.8);
+    if (at < 0) {
+      let best = -1;
+      scores.forEach((v, i) => { if (v != null && v >= 0.5 && (best < 0 || v > scores[best])) best = i; });
+      at = best >= 0 ? best : 0;
+    }
+    serperLog.push({ kind: 'photo pick (white background first)', q, picked: at, title: list[at].title || '', source: list[at].source || list[at].domain || '',
+      white_edge: scores.map(v => v == null ? null : Math.round(v * 100) / 100) });
+    return list[at].thumbnailUrl;
+  }
+  // How much of a picture's outer edge is plain white, 0 to 1 (null when it can't be read). A
+  // product shot on white is near 1; a street, a room or a hand is near 0. Light grey studio
+  // backgrounds count as white up to about #e1e1e1.
+  function imgWhiteEdge(src, ms) {
+    return new Promise(resolve => {
+      const im = new Image();
+      let done = false;
+      const end = v => { if (!done) { done = true; clearTimeout(t); resolve(v); } };
+      const t = setTimeout(() => end(null), ms || 6000);
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        try {
+          const N = 48, R = 3;
+          const c = document.createElement('canvas'); c.width = c.height = N;
+          const x = c.getContext('2d');
+          x.drawImage(im, 0, 0, N, N);
+          const d = x.getImageData(0, 0, N, N).data;
+          let n = 0, w = 0;
+          for (let y = 0; y < N; y++) for (let k = 0; k < N; k++) {
+            if (k >= R && k < N - R && y >= R && y < N - R) continue;
+            const o = (y * N + k) * 4, mn = Math.min(d[o], d[o + 1], d[o + 2]), mx = Math.max(d[o], d[o + 1], d[o + 2]);
+            n++;
+            if (mn >= 225 && mx - mn <= 22) w++;
+          }
+          end(w / n);
+        } catch (e) { end(null); }
+      };
+      im.onerror = () => end(null);
+      im.src = src;
+    });
   }
 
   function cleanTitle(title, brandLabel) {
