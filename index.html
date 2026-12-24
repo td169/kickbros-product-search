@@ -18414,7 +18414,25 @@
     if (!it.our_typed) it.our_price = hub;
   }
   async function ctSimilarFor(it, p, rate, alive) {
-    const used = new Set(p.items.map(x => x.product_id).filter(Boolean));
+    // Never a product already in the post, nor one another slide's strip shows (four Goyard
+    // slides all showed the same three bags), nor the same name twice (the catalog has several
+    // rows for one product, one per trip).
+    const others = p.items.filter(x => x !== it);
+    const used = new Set(p.items.map(x => x.product_id).concat(...others.map(x => (x.also || []).map(a => a.product_id))).filter(Boolean));
+    const nameKey = s => normalizeBrandName(s || '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const usedNames = new Set([].concat(...others.map(x => (x.also || []).map(a => nameKey(a.name)))));
+    // A second catalog row for one of the post's own items (same sku, same name, or same brand
+    // with the same UK and FR prices: "Chanel Women's Trainers" next to "Trainers") isn't "also".
+    const itemRows = p.items.map(x => x.product_id && catalogRows.find(r => r.id === x.product_id)).filter(Boolean);
+    const usedSkus = new Set(itemRows.map(r => String(r.sku || '').toLowerCase()).filter(s => s.length > 5));
+    itemRows.forEach(r => usedNames.add(nameKey(r.product_name)));
+    const samePrices = r => itemRows.some(x => ctSameBrand(x.brand, r.brand) && Number(x.uk_retail) > 0 && Number(x.eu_retail) > 0
+      && Number(x.uk_retail) === Number(r.uk_retail) && Number(x.eu_retail) === Number(r.eu_retail));
+    // Nor the same model in another colour ("Goyard Cisalpin" on the Cisalpin's slide, a grey
+    // Jouvence MM when the post has the black one): the catalog has a row per trip purchase.
+    const itemNames = [].concat(...p.items.filter(x => ctSameBrand(x.brand, it.brand))
+      .map(x => [x.name, (itemRows.find(r => r.id === x.product_id) || {}).product_name])).filter(Boolean);
+    const sameModel = r => itemNames.some(n => titleIsProduct(r.product_name || '', n, it.brand));
     const words = normalizeBrandName([it.kind, it.name].join(' ')).split(/[^a-z0-9]+/).filter(w => w.length > 2);
     const kindWords = ['bag', 'backpack', 'tote', 'pouch', 'wallet', 'shoe', 'trainer', 'sneaker', 'slide', 'loafer', 'boot', 'jacket', 'coat',
       'knit', 'jumper', 'sweater', 'hoodie', 'shirt', 'tee', 'trouser', 'jean', 'cap', 'hat', 'belt', 'scarf', 'watch', 'bracelet', 'ring', 'necklace'];
@@ -18425,7 +18443,14 @@
     };
     const cands = catalogRows.filter(r => r.id !== it.product_id && !used.has(r.id) && ctSameBrand(r.brand, it.brand) && r.image_url && ctRowPrice(r, rate) > 0)
       .sort((a, b) => score(b) - score(a) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
-    const out = cands.slice(0, 3).map(r => ({ product_id: r.id, name: r.product_name || '', price: ctRowPrice(r, rate), image_url: r.image_url }));
+    const out = [];
+    for (const r of cands) {
+      if (out.length >= 3) break;
+      const k = nameKey(r.product_name);
+      if (usedNames.has(k) || usedSkus.has(String(r.sku || '').toLowerCase()) || samePrices(r) || sameModel(r)) continue;
+      usedNames.add(k);
+      out.push({ product_id: r.id, name: r.product_name || '', price: ctRowPrice(r, rate), image_url: r.image_url });
+    }
     // Fewer than two in the catalog: the scout's suggestions, priced the same way (they become
     // catalog products too).
     const fromCatalog = out.length;

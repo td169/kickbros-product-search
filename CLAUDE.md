@@ -1900,6 +1900,13 @@ parallel, so Serper stays one request at a time):
   and a price (same kind of thing first: bag, shoe…), never one already in the pitch; fewer than 2:
   the scout's `similar` links are priced the same way and become catalog products too. On the
   review screen each can be removed, or another same-brand catalog product added (3 at most).
+  **No repeats** (2026-12-24, the example issue: four Goyard slides all showed the same three
+  bags, and the Cisalpin's strip had "Goyard Cisalpin"): never a product another slide's strip
+  already shows, nor the same name twice, nor another row of a pitch item (the catalog has a row
+  per trip purchase): same sku, same name, same brand with the same UK and FR prices, or the same
+  model by `titleIsProduct` (so another colour of it too; another size, e.g. Jouvence PM for a
+  Jouvence MM, still counts as different). Later slides of one brand can end up with fewer than 2,
+  so no strip.
 
 **Download is blocked** (`ctBlockers`, listed on screen) by: a comparison price missing ("Market
 price: to confirm" / UK retail missing), our price missing, no items, over 20 slides, a photo that
