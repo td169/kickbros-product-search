@@ -1890,6 +1890,7 @@
   .cr-edit summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0;}
   .cr-also{margin-top:14px;display:flex;flex-direction:column;gap:6px;}
   .cr-also-head{font-size:13px;font-weight:800;margin:10px 0 4px;}
+  .cr-issue-no{max-width:140px;margin-bottom:10px;}
   .cr-also-item{padding-bottom:10px;border-bottom:1px solid var(--line);}
   .cr-also-item .cr-off-row{border-bottom:0;font-weight:600;}
   .cr-also-item .cr-prices{margin-top:2px;}
@@ -3171,6 +3172,7 @@
     <div id="crSlides"></div>
     <section class="cr-caption">
       <h2>Caption</h2>
+      <label class="ct-f cr-issue-no"><span>Issue number</span><input type="number" id="crIssueNo" min="1" step="1" inputmode="numeric"></label>
       <textarea id="crCaption" spellcheck="true"></textarea>
       <div class="ct-actions">
         <button type="button" class="btn-secondary" id="crCaptionCopy">Copy caption</button>
@@ -18121,7 +18123,7 @@
     const items = ctSlideItems(p);
     const brands = [];
     items.forEach(it => { const b = ctBrandLabel(String(it.brand || '').trim()); if (b && !brands.some(x => ctSameBrand(x, b))) brands.push(b); });
-    const head = (ctIssue(p) + ' ⚽ ' + [p.player, p.club].filter(Boolean).join(', ')).toUpperCase();
+    const head = (ctIssue(p) + ' #' + ctIssueNo(p) + ' ⚽ ' + [p.player, p.club].filter(Boolean).join(', ')).toUpperCase();
     let hook = String(p.hook || [c.line_left, c.line_left_sub].filter(Boolean).join(', ') || '').trim();
     if (hook && !/[.!?…]$/.test(hook)) hook += '.';
     const n = items.length;
@@ -18136,6 +18138,20 @@
       if (ctWordCount(lines.join(' ')) <= CT_CAPTION_WORDS) return lines.join('\n');
     }
     return count;
+  }
+  // "THE MATCHDAY ISSUE #1" (user, 2026-12-24): the number typed on the review screen
+  // (post.issue_no), else one after the post before it (posted ones, oldest first, each counting
+  // as its saved number), so a post not yet posted is the next issue. Mark as posted saves it, so
+  // it never changes afterwards.
+  function ctIssueNo(p) {
+    const own = x => Math.round(Number(x.post && x.post.issue_no));
+    if (own(p) > 0) return own(p);
+    const before = ctPitches.filter(x => x.status === 'posted' && x.id !== p.id &&
+      (p.status !== 'posted' || String(x.posted_at || '') <= String(p.posted_at || '')))
+      .sort((a, b) => String(a.posted_at || '').localeCompare(String(b.posted_at || '')));
+    let n = 0;
+    before.forEach(x => { n = own(x) > 0 ? own(x) : n + 1; });
+    return n + 1;
   }
   function ctDefaultCaption(p) {
     const lines = [];
@@ -19972,6 +19988,7 @@
       needs.forEach(it => box.appendChild(ctEl('div', 'cr-off-row', ctItemName(it) + ': ' + (ctKind(it) === 'needs' ? 'needs a better photo, not identified exactly' : 'skipped by the scout'))));
       wrap.appendChild(box);
     }
+    el('crIssueNo').value = ctIssueNo(p);
     el('crCaption').value = p.caption != null ? p.caption : ctDefaultCaption(p);
     el('crPosted').textContent = p.status === 'posted' ? 'Posted' : 'Mark as posted';
     el('crPosted').disabled = p.status === 'posted';
@@ -20619,9 +20636,10 @@
     askConfirm({ title: 'Mark as posted?', text: p.player + ' moves to Posted, and the Backlog sheet says so.', button: 'Mark as posted', onConfirm: async () => {
       ctFlushSave();
       const now = new Date().toISOString(), title = ctPostTitle(p);
-      const { error } = await db.from('content_pitches').update({ status: 'posted', posted_at: now, updated_at: now }).eq('id', p.id);
+      const post = Object.assign({}, p.post, { issue_no: ctIssueNo(p) });   // the number stays as it was posted
+      const { error } = await db.from('content_pitches').update({ status: 'posted', posted_at: now, updated_at: now, post }).eq('id', p.id);
       if (error) { ctReviewMsg('Couldn’t save that: ' + error.message, true); return; }
-      Object.assign(p, { status: 'posted', posted_at: now });
+      Object.assign(p, { status: 'posted', posted_at: now, post });
       const pi = await db.from('content_post_ideas').update({ status: 'Posted', post: title, updated_at: now }).eq('pitch_id', p.id);
       if (pi.error) console.error('post idea posted', pi.error);
       ctBuildReview();
@@ -20958,6 +20976,21 @@
     ctQueueSave(); ctBuildReview(); ctScheduleRender(0);
   });
   el('crCaption').addEventListener('input', () => { if (!ctCur) return; ctCur.caption = el('crCaption').value; ctQueueSave(); });
+  // A new issue number goes into the caption: the written one, or "#<old>" swapped in an edited one.
+  el('crIssueNo').addEventListener('input', () => {
+    const p = ctCur;
+    if (!p) return;
+    const old = ctIssueNo(p), n = Math.round(Number(el('crIssueNo').value));
+    if (!(n > 0)) return;
+    p.post = p.post || {};
+    p.post.issue_no = n;
+    if (p.caption == null) el('crCaption').value = ctDefaultCaption(p);
+    else if (n !== old) {
+      const re = new RegExp('(' + ctIssue(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' #)' + old + '\\b', 'i');
+      if (re.test(p.caption)) { p.caption = p.caption.replace(re, '$1' + n); el('crCaption').value = p.caption; }
+    }
+    ctQueueSave();
+  });
   el('crCaptionReset').addEventListener('click', () => { if (!ctCur) return; ctCur.caption = null; el('crCaption').value = ctDefaultCaption(ctCur); ctQueueSave(); });
   el('crCaptionCopy').addEventListener('click', async () => {
     const t = el('crCaption').value;

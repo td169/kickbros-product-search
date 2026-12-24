@@ -2063,11 +2063,14 @@ an edit), dark/light switch, the blockers list, then per slide every field: cove
 each item's name/label/line/fact/new season/kind/compare/prices/photo/crop/zoom/order/leave off,
 "also" products, closing photos (or reset to automatic). **Caption** (`ctDefaultCaption`; no links;
 editable, Copy, Reset): a football-magazine opening (user, 2026-12-24, `ctCaptionTop`) of **at most
-30 words** (`CT_CAPTION_WORDS`): "THE MATCHDAY ISSUE ⚽ PLAYER, CLUB", the hook, then "The team sheet:
+30 words** (`CT_CAPTION_WORDS`): "THE MATCHDAY ISSUE #1 ⚽ PLAYER, CLUB", the hook, then "The team sheet:
 Goyard, Dior, Chanel and Prada. Nine pieces, every price inside. Swipe ➡️" (brands in slide order).
 Over 30, the hook goes, then the brands are cut to three "and more". Then, unchanged: "Seen it on a
 player? We'll source it. Send us a message.", a 📸 credit per handle, and "Prices subject to
-change. KickBros is not affiliated…". A caption already edited on a pitch keeps its text. Saved 700ms
+change. KickBros is not affiliated…". A caption already edited on a pitch keeps its text.
+**Issue number** (`ctIssueNo`, `#crIssueNo` above the caption): typed (`post.issue_no`), else one
+after the last posted post (each counting as its saved number), so the first is #1. Typing a new
+one rewrites a written caption, or swaps just "#<old>" in an edited one. Mark as posted saves it. Saved 700ms
 after the last edit (`ctQueueSave`) to `content_pitches.items`/`cover`/`post`/`caption`.
 - **Download**: a zip (`KickBros <player> <dark|light>.zip`, JSZip) of `01-cover.jpg`,
   `02-<item>.jpg`…, `NN-sourced-and-similar.jpg`, JPEG 92%. **Share** (phones, `navigator.share` with
