@@ -525,6 +525,7 @@
   body.hide-sensitive #discountVal,
   body.hide-sensitive #totalProfitVal,
   body.hide-sensitive #totalSpendVal,
+  body.hide-sensitive #totalPctVal,
   body.hide-sensitive #pmSale,
   body.hide-sensitive #pmResellerVal,
   body.hide-sensitive #pmProfitSaleVal,
@@ -532,6 +533,7 @@
   body.hide-sensitive #pmDiscountVal,
   body.hide-sensitive #pmTotalProfitVal,
   body.hide-sensitive #pmTotalSpendVal,
+  body.hide-sensitive #pmTotalPctVal,
   body.hide-sensitive #mpMarginVal,
   body.hide-sensitive .catalog-sale,
   body.hide-sensitive .catalog-profit,
@@ -656,6 +658,8 @@
   .ledger-row.sub{padding:2px 0;}
   .ledger-row.sub .label{color:var(--muted);font-size:11.5px;font-weight:500;}
   .ledger-row.sub .val{color:var(--muted);font-size:11.5px;font-weight:500;}
+  /* Total profit as a % of total spend, after the two figures. */
+  .total-pct{color:var(--ink);font-weight:700;margin-left:6px;}
   .ledger-row.hero{
     background:var(--surface);border-radius:var(--radius-sm);
     margin:3px 0;padding:6px 10px;
@@ -2101,7 +2105,7 @@
         </div>
         <div class="ledger-row sub" id="totalsRow">
           <div class="label">Total profit / spend</div>
-          <div class="val"><span id="totalProfitVal">—</span> / <span id="totalSpendVal">—</span></div>
+          <div class="val" title="Profit as a % of what you spend"><span id="totalProfitVal">—</span> / <span id="totalSpendVal">—</span><span class="total-pct" id="totalPctVal"></span></div>
         </div>
       </div>
 
@@ -2621,7 +2625,7 @@
         </div>
         <div class="ledger-row sub">
           <div class="label">Total profit / spend</div>
-          <div class="val"><span id="pmTotalProfitVal">—</span> / <span id="pmTotalSpendVal">—</span></div>
+          <div class="val" title="Profit as a % of what you spend"><span id="pmTotalProfitVal">—</span> / <span id="pmTotalSpendVal">—</span><span class="total-pct" id="pmTotalPctVal"></span></div>
         </div>
       </div>
 
@@ -4216,6 +4220,12 @@
   }
 
   function fmtGBP(n){ return n==null || isNaN(n) ? '—' : '£' + n.toLocaleString('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+  // Total profit as a % of total spend ("21.4%"), for the "Total profit / spend" row; '' when
+  // there's nothing spent to divide by.
+  function profitPctText(profit, spend) {
+    if (profit == null || spend == null || isNaN(profit) || isNaN(spend) || !(spend > 0)) return '';
+    return (profit / spend * 100).toFixed(1) + '%';
+  }
 
   // fetch() with a time limit and one automatic retry, for slow 4G/roaming connections where a
   // request can otherwise hang for minutes and leave a field blank with no explanation. Retries
@@ -6950,6 +6960,7 @@
   function clearProductModalFigures() {
     el('pmRateVal').textContent = productModalRate ? ('1 € = £' + productModalRate.toFixed(4)) : '—';
     ['pmCostVal','pmResellerVal','pmProfitSaleVal','pmProfitResellerVal','pmTotalProfitVal','pmTotalSpendVal'].forEach(id => el(id).textContent = '—');
+    el('pmTotalPctVal').textContent = '';
     el('pmDiscountVal').textContent = '—';
     el('pmCapBadge').classList.remove('show');
     el('pmSale').placeholder = '';
@@ -6999,6 +7010,7 @@
     el('pmProfitResellerVal').textContent = fmtGBP(profitReseller);
     el('pmTotalProfitVal').textContent = fmtGBP(totalProfit);
     el('pmTotalSpendVal').textContent = fmtGBP(totalSpend);
+    el('pmTotalPctVal').textContent = profitPctText(totalProfit, totalSpend);
     el('pmDiscountVal').textContent = discount == null ? '—' : (discount*100).toFixed(1) + '% below RRP · ' + fmtGBP(saveAmount) + ' saved';
     el('pmCapBadge').classList.toggle('show', capApplied);
 
@@ -9035,6 +9047,7 @@
 
     if (isNaN(frPrice) || !rate) {
       ['costVal','resellerVal','profitSaleVal','profitResellerVal','totalProfitVal','totalSpendVal'].forEach(id => el(id).textContent = '—');
+      el('totalPctVal').textContent = '';
       if (!saleOverridden) el('saleVal').value = '';
       el('discountVal').textContent = '—';
       el('capBadge').classList.remove('show');
@@ -9083,6 +9096,7 @@
     el('profitResellerVal').textContent = fmtGBP(profitReseller);
     el('totalProfitVal').textContent = fmtGBP(totalProfit);
     el('totalSpendVal').textContent = fmtGBP(totalSpend);
+    el('totalPctVal').textContent = profitPctText(totalProfit, totalSpend);
     el('discountVal').textContent = discount == null ? '—' : (discount*100).toFixed(1) + '% below RRP · ' + fmtGBP(saveAmount) + ' saved';
     el('capBadge').classList.toggle('show', capApplied);
     // Buying from the Marketplace seller at their price and selling at this sale price.

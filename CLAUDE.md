@@ -677,7 +677,8 @@ from the catalog than on Prices). Same classes (`.card-top`, `.ledger`, `.card-f
 `.status-row`), same rows, labels and order as `#card`, with `pm`-prefixed ids: FR/UK price,
 Exchange rate (`#pmRateVal`), the "12% détaxe" stamp on Cost after refund, "Your sale price"
 (`#pmSale`), vs UK RRP with the tier-cap badge (`#pmDiscountVal`/`#pmCapBadge`), Reseller,
-Quantity, Profit at sale price / at reseller price, Total profit / spend, then the footnote with
+Quantity, Profit at sale price / at reseller price, Total profit / spend (plus profit as a % of
+spend, `profitPctText`, `#pmTotalPctVal`/`#totalPctVal` on the card), then the footnote with
 "refresh rate" (`#pmRefreshRate`, `loadProductModalRate`; a failed rate says so in
 `#pmFootnote`) and Status. A missing link says "FR link not found" like the card. An empty sale
 price shows the suggestion as the field's placeholder (never filled in). After that come the
