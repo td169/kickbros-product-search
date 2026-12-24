@@ -1973,7 +1973,10 @@ parallel, so Serper stays one request at a time):
   `ctFindLowestNew`), saved to the catalog with its source; one already there is never replaced.
   The review screen says where it came from (`it.market_from`, "From Google Shopping, lowest new:
   £1,499.99 at astyla (…). Check it's this item.") or that none of your sellers list it; a
-  "Lowest new price on Google Shopping" button on each market price runs it again.
+  "Lowest new price on Google Shopping" button on each market price runs it again. Google's answer
+  changes between searches: live, the first in-app search for the Saint Louis PM had none of
+  astyla's new listings and gave StockX's £2,528; the same search a minute later gave astyla's
+  £1,499.99. A market price the catalog changes drops the note (`ctApplyRule`, `ctApplyProduct`).
 - **Editing** on the review screen: a market price is saved to the **catalog product**
   (`ctSaveMarket`, `market_price` + source "Content, <date>" when typed, the seller when it came
   from Google Shopping); our price, retail and everything

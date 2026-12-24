@@ -18641,7 +18641,7 @@
         const r = a && a.product_id ? catalogRows.find(x => x.id === a.product_id) : null;
         if (!r) return;
         const mk = Number(r.market_price) > 0 ? Number(r.market_price) : null, uk = Number(r.uk_retail) > 0 ? Number(r.uk_retail) : null;
-        if ((a.market_price || null) !== mk) { a.market_price = mk; changed = true; }
+        if ((a.market_price || null) !== mk) { a.market_price = mk; delete a.market_from; changed = true; }
         if ((a.uk_price || null) !== uk) { a.uk_price = uk; changed = true; }
         if (a.price_typed) return;
         const v = ctAlsoPrice(r, rate);
@@ -18717,7 +18717,10 @@
     if (row.id && !isLocalId(row.id)) it.product_id = row.id;
     if (row.uk_retail != null) it.uk_price = Number(row.uk_retail);
     if (row.eu_retail != null) it.fr_price = Number(row.eu_retail);
-    if (row.market_price != null) it.market_price = Number(row.market_price);
+    if (row.market_price != null) {
+      if (Number(row.market_price) !== it.market_price) delete it.market_from;   // changed in the catalog: no longer what Google gave
+      it.market_price = Number(row.market_price);
+    }
     const hub = ctRowPrice(row, rate);
     it.hub_price = hub;
     if (!it.our_typed) it.our_price = ctRulePrice(it);
