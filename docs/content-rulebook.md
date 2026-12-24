@@ -173,7 +173,10 @@ The blueprint is the first issue (Luca Williams-Barnett), dark and light. It isn
 has a player's photos); the Hub's templates are drawn from it.
 
 **Overall:** a clean magazine look, not meme-style. Every post comes in a **dark** and a **light**
-version. **1080×1350 (4:5).**
+version, and in two sizes, chosen on the review screen before downloading: **1080×1350 (4:5)** for
+the feed and **1080×1920 (9:16)** for stories and TikTok. The 9:16 slide is the same design with
+the slide's background carried on above and below it (where the apps put their buttons and
+caption); its cover shows more of the same photo.
 
 **Length:** the cover, the item slides, then the closing slide. Never more than 20 (Instagram's
 limit). **Items of the same brand share a slide, up to 3 on one** (like the blueprint's Dior

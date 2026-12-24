@@ -1855,7 +1855,9 @@
   .ct-pool-list{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;}
   #ctPoolSeg{margin-bottom:10px;}
   .cr-head h1{margin:6px 0 2px;}
-  .cr-theme{margin:10px 0;}
+  .cr-looks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
+  .cr-looks .seg{flex:1 1 150px;}
+  .cr-canvas.tall{max-width:320px;}
   .cr-blockers{list-style:none;margin:10px 0;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);font-size:13px;line-height:1.45;}
   .cr-blockers[hidden]{display:none;}
   .cr-blockers li{padding:3px 0;}
@@ -3162,9 +3164,15 @@
       <h1 id="crTitle"></h1>
       <p class="ct-sub" id="crSub"></p>
     </div>
-    <div class="seg cr-theme" id="crThemeSeg" role="radiogroup" aria-label="Slide colours">
-      <button type="button" data-v="dark" role="radio">Dark</button>
-      <button type="button" data-v="light" role="radio">Light</button>
+    <div class="cr-looks">
+      <div class="seg cr-theme" id="crThemeSeg" role="radiogroup" aria-label="Slide colours">
+        <button type="button" data-v="dark" role="radio">Dark</button>
+        <button type="button" data-v="light" role="radio">Light</button>
+      </div>
+      <div class="seg cr-theme" id="crFormatSeg" role="radiogroup" aria-label="Slide size">
+        <button type="button" data-v="feed" role="radio">4:5 post</button>
+        <button type="button" data-v="tall" role="radio">9:16 story</button>
+      </div>
     </div>
     <label class="ct-check cr-group-opt"><input type="checkbox" id="crGroup"><span>Same brand on one slide (up to 3 items)</span></label>
     <p class="ct-msg" id="crMsg"></p>
@@ -17864,6 +17872,11 @@
   const CT_THEME_KEY = 'kickbros_content_theme';
   const CT_FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Anton&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap';
   const CT_W = 1080, CT_H = 1350;
+  // 9:16 (stories, TikTok): 1080x1920 with the 4:5 design in the middle. The 285px above and below
+  // are what the apps cover with their buttons and caption, so they get the slide's own background
+  // (on the cover, more of its photo), never a bar.
+  const CT_TALL_H = 1920, CT_TALL_PAD = (CT_TALL_H - CT_H) / 2;
+  const CT_FORMAT_KEY = 'kickbros_content_format';
   const CT_MAX_SLIDES = 20;          // Instagram's limit
   const CT_STALE_DAYS = 28;          // unpicked this long: out of the daily options (the scout archives it)
   const CT_SERIF = '"EB Garamond", Georgia, "Times New Roman", serif';
@@ -17888,6 +17901,8 @@
   // var, not let: switchTab reads it, and can run during start-up before these lines.
   var ctCur = null;            // the pitch open in the review screen
   let ctTheme = (() => { try { return localStorage.getItem(CT_THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } })();
+  let ctFormat = (() => { try { return localStorage.getItem(CT_FORMAT_KEY) === 'tall' ? 'tall' : 'feed'; } catch (e) { return 'feed'; } })();
+  let ctBleed = 0;             // while a 9:16 slide is drawn: how far its background reaches above and below the design
   let ctSaveTimer = null;
   let ctRenderTimer = null;
   let ctRenderRun = 0;
@@ -19230,9 +19245,10 @@
     if (x1 <= x0 || y1 <= y0) return;
     ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, dx + (x0 - sx) * kx, dy + (y0 - sy) * ky, (x1 - x0) * kx, (y1 - y0) * ky);
   }
-  const ctBlurCache = new WeakMap();
-  function ctBlurred(img) {
-    if (ctBlurCache.has(img)) return ctBlurCache.get(img);
+  const ctBlurCache = new WeakMap(), ctBlurTallCache = new WeakMap();
+  function ctBlurred(img, tall) {
+    const cache = tall ? ctBlurTallCache : ctBlurCache;
+    if (cache.has(img)) return cache.get(img);
     const step = (src, w, h) => {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
@@ -19242,27 +19258,29 @@
       else x.drawImage(src, 0, 0, w, h);
       return c;
     };
-    const out = step(step(step(img, 108, 135), 24, 30), 216, 270);
-    ctBlurCache.set(img, out);
+    const out = tall ? step(step(step(img, 108, 192), 24, 43), 216, 384) : step(step(step(img, 108, 135), 24, 30), 216, 270);
+    cache.set(img, out);
     return out;
   }
+  // Fills the whole slide: on a 9:16 slide that's ctBleed above and below the 4:5 design too.
   function ctBackground(ctx, th, img) {
-    if (th.bg) { ctx.fillStyle = th.bg; ctx.fillRect(0, 0, CT_W, CT_H); return; }
+    const y = -ctBleed, h = CT_H + 2 * ctBleed;
+    if (th.bg) { ctx.fillStyle = th.bg; ctx.fillRect(0, y, CT_W, h); return; }
     ctx.fillStyle = '#0c0b0a';
-    ctx.fillRect(0, 0, CT_W, CT_H);
+    ctx.fillRect(0, y, CT_W, h);
     if (img) {
       ctx.save();
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(ctBlurred(img), -60, -60, CT_W + 120, CT_H + 120);
+      ctx.drawImage(ctBlurred(img, ctBleed > 0), -60, y - 60, CT_W + 120, h + 120);
       ctx.restore();
     }
     ctx.fillStyle = 'rgba(10,9,8,0.72)';
-    ctx.fillRect(0, 0, CT_W, CT_H);
-    const g = ctx.createRadialGradient(540, 620, 200, 540, 675, 900);
+    ctx.fillRect(0, y, CT_W, h);
+    const g = ctx.createRadialGradient(540, 620, 200, 540, 675, 900 + ctBleed);
     g.addColorStop(0, 'rgba(0,0,0,0)');
     g.addColorStop(1, 'rgba(0,0,0,0.45)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, CT_W, CT_H);
+    ctx.fillRect(0, y, CT_W, h);
   }
   // The KB monogram (the top of MP_LOGO_PATH; the "KICK BROS" lettering under it is left out).
   function ctLogo(ctx, x, y, w, color) {
@@ -19367,44 +19385,67 @@
   }
 
   const CT_COVER_MAX_DROP = 0.3;
+  // 110px of the blurred photo over the photo's edge at y, fading into it: below the edge when the
+  // gap is above the photo (down), above it when the gap is below.
+  function ctCoverFeather(ctx, img, y, down) {
+    const feather = 110, top = -ctBleed, h = CT_H + 2 * ctBleed;
+    const ty = down ? y : y - feather;
+    const t = document.createElement('canvas');
+    t.width = CT_W;
+    t.height = feather;
+    const tx = t.getContext('2d');
+    tx.drawImage(ctBlurred(img, ctBleed > 0), -60, top - 60 - ty, CT_W + 120, h + 120);
+    tx.globalCompositeOperation = 'destination-in';
+    const fg = tx.createLinearGradient(0, 0, 0, feather);
+    fg.addColorStop(0, down ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
+    fg.addColorStop(1, down ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,1)');
+    tx.fillStyle = fg;
+    tx.fillRect(0, 0, CT_W, feather);
+    ctx.drawImage(t, 0, ty);
+  }
   function ctDrawCover(ctx, p, A) {
     const c = p.cover || {}, idx = ctCoverIdx(p), img = A.photos[idx], ph = p.photos[idx];
+    const top = -ctBleed, bottom = CT_H + ctBleed;   // the slide's edges: a 9:16 one reaches past the design
     ctx.fillStyle = '#0b0b0b';
-    ctx.fillRect(0, 0, CT_W, CT_H);
-    // "Move the photo down" (cover.drop, a share of the slide's height): for a photo whose head is
+    ctx.fillRect(0, top, CT_W, bottom - top);
+    // "Move the photo down" (cover.drop, a share of the 4:5 height): for a photo whose head is
     // right at the top, where the masthead would sit across the face (first real test, John Victor,
     // 2026-12-23). A slide-shaped photo can't be cropped any lower, so the photo itself moves down
     // (its bottom goes off the slide, under the name) and the gap above is the same photo blurred,
     // feathered into it so there's no hard line.
     const drop = Math.round(Math.max(0, Math.min(CT_COVER_MAX_DROP, Number(c.drop) || 0)) * CT_H);
-    if (img && drop > 0) ctx.drawImage(ctBlurred(img), -60, -60, CT_W + 120, CT_H + 120);
-    if (img) ctDrawFit(ctx, img, 0, drop, CT_W, CT_H, c.focus || { x: 0.5, y: 0.45 });
-    if (img && drop > 0) {
-      const feather = 110;
-      const t = document.createElement('canvas');
-      t.width = CT_W;
-      t.height = feather;
-      const tx = t.getContext('2d');
-      tx.drawImage(ctBlurred(img), -60, -60 - drop, CT_W + 120, CT_H + 120);
-      tx.globalCompositeOperation = 'destination-in';
-      const fg = tx.createLinearGradient(0, 0, 0, feather);
-      fg.addColorStop(0, 'rgba(0,0,0,1)');
-      fg.addColorStop(1, 'rgba(0,0,0,0)');
-      tx.fillStyle = fg;
-      tx.fillRect(0, 0, CT_W, feather);
-      ctx.drawImage(t, 0, drop);
+    if (img) {
+      // The 4:5 crop, placed where it is on 4:5. On 9:16 the photo carries on above and below that
+      // as far as it goes (never into dark bars, ctContentBox), so the head, masthead, bag and name
+      // sit together as on 4:5; filling the height instead made the photo 1.42x bigger, and on Luca
+      // (2026-12-24) put KICKBROS across his chin or the bag behind his name. Where the photo runs
+      // out it's the same photo blurred, feathered in.
+      const m = ctFit(img, CT_W, CT_H, c.focus || { x: 0.5, y: 0.45 });
+      let r0 = m.sy, r1 = m.sy + m.sh;
+      if (ctBleed) {
+        const b = ctContentBox(img);
+        r0 = Math.max(b.t, m.sy - (drop - top) / m.s);
+        r1 = Math.min(b.b, m.sy + (bottom - drop) / m.s);
+      }
+      const y0 = drop + (r0 - m.sy) * m.s, y1 = drop + (r1 - m.sy) * m.s;
+      const gapTop = y0 > top + 0.5, gapBottom = y1 < bottom - 0.5;
+      if (gapTop || gapBottom) ctx.drawImage(ctBlurred(img, ctBleed > 0), -60, top - 60, CT_W + 120, bottom - top + 120);
+      ctx.drawImage(img, m.sx, r0, m.sw, r1 - r0, 0, y0, CT_W, y1 - y0);
+      if (gapTop) ctCoverFeather(ctx, img, y0, true);
+      if (gapBottom) ctCoverFeather(ctx, img, y1, false);
     }
-    let g = ctx.createLinearGradient(0, 0, 0, 470);
+    let g = ctx.createLinearGradient(0, top, 0, 470);
     g.addColorStop(0, 'rgba(0,0,0,0.62)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, CT_W, 470);
-    g = ctx.createLinearGradient(0, 800, 0, CT_H);
+    ctx.fillRect(0, top, CT_W, 470 - top);
+    // As dark under the name on 9:16 as on 4:5, then on down to the bottom of the photo.
+    g = ctx.createLinearGradient(0, 800, 0, bottom);
     g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(0.55, 'rgba(0,0,0,0.55)');
+    g.addColorStop(302.5 / (550 + ctBleed), 'rgba(0,0,0,0.55)');   // 0.55 on 4:5, as before
     g.addColorStop(1, 'rgba(0,0,0,0.85)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 800, CT_W, CT_H - 800);
+    ctx.fillRect(0, 800, CT_W, bottom - 800);
     const gold = '#e2cd98', white = '#f7f3ea';
     ctTxt(ctx, ctIssue(p).toUpperCase(), 60, 46, { font: '600 18px ' + CT_SANS, color: gold, spacing: 3.6 });
     ctTxt(ctx, ctSeason(p) + ' SEASON', 1020, 46, { font: '600 18px ' + CT_SANS, color: gold, spacing: 3.6, align: 'right' });
@@ -19843,14 +19884,28 @@
     ctCredit(ctx, null, th.text, '@kickbrosofficial');
     ctLogo(ctx, 936, 1256, 84, th.logo);
   }
-  function ctDrawSlide(ctx, s, p, theme, A) {
+  function ctFrameH(format) { return format === 'tall' ? CT_TALL_H : CT_H; }
+  function ctFormatLabel(format) { return format === 'tall' ? '9:16' : '4:5'; }
+  // Draws one slide on a canvas CT_W wide and ctFrameH(format) tall (or one scaled to that).
+  // Every slide is laid out at 1080x1350; a 9:16 one is moved down CT_TALL_PAD and its background
+  // reaches the edges (ctBleed). What it returns (photo rects for tapping) is in the 1350 layout.
+  function ctDrawSlide(ctx, s, p, theme, A, format) {
     const th = CT_THEMES[theme] || CT_THEMES.dark;
-    ctx.textBaseline = 'alphabetic';
-    ctx.imageSmoothingQuality = 'high';
-    if (s.kind === 'cover') { ctDrawCover(ctx, p, A); return null; }
-    if (s.kind === 'closing') { ctDrawClosing(ctx, s, p, th, A); return null; }
-    if (s.kind === 'group') return ctDrawGroup(ctx, s, p, th, A);
-    return ctDrawItem(ctx, s, p, th, A);
+    const pad = format === 'tall' ? CT_TALL_PAD : 0;
+    ctx.save();
+    ctx.translate(0, pad);
+    ctBleed = pad;
+    try {
+      ctx.textBaseline = 'alphabetic';
+      ctx.imageSmoothingQuality = 'high';
+      if (s.kind === 'cover') { ctDrawCover(ctx, p, A); return null; }
+      if (s.kind === 'closing') { ctDrawClosing(ctx, s, p, th, A); return null; }
+      if (s.kind === 'group') return ctDrawGroup(ctx, s, p, th, A);
+      return ctDrawItem(ctx, s, p, th, A);
+    } finally {
+      ctBleed = 0;
+      ctx.restore();
+    }
   }
 
   // ---- what stops a download ----
@@ -19966,6 +20021,7 @@
     el('crTitle').textContent = p.player;
     el('crSub').textContent = [p.club, p.format, p.status === 'posted' ? 'Posted ' + ctDateLabel(p.posted_at) : p.status === 'picked' ? 'Picked' : p.status === 'archived' ? 'Archived' : 'In the pool'].filter(Boolean).join(' · ');
     scSetSeg('crThemeSeg', ctTheme);
+    ctShowFormat();
     el('crGroup').checked = ctGroupOn(p);
     const wrap = el('crSlides');
     wrap.textContent = '';
@@ -20046,6 +20102,13 @@
     return f;
   }
   function ctEdited() { ctQueueSave(); ctScheduleRender(); ctUpdateBlockers(ctLastAssets); }
+  // Half size, in the shape of the size chosen (4:5 or 9:16).
+  function ctSizePreview(cv) {
+    const h = ctFrameH(ctFormat) / 2;
+    if (cv.width !== CT_W / 2) cv.width = CT_W / 2;
+    if (cv.height !== h) cv.height = h;
+    cv.classList.toggle('tall', ctFormat === 'tall');
+  }
   function ctSlideBlock(p, s) {
     const block = ctEl('div', 'cr-slide');
     const head = ctEl('div', 'cr-slide-head');
@@ -20056,8 +20119,7 @@
     block.appendChild(head);
     const cv = document.createElement('canvas');
     cv.className = 'cr-canvas';
-    cv.width = 540;
-    cv.height = 675;
+    ctSizePreview(cv);
     block.appendChild(cv);
     ctCanvases.push(cv);
     const edit = ctEl('details', 'cr-edit');
@@ -20243,7 +20305,7 @@
     const info = ctFitMap.get(cv);
     if (!info || !info.group) return;
     const r = cv.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * CT_H;
+    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * (info.fh || CT_H) - (info.pad || 0);
     const pn = info.panels.find(q => x >= q.rect[0] && x <= q.rect[0] + q.rect[2] && y >= q.rect[1] && y <= q.rect[1] + q.rect[3]);
     if (!pn || !pn.m || !pn.img) return;
     const it = pn.items.length === 1 ? pn.items[0] : who();
@@ -20259,7 +20321,7 @@
     const info = ctFitMap.get(cv);
     if (!info || !info.m || !info.img) return;
     const r = cv.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * CT_H;
+    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * (info.fh || CT_H) - (info.pad || 0);
     const [px, py, pw, ph] = info.photo;
     if (x < px || x > px + pw || y < py || y > py + ph) return;
     const iw = info.img.width || info.img.naturalWidth, ih = info.img.height || info.img.naturalHeight;
@@ -20537,16 +20599,17 @@
     await ctLoadFonts().catch(() => false);
     const A = await ctPrepare(p);
     if (run !== ctRenderRun || ctCur !== p) return;
-    const slides = ctSlides(p);
+    const slides = ctSlides(p), fmt = ctFormat, fh = ctFrameH(fmt);
     slides.forEach((s, i) => {
       const cv = ctCanvases[i];
       if (!cv) return;
+      ctSizePreview(cv);
       const ctx = cv.getContext('2d');
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.setTransform(cv.width / CT_W, 0, 0, cv.height / CT_H, 0, 0);
-      const info = ctDrawSlide(ctx, s, p, ctTheme, A);
-      if (info) ctFitMap.set(cv, info);
+      ctx.setTransform(cv.width / CT_W, 0, 0, cv.height / fh, 0, 0);
+      const info = ctDrawSlide(ctx, s, p, ctTheme, A, fmt);
+      if (info) ctFitMap.set(cv, Object.assign(info, { fh, pad: fmt === 'tall' ? CT_TALL_PAD : 0 }));
     });
     ctLastAssets = A;
     ctUpdateBlockers(A);
@@ -20557,7 +20620,7 @@
   function ctFileName(s) {
     return ctPad(s.page) + '-' + (s.kind === 'cover' ? 'cover' : s.kind === 'closing' ? 'sourced-and-similar' : s.kind === 'group' ? ctSlug(s.title) : ctSlug(ctItemName(s.it))) + '.jpg';
   }
-  async function ctBuildFiles(p) {
+  async function ctBuildFiles(p, format) {
     await ctLoadFonts().catch(() => false);
     const A = await ctPrepare(p);
     ctLastAssets = A;
@@ -20568,8 +20631,8 @@
     for (const s of ctSlides(p)) {
       const c = document.createElement('canvas');
       c.width = CT_W;
-      c.height = CT_H;
-      ctDrawSlide(c.getContext('2d'), s, p, ctTheme, A);
+      c.height = ctFrameH(format);
+      ctDrawSlide(c.getContext('2d'), s, p, ctTheme, A, format);
       const blob = await new Promise((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('couldn’t make ' + ctFileName(s)))), 'image/jpeg', 0.92));
       out.push({ name: ctFileName(s), blob });
       c.width = c.height = 1;   // let iOS free the canvas straight away
@@ -20584,19 +20647,20 @@
     ctReviewMsg('Making the slides…');
     try {
       ctFlushSave();
-      const files = await ctBuildFiles(p);
+      const fmt = ctFormat;
+      const files = await ctBuildFiles(p, fmt);
       await mpLoadJsZip();
       const zip = new window.JSZip();
       files.forEach(f => zip.file(f.name, f.blob));
       const blob = await zip.generateAsync({ type: 'blob' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'KickBros ' + p.player + ' ' + ctTheme + '.zip';
+      a.download = 'KickBros ' + p.player + ' ' + ctTheme + ' ' + ctFormatLabel(fmt).replace(':', 'x') + '.zip';
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      ctReviewMsg(files.length + ' slides downloaded (' + ctTheme + ').');
+      ctReviewMsg(files.length + ' slides downloaded (' + ctTheme + ', ' + ctFormatLabel(fmt) + ').');
     } catch (e) {
       console.error('content download', e);
       ctReviewMsg(e.user ? e.message : 'Couldn’t make the slides: ' + ((e && e.message) || e), true);
@@ -20619,7 +20683,7 @@
     ctReviewMsg('Making the slides…');
     try {
       ctFlushSave();
-      const files = (await ctBuildFiles(p)).map(f => new File([f.blob], f.name, { type: 'image/jpeg' }));
+      const files = (await ctBuildFiles(p, ctFormat)).map(f => new File([f.blob], f.name, { type: 'image/jpeg' }));
       ctReviewMsg('');
       await navigator.share({ files });
     } catch (e) {
@@ -20968,6 +21032,22 @@
     ctTheme = b.dataset.v === 'light' ? 'light' : 'dark';
     try { localStorage.setItem(CT_THEME_KEY, ctTheme); } catch (e) { /* fine */ }
     scSetSeg('crThemeSeg', ctTheme);
+    ctScheduleRender(0);
+  }));
+  // The size of the slides: the previews, the download and the share all follow it.
+  function ctShowFormat() {
+    scSetSeg('crFormatSeg', ctFormat);
+    const f = ctFormatLabel(ctFormat);
+    el('crDownload').textContent = 'Download ' + f + ' slides (.zip)';
+    el('crShare').textContent = 'Share ' + f + ' slides';
+  }
+  el('crFormatSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.v === 'tall' ? 'tall' : 'feed';
+    if (v === ctFormat) return;
+    ctFormat = v;
+    try { localStorage.setItem(CT_FORMAT_KEY, ctFormat); } catch (e) { /* fine */ }
+    ctShowFormat();
+    ctCanvases.forEach(ctSizePreview);
     ctScheduleRender(0);
   }));
   el('crGroup').addEventListener('change', () => {

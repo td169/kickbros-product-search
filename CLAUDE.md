@@ -2025,6 +2025,24 @@ brand, under 6, other brands used to fill).
 issue, Luca Williams-Barnett) by rendering that issue through the app and laying each slide beside
 the blueprint page; the blueprint images are in the gitignored `design/blueprint/` (a player's
 photos, never committed).
+- **Two sizes, 4:5 and 9:16** (user, 2026-12-24: "these have to be 9:16 and 4:5 version we can
+  choose when we download"). The review screen's second switch (`#crFormatSeg`, "4:5 post" /
+  "9:16 story", `ctFormat` `feed | tall`, remembered in `kickbros_content_format`) sets the
+  previews, the Download/Share buttons ("Download 9:16 slides (.zip)") and the zip's name. A 9:16
+  slide is 1080x1920 (`CT_TALL_H`) with the same 1080x1350 design moved down `CT_TALL_PAD` (285):
+  the top and bottom 285px are where Instagram and TikTok put their buttons and caption. Nothing
+  is laid out twice. `ctDrawSlide(ctx, s, p, theme, A, format)` translates and sets `ctBleed`, and
+  `ctBackground` fills the bands with the slide's own background (dark: the blurred photo,
+  `ctBlurred(img, tall)` made in 9:16's shape; light: the page colour), never a bar. **The 9:16
+  cover** keeps the 4:5 crop where it is (same focus, zoom and "Move the photo down") and shows the
+  photo's own pixels above and below that crop as far as they go (never into dark bars), with the
+  blurred photo feathered in where it runs out (`ctCoverFeather`). Filling the height instead made
+  the photo 1.42x bigger: on Luca it put KICKBROS across his chin, or with the photo moved down,
+  the bag behind his name. Taps on a 9:16 preview are mapped back to the design (`ctFitMap` keeps
+  `fh`/`pad`). The 4:5 slides came out pixel for pixel the same as before (Luca, both themes).
+  Tested headless with the synthetic pitch: 540x960 previews, a 1080x1920 zip with the same files,
+  no seam where the design meets the bands, the dark bands not black, the choice kept after a
+  reload, and a tap at one spot of the design giving the same circle on both sizes.
 - Fonts: **EB Garamond** (serif: masthead, names, cover lines) and **Anton** (the player's name and
   prices) from Google Fonts, loaded only when Content opens (`ctLoadFonts`), plus Inter. Checked by
   finding a loaded `FontFace` (`ctFontFaceLoaded`), not `document.fonts.check`, which says true for
@@ -2072,7 +2090,7 @@ change. KickBros is not affiliated…". A caption already edited on a pitch keep
 after the last posted post (each counting as its saved number), so the first is #1. Typing a new
 one rewrites a written caption, or swaps just "#<old>" in an edited one. Mark as posted saves it. Saved 700ms
 after the last edit (`ctQueueSave`) to `content_pitches.items`/`cover`/`post`/`caption`.
-- **Download**: a zip (`KickBros <player> <dark|light>.zip`, JSZip) of `01-cover.jpg`,
+- **Download**: a zip (`KickBros <player> <dark|light> <4x5|9x16>.zip`, JSZip) of `01-cover.jpg`,
   `02-<item>.jpg`…, `NN-sourced-and-similar.jpg`, JPEG 92%. **Share** (phones, `navigator.share` with
   the files) shows only where file sharing works on a touch device.
 - **Mark as posted** (asks first): pitch `posted`, its post idea "Posted" with the post's title,
