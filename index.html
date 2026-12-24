@@ -1399,6 +1399,7 @@
   /* product-detail modal (Catalog/Trips/a client's purchases) — reuses the Prices card's own
      classes (.card-top/.ledger/.card-footnote/.status-row/.stub...), so the two look the same. */
   .pm-head-btns{display:flex;align-items:center;gap:6px;}
+  .pm-google-btn{text-decoration:none;}
   .pm-client-row{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:10px 0;border-top:1px solid var(--line);margin-top:6px;
@@ -2554,6 +2555,7 @@
       <div class="modal-header">
         <h3>Product</h3>
         <div class="pm-head-btns">
+          <a class="eye-btn pm-google-btn" id="pmGoogleBtn" href="#" target="_blank" rel="noopener" aria-label="Search Google for this product" title="Search Google for this product"></a>
           <button type="button" class="eye-btn" id="pmEyeBtn" aria-label="Hide sale price, reseller price and profit" aria-pressed="false"></button>
           <button type="button" class="modal-close" id="productDetailClose" aria-label="Close">×</button>
         </div>
@@ -4947,6 +4949,28 @@
   el('catalogEyeBtn').addEventListener('click', toggleHideSensitive);
   el('tripEyeBtn').addEventListener('click', toggleHideSensitive);
   el('pmEyeBtn').addEventListener('click', toggleHideSensitive);
+  // Search icon beside the product sheet's eye: Googles the brand and name ("Goyard Boston 45"),
+  // the name as it is in the field now. The brand is left off when the name already has it.
+  const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>';
+  function googleQueryFor(brand, name) {
+    const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const n = String(name || '').replace(/\s+/g, ' ').trim();
+    const b = brand && brand !== 'Unbranded' ? String(brand).replace(/\s+/g, ' ').trim() : '';
+    if (!b) return n;
+    if (!n) return b;
+    return (' ' + fold(n) + ' ').includes(' ' + fold(b) + ' ') ? n : b + ' ' + n;
+  }
+  function pmGoogleHref() {
+    const q = googleQueryFor(productModalEntry && productModalEntry.brand, el('pmName').value);
+    return q ? 'https://www.google.com/search?q=' + encodeURIComponent(q) : '';
+  }
+  el('pmGoogleBtn').innerHTML = SEARCH_SVG;
+  el('pmGoogleBtn').addEventListener('click', e => {
+    const href = pmGoogleHref();
+    if (!href) { e.preventDefault(); return; }
+    el('pmGoogleBtn').href = href;   // set before the browser follows it, so an edited name counts
+  });
+  el('pmName').addEventListener('input', () => { el('pmGoogleBtn').href = pmGoogleHref() || '#'; });
   el('pcEyeBtn').addEventListener('click', toggleHideSensitive);
   applyHideSensitive();
 
@@ -7016,6 +7040,7 @@
     el('pmImg').onerror = () => { el('pmImg').src = PLACEHOLDER_IMG; };
     el('pmBrand').textContent = entry.brand || 'Unbranded';
     el('pmName').value = entry.product_name || '';
+    el('pmGoogleBtn').href = pmGoogleHref() || '#';
     el('pmFrLink').href = entry.url_fr || '#';
     el('pmUkLink').href = entry.url_uk || '#';
     // Same as the Prices card: a side with no link says so instead of a dead "listing ↗".

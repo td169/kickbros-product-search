@@ -684,7 +684,9 @@ price shows the suggestion as the field's placeholder (never filled in). After t
 modal's own parts: trip, client, then **Market price (with Suggest/eBay) further down, reached by
 scrolling** (the sheet opens scrolled to the top), then delete. A row added to `#card` belongs
 here too, and any new figure id goes in the `body.hide-sensitive` list; the modal has its own eye
-button (`#pmEyeBtn`). The settings handler updates every `.stamp`, not just the card's.
+button (`#pmEyeBtn`). Left of the eye, a search icon (`#pmGoogleBtn`, an `<a target="_blank">`, user request
+2026-12-24) opens Google for brand + name (`googleQueryFor`: the name as it is in the field now, the
+brand left off when the name already has it, "Goyard Boston 45"); nothing to search, it does nothing. The settings handler updates every `.stamp`, not just the card's.
 
 This is also the only place the optional client link (`products.client_id`) lives — see Clients
 below. The main Prices tab never shows client-linking UI, on purpose.
