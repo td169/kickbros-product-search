@@ -19604,10 +19604,31 @@
   }
 
   // ---- the review screen ----
+  // "We can also get" keeps its own copy of each product's photo. A photo changed in the catalog
+  // since (picked by hand, or the white-background fix of 2026-12-24) is used instead; a posted
+  // pitch is left as it went out.
+  function ctSyncAlsoPhotos(p) {
+    if (!p || p.status === 'posted' || !Array.isArray(catalogRows)) return false;
+    let changed = false;
+    (p.items || []).forEach(it => (it.also || []).forEach(a => {
+      const r = a && a.product_id ? catalogRows.find(x => x.id === a.product_id) : null;
+      if (r && r.image_url && r.image_url !== a.image_url) { a.image_url = r.image_url; changed = true; }
+    }));
+    return changed;
+  }
   function ctOpenReview(p, priceNow) {
     if (ctCur && ctCur !== p) ctLeave();
     ctCur = p;
+    const photosChanged = ctSyncAlsoPhotos(p);
     switchTab('contentReview');
+    if (photosChanged) ctQueueSave();
+    else if (!catalogRows.length && db) {
+      // Content opened before anything loaded the catalog: check the photos once it's in.
+      loadCatalog().then(rows => {
+        if (!catalogRows.length) catalogRows = rows || [];
+        if (ctCur === p && ctSyncAlsoPhotos(p)) { ctQueueSave(); ctScheduleRender(0); }
+      }).catch(e => console.error('content: catalog for photos', e));
+    }
     ctBuildReview();
     ctScheduleRender(0);
     ctReviewMsg('');
