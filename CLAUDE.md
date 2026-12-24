@@ -130,7 +130,25 @@ also has `site` (its bare domain), which search by image needs; give a new brand
     sitting in the results. `productCode` uses the brand's own `sku()` (Chanel, Burberry) or the
     longest dash-separated piece of the last segment containing a digit (`.html` dropped); Dior
     and LV links already end in the bare code, so they're unaffected. The code+brand retry query
-    now uses this bare code too.
+    now uses this bare code too. A last segment that's all code (every dash-separated part has a
+    digit: Berluti's `S6490-001`, model and colour) is kept whole: `S6490` alone matched the
+    `-002` colour's French page (live 2026-12-24).
+  - **A price only from a page with the code in its link** (`serperLookup`, since 2026-12-24).
+    When no result was this product's page, the best same-site result (`shallow`) still gave its
+    snippet price, and a category page's snippet carries other products' prices (Google's results
+    for "N308103 Berluti prix" were Berluti category pages with "€410", "€1,170"). With a code,
+    an unconfirmed page's price is dropped; with no code at all, the old path-length guess stays.
+    `serperPriceByText` likewise only takes a price from a brand-site result with the code in its
+    link or a title that passes `titleIsProduct`; it used to take any page on the site.
+  - **The link is searched without ad tracking** (`cleanLink(url, true)`, keeping `#` for Goyard):
+    `cleanLink` also strips `gad_*` (Google Ads), `gclsrc`, `dclid`, `igshid`, `ttclid`, `twclid`,
+    `mkt_tok`, `ef_id`, `s_kwcid`. A pasted ad link (`…/308103.html?gad_source=1&gad_campaignid=…`)
+    was saved and searched as is, and Google Images had nothing for it.
+  - **A side still without a price is searched by name last** (`priceByName`, in `trySerperFill`,
+    `trySerperPriceFallback` and `genericFollowUps`; not for the search-by-code brands): it used
+    to run only for a side with no link. Google Shopping had Berluti's €1,250 listing on one run
+    and not the next for the same query (live 2026-12-24), and this second, differently worded
+    search found it.
   - **The exact URL as a search query doesn't always find what Google has actually indexed** —
     confirmed live on Dior, where the URL-as-query search surfaced nothing but homepage/category
     pages (no real product page at all, even same-domain) for one specific item, while a
@@ -175,7 +193,12 @@ also has `site` (its bare domain), which search by image needs; give a new brand
     "Sac Lady Dior Medium", and £3,980 for a £640 Hermès sandal. A listing now counts only if its
     title contains the product code, or every word of its title (minus the brand and filler like
     "size"/"femme"/"de") is in the confirmed name and it covers at least half of that name. With
-    no confirmed name (the raw-URL query), only a code match counts. **And the brand's fitting
+    no confirmed name (the raw-URL query), only a code match counts. Both titles are read with
+    common French words as English (`shopTokens`: `EBAY_FR_EN` plus `zippee`→zipped, `basket`,
+    `mocassin`, `voyage`; `SHOP_SAME` makes sneaker/trainer and plurals one word), so Berluti's
+    French listing "Pochette Zippée Formula 1003" counts for "Formula 1003 Zipped Pouch". The
+    Shopping query has the brand in front when the page's title doesn't (`withBrandName`, which
+    also drops a "| Berluti FR" tail), which kept the answers to the brand's own listings. **And the brand's fitting
     listings must agree on the price**: live, Gucci's own listings for "GG Marmont medium
     shoulder bag in black leather" were £2,070, £2,210 and £2,300 (several leathers, all titled
     alike), and the first one taken was wrong. If they disagree, no price; a code-titled listing
@@ -233,16 +256,26 @@ Everything is in the block of functions just above `checkBtn`'s click handler.
      like" prices must never count. Live 2026-12-04 from a UK browser: Valentino (`en-gb` →
      `fr-fr`, £2,750 / €2,980), Van Cleef & Arpels (`gb/en` → `fr/fr`, £8,550 / €10,100) and Alaïa
      (`en-gb` → `fr-fr`, redirected to the French-worded page, £1,200 / €1,300) all verified.
-  2. **Google** (`genericFindOtherLink`): `site:<domain> <code>`, then `<brand> <name> France|UK`.
-     Only a result on the brand's own site family (same domain label, so `tiffany.fr` counts for
-     `tiffany.co.uk`), in that country, with the code in its link (no code: `titleIsProduct`) is
-     taken, and link, name and price come from that one result.
+  2. **Google** (`genericFindOtherLink`), one search at a time until one finds it: the code on
+     that country's part of the site (`site:berluti.com/fr-fr N308103`, `localeSitePrefixes` from
+     the swap candidates, at most two), `site:<domain> <code>`, `<code> France|UK` (the user's way),
+     then `<brand> <name> France|UK`. Live 2026-12-24: `site:berluti.com N308103` (gl fr) only
+     returned the en-us page, `site:berluti.com/fr-fr N308103` the French one. The swap candidates
+     now include the English page for France too (`en-gb` → `fr-fr`, then `en-fr`; the second is
+     only searched, never scraped). Only a result on the brand's own site family (same domain
+     label, so `tiffany.fr` counts for `tiffany.co.uk`), in that country, with the code in its
+     link (no code: `titleIsProduct`) is taken, and link, name and price come from that one
+     result. The card is named from the UK page's title, the French one only if nothing else names it.
   3. Still nothing: that side is priced by text (`serperPriceByText`), as for Hermès/Loro Piana.
 - **Prices** (`runGenericCheck` then `genericFollowUps`, one step at a time): Apify on the pasted
   link and the swap candidate together (2 runs, like any brand), then for each side still blank:
   an Apify run on a page Google found, the price Google showed for it, `serperLookup` on its link,
-  `serperPriceByText` when there's no link, then **department stores** (`deptStoreLookup`). Then a
-  photo if there's none. The card is the normal one (`showManualMode` with `opts`: `prefill` from
+  `serperPriceByText` (by name, with or without a link), then **department stores**
+  (`deptStoreLookup`). Then a photo if there's none (`findProductImage`).
+- **Berluti, live 2026-12-24** (Apify 403s every Berluti page, so all from Google): the
+  Formula 1003 Zipped Pouch (`N308103`) pasted as the UK link, the `en-fr` link or the ad link
+  all ended with both links, £1,140 / €1,250 (Berluti's own Shopping listings) and a photo, in 10
+  searches; the Stellar Sneaker `S6490-001` with its own colour's French page. The card is the normal one (`showManualMode` with `opts`: `prefill` from
   the scrape, `lookups: false`, `scrapedLook` so a scraped card doesn't get the "type it in" look;
   it now returns the row id), and `recalc()` has no generic special case.
 - **Blocked brands are remembered**: an Apify result that's a bot-check page or a 403
@@ -458,7 +491,15 @@ pictures and `pickWhiteImage` reads each thumbnail's outer edge (`imgWhiteEdge`:
 each other, so light grey up to about #e1e1e1 counts and Hermès' beige doesn't). Google's order is
 kept: the first picture at 0.8 or more wins, else the whitest at 0.5 or more, else Google's first as
 before. The thumbnails are loaded all at once (image loads, not Serper calls). Each pick is in
-`serperLog` ("photo pick"). The Marketplace's photo search is separate and unchanged. On the same
+`serperLog` ("photo pick").
+
+**Where the photo comes from** (`findProductImage`, every check's photo search since 2026-12-24),
+one search at a time until one finds it: Google Images for the UK page, the French page (each
+without tracking or `#`), then `<brand> <code>` keeping only pictures whose page link or title
+has the code, then `<brand> <name>` keeping only pictures titled as this product
+(`titleIsProduct`). Live: Dior's `KCQ209LCS_S62K` page had no pictures on Google, while "Dior
+KCQ209LCS_S62K" gave that exact slide (resellers' photos with the code in their titles); the name
+search brought other colours, which the title check leaves out. Nothing that passes: no photo. The Marketplace's photo search is separate and unchanged. On the same
 day 30 catalog photos that were lifestyle shots were replaced by hand-checked white-background ones
 (the old links are in `~/.kickbros-restore/catalog-photos-2026-12-24.json` on the laptop, to undo);
 Hermès/Prada/Moncler studio shots on beige or grey were left as they are.

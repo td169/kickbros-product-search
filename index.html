@@ -7277,6 +7277,7 @@
   const EBAY_FR_EN = { sac: 'bag', sacs: 'bags', chaussures: 'shoes', baskets: 'trainers', ceinture: 'belt', portefeuille: 'wallet',
     foulard: 'scarf', escarpins: 'pumps', bottes: 'boots', bottines: 'boots', montre: 'watch', bague: 'ring', collier: 'necklace',
     pochette: 'pouch', cabas: 'tote', lunettes: 'sunglasses', ballerines: 'ballet', mocassins: 'loafers', saint: 'st',
+    zippee: 'zipped', zippe: 'zipped', basket: 'trainers', mocassin: 'loafer', voyage: 'travel',
     petit: 'small', petite: 'small', moyen: 'medium', moyenne: 'medium', grand: 'large', grande: 'large', cuir: 'leather',
     noir: 'black', noire: 'black', blanc: 'white', blanche: 'white', veau: 'calfskin', toile: 'canvas', daim: 'suede' };
   const EBAY_JEWELLERY_RE = /cartier|van cleef|rolex|bulgari|bvlgari|tiffany|chopard|boucheron|chaumet|messika|piaget|omega|patek|audemars|jaeger|iwc|breitling|hublot|tag heuer|pomellato|graff|de beers|dinh van|repossi|qeelin/i;
@@ -9608,10 +9609,20 @@
   const SHOP_FILLER = new Set(('de du des la le les l d en et a au aux un une pour avec the and in with of for on ' +
     'size taille women womens woman men mens man femme femmes homme hommes new neuf official site store boutique ' +
     'france uk gb').split(' '));
+  // French words read as English (EBAY_FR_EN), and the same kind of thing named one way: Berluti's
+  // French listing "Pochette Zippée Formula 1003" (€1,250) is the "Formula 1003 Zipped Pouch".
+  const SHOP_SAME = { sneakers: 'sneaker', trainer: 'sneaker', trainers: 'sneaker', bags: 'bag', shoes: 'shoe', loafers: 'loafer' };
+  const shopWord = t => { const w = EBAY_FR_EN[t] || t; return SHOP_SAME[w] || w; };
   function shopTokens(s, brandLabel) {
     const brand = new Set(normalizeBrandName(brandLabel).split(/[^a-z0-9]+/));
     return new Set(normalizeBrandName(s).replace(/[’']/g, ' ').split(/[^a-z0-9]+/)
-      .filter(t => t.length >= 2 && !SHOP_FILLER.has(t) && !brand.has(t)));
+      .filter(t => t.length >= 2 && !SHOP_FILLER.has(t) && !brand.has(t)).map(shopWord));
+  }
+  // "<brand> <title>" unless the title already names the brand, the page's "| Brand FR" tail off.
+  function withBrandName(title, brandLabel) {
+    const t = String((brandLabel && title && cleanTitle(String(title), brandLabel)) || title || '').trim();
+    if (!brandLabel || !t || normalizeBrandName(t).includes(normalizeBrandName(brandLabel))) return t;
+    return brandLabel + ' ' + t;
   }
   // Is this Shopping listing this product? Yes if its title has the product code in it, or if
   // every word of its title is in the confirmed product name and it covers at least half of that
@@ -9832,7 +9843,7 @@
     const link = page.link.split('#')[0].split('?')[0];
     // Same Shopping fallback serperLookup uses, and only ever with the confirmed page's name.
     if (!price && page.title && !linkOnly) {
-      const shop = await serperShoppingLookup(page.title + (isFr ? ' France' : ''), token, isFr, brandLabel, { name: page.title, code: variant || code })
+      const shop = await serperShoppingLookup(withBrandName(page.title, brandLabel) + (isFr ? ' France' : ''), token, isFr, brandLabel, { name: page.title, code: variant || code })
         .catch(err => { console.error('serperShoppingLookup (code)', err); return null; });
       if (shop && shop.price) price = shop.price;
     }
@@ -9849,11 +9860,16 @@
   // back with almost nothing — Google's ranking for that pattern is measurably more volatile
   // than for a normal descriptive text query, so this isn't just a fallback, it's often the more
   // reliable method for a locale with no known URL.
-  async function serperPriceByText(nameOrQuery, token, isFr, brandLabel, siteHint) {
+  // A brand-site result only counts when it's this product's own page: its link has the product's
+  // code, or its title is this product (titleIsProduct). Any page on the site used to count, and a
+  // category page's snippet carries other products' prices (live 2026-12-24, Berluti's "Baskets
+  // pour Homme": "€410", "€1,170").
+  async function serperPriceByText(nameOrQuery, token, isFr, brandLabel, siteHint, code) {
     const query = nameOrQuery + ' ' + brandLabel + (isFr ? ' France' : '');
     const results = await serperOrganicSearch(query, token, isFr, 10).catch(() => []);
+    const isThis = r => (codeLike(code) && flatCode(r.link || '').includes(flatCode(code))) || titleIsProduct(r.title || '', nameOrQuery, brandLabel);
     const siteMatches = siteHint
-      ? results.filter(r => { try { return sameBrandSite(new URL(r.link).hostname, siteHint); } catch (e) { return false; } })
+      ? results.filter(r => { try { return sameBrandSite(new URL(r.link).hostname, siteHint) && isThis(r); } catch (e) { return false; } })
       : [];
     const extractPrice = r => {
       if (!r) return null;
@@ -9887,7 +9903,11 @@
     if (own) return own;
     const last = getSku(url);
     if (!last) return null;
-    const pieces = last.replace(/\.html?$/i, '').split('-').filter(p => p.length >= 5 && /\d/.test(p));
+    // A segment that's all code ("S6490-001": Berluti's model and colour) is kept whole. "S6490"
+    // alone matched the -002 colour's French page (live 2026-12-24), and colours can differ in price.
+    const base = last.replace(/\.html?$/i, '');
+    if (base.includes('-') && base.split('-').every(p => /\d/.test(p))) return base;
+    const pieces = base.split('-').filter(p => p.length >= 5 && /\d/.test(p));
     return pieces.sort((a, b) => b.length - a.length)[0] || last;
   }
 
@@ -9944,7 +9964,9 @@
       };
     };
 
-    const results1 = await serperOrganicSearch(url, token, isFr, 5);
+    // The link itself as the query, without ad/tracking tails: Google matches the page's own address.
+    const qUrl = cleanLink(url, true);
+    const results1 = await serperOrganicSearch(qUrl, token, isFr, 5);
     const p1 = pickCandidates(results1);
     // Everything below extracts title/price from ONE chosen result, never mixed across two —
     // stitching a title from one candidate and a price from a different one used to let a bad
@@ -9985,6 +10007,11 @@
 
     const isConfirmedProductPage = !!(top && isOurProductPage(top.link));
     let { title, gbpPrice, eurPrice } = extractFromText(top);
+    // A price only from a page that's this product (its link has the code). Another page on the
+    // site (homepage, category page) carries other products' prices: Google's results for
+    // "N308103 Berluti prix" (2026-12-24) were Berluti category pages with "€410" and "€1,170",
+    // and a page like that, as the only same-site result, used to have its price taken.
+    if (top && codeHint && !isConfirmedProductPage) { gbpPrice = null; eurPrice = null; }
 
     // Even when the URL query DOES find the right page, the specific snippet variant Google
     // returns for that exact query can happen to omit the price — confirmed live on Hermès,
@@ -10019,7 +10046,7 @@
     // "€14,000.00"), while the French-Google search (gl/hl fr) came back without it. Still only
     // from a page with this product's id in its link.
     if (isFr && missing()) {
-      const pe = pickCandidates(await serperOrganicSearch(url, token, true, 10, true).catch(() => []));
+      const pe = pickCandidates(await serperOrganicSearch(qUrl, token, true, 10, true).catch(() => []));
       if (pe.productPage) eurPrice = extractFromText(pe.productPage).eurPrice;
     }
 
@@ -10045,7 +10072,9 @@
       // Same "+ France" addition as the organic retry above, only when querying by a real
       // confirmed title — appending it to the raw URL fallback (when nothing was ever
       // confirmed) wouldn't mean anything.
-      const shopQuery = isConfirmedProductPage ? (title + (isFr ? ' France' : '')) : url;
+      // The brand in front when the page's title doesn't have it ("Pochette Zippée Formula 1003"):
+      // live 2026-12-24 that kept Google Shopping to Berluti's own listings, €1,250 among them.
+      const shopQuery = isConfirmedProductPage ? (withBrandName(title, brandLabel) + (isFr ? ' France' : '')) : qUrl;
       // Raw-URL query (nothing confirmed): only a listing with the product code in its title counts.
       const shop = await serperShoppingLookup(shopQuery, token, isFr, brandLabel, { name: isConfirmedProductPage ? title : null, code: codeHint }).catch(err => { console.error('serperShoppingLookup', err); return null; });
       if (shop) {
@@ -10097,17 +10126,52 @@
   // Searches Google Images for the exact product URL (not the product name) — confirmed
   // against live data that this reliably returns the exact listing photo, whereas a
   // name-text search can match a different colourway/variant of the same model.
+  // The link without ad tracking or #part: Google Images had nothing for Berluti's link with
+  // "?gad_source=1&gad_campaignid=…" or Goyard's with "#CAPVE2PMLTY50CL50P" (live 2026-12-24),
+  // and the product's photos for the same links without them.
   async function serperImageSearch(url, token) {
+    const q = cleanLink(url);
+    const list = await serperImages(q, token);
+    if (!list || !list.length) return null;
+    return pickWhiteImage(list, q);
+  }
+  // One Google Images search: the pictures that can be shown, or null when the request failed.
+  async function serperImages(q, token) {
     // gl/hl explicit like every other call: never left to Serper's default (US) or the device.
-    const res = await serperPost('images', JSON.stringify({ q: url, num: 10, gl: 'gb', hl: 'en' }), token);
+    const res = await serperPost('images', JSON.stringify({ q, num: 10, gl: 'gb', hl: 'en' }), token);
     if (!res.ok) return null;
     const data = await res.json();
     // imageUrl points at the source site's own CDN, which blocks us the same way the page
     // itself does. thumbnailUrl is served from Google's own gstatic CDN instead: lower-res, but
     // actually loadable, and plenty for the small sizes this app shows it at.
-    const list = ((data && data.images) || []).filter(im => im && im.thumbnailUrl).slice(0, 10);
-    if (!list.length) return null;
-    return pickWhiteImage(list, url);
+    return ((data && data.images) || []).filter(im => im && im.thumbnailUrl).slice(0, 10);
+  }
+  // A product's photo, one search at a time until one finds it: Google Images for its UK page,
+  // its French page, then "<brand> <code>" keeping only pictures whose page link or title has the
+  // code, then "<brand> <name>" keeping only pictures titled as this product (titleIsProduct).
+  // Live 2026-12-24: Dior's KCQ209LCS_S62K page had no pictures on Google at all; "Dior
+  // KCQ209LCS_S62K" gave that exact gold slide (resellers' photos, code in their titles), while
+  // the name brought other colours, which the title check leaves out.
+  async function findProductImage(o, token) {
+    for (const link of [o.uk, o.fr]) {
+      if (!link) continue;
+      const img = await serperImageSearch(link, token).catch(() => null);
+      if (img) return img;
+    }
+    const brand = o.brand || '';
+    const code = codeLike(o.code) ? o.code : null;
+    const name = o.name ? (cleanTitle(o.name, brand) || o.name) : '';
+    const hasCode = im => !!code && flatCode((im.link || '') + ' ' + (im.title || '')).includes(flatCode(code));
+    const tries = [];
+    if (code) tries.push({ q: (brand ? brand + ' ' : '') + code, ok: hasCode });
+    if (name && brand && nameHasModelWord(name, brand)) tries.push({ q: withBrandName(name, brand), ok: im => hasCode(im) || titleIsProduct(im.title || '', name, brand) });
+    for (const t of tries) {
+      const list = await serperImages(t.q, token).catch(() => null);
+      const kept = (list || []).filter(t.ok);
+      serperLog.push({ kind: 'photo search', q: t.q, found: (list || []).length, this_product: kept.length });
+      if (kept.length) return pickWhiteImage(kept, t.q);
+    }
+    return null;
   }
 
   // A product photo on a white background, not someone carrying the bag or a bag on a table
@@ -10169,6 +10233,25 @@
     // separately as the brand, so treat it as no title at all rather than filling the name
     // field with something that looks like a real (but wrong) entry.
     return new RegExp('^' + esc + '$', 'i').test(cleaned) ? null : cleaned;
+  }
+
+  // The last search for a side still without a price once its own page's lookups are done (or
+  // when there's no link for that side): the name, "<name> <brand> France", taking a price only
+  // from this product's own page or the brand's own Shopping listing (serperPriceByText). Its
+  // Shopping match reads French titles as English, so it can find what the French page's lookup
+  // missed: Google Shopping had Berluti's €1,250 listing on one run and not on the next for the
+  // same query (live 2026-12-24). Returns the number, or null.
+  async function priceByName(id, fieldId, knownUrl, brandLabel, token, fallbackName) {
+    if (current.catalogId !== id || el(fieldId).value || !knownUrl) return null;
+    const name = el('prodName').value.trim() || fallbackName || '';
+    if (!name) return null;
+    let host = '';
+    try { host = new URL(knownUrl).hostname; } catch (e) { return null; }
+    setPriceLoading(fieldId, true);
+    const price = await serperPriceByText(name, token, fieldId === 'frPrice', brandLabel, host, productCode(knownUrl))
+      .catch(err => { console.error('serperPriceByText', id, err); return null; });
+    if (current.catalogId === id) setPriceLoading(fieldId, false);
+    return parseMoney(price);
   }
 
   // Best-effort only: suggests name/image/price from Google's indexed snapshot of the page
@@ -10247,23 +10330,16 @@
         if (current.catalogId === id) { setPriceLoading('frPrice', false); recalc(); }
       }
 
-      // Exactly one of ukUrl/frUrl can be blank (pairing couldn't be resolved — see
-      // startCheckFromUrl) — that side still gets a price via a text search keyed off whichever
-      // name the block above just found (or, failing that, the known side's own product code),
-      // never left to require pasting a link just to see a number.
+      // A side still without a price gets a text search keyed off whichever name the block above
+      // just found (or, failing that, the known side's own product code): the side with no link
+      // (pairing couldn't be resolved, see startCheckFromUrl; never left to require pasting a
+      // link just to see a number), and since 2026-12-24 a side whose page's lookup found none.
       const knownUrl = ukUrl || frUrl;
-      if (knownUrl && !code && (!ukUrl || !frUrl)) {
-        const missingField = ukUrl ? 'frPrice' : 'ukPrice';
-        const missingIsFr = !!ukUrl; // missing the FR side exactly when the UK side is the known one
-        if (current.catalogId === id && !el(missingField).value) {
-          const queryName = el('prodName').value.trim() || getSku(knownUrl);
-          if (queryName) {
-            setPriceLoading(missingField, true);
-            const price = await serperPriceByText(queryName, token, missingIsFr, brandLabel, new URL(knownUrl).hostname)
-              .catch(err => { console.error('serperPriceByText', id, err); return null; });
-            applyPrice(missingField, parseMoney(price));
-            if (current.catalogId === id) { setPriceLoading(missingField, false); recalc(); }
-          }
+      if (knownUrl && !code) {
+        for (const fieldId of ['ukPrice', 'frPrice']) {
+          const p = await priceByName(id, fieldId, (fieldId === 'ukPrice' ? ukUrl : frUrl) || knownUrl, brandLabel, token, getSku(knownUrl));
+          applyPrice(fieldId, p);
+          if (current.catalogId === id && p != null) recalc();
         }
       }
 
@@ -10272,8 +10348,8 @@
       // what the user has since navigated to (see tryImageFallback for the same pattern).
       // An item re-checked only for its missing price may already have its photo.
       const needImage = !(current.catalogId === id && current.imageUrl) && !userPhotoIds.has(id);
-      let img = ukUrl && needImage ? await serperImageSearch(ukUrl, token).catch(err => { console.error('serperImageSearch (UK)', id, err); return null; }) : null;
-      if (!img && frUrl && needImage) img = await serperImageSearch(frUrl, token).catch(err => { console.error('serperImageSearch (FR)', id, err); return null; });
+      const img = needImage ? await findProductImage({ uk: ukUrl, fr: frUrl, brand: brandLabel, code: productCode(ukUrl || frUrl),
+        name: current.catalogId === id ? el('prodName').value.trim() : '' }, token).catch(err => { console.error('findProductImage', id, err); return null; }) : null;
       if (img) {
         updateCatalogEntry(id, { image_url: img });
         if (current.catalogId === id) {
@@ -10301,12 +10377,12 @@
   // For scraped brands where the page's own og:image was missing — same Google Images
   // fallback as manual mode, just image-only since name/price already came from the scrape.
   // Same one-at-a-time rule applies here too.
-  async function tryImageFallback(id, ukUrl, frUrl) {
+  async function tryImageFallback(id, ukUrl, frUrl, brandLabel) {
     const token = serperTokenInput.value.trim();
     if (!token) return;
     try {
-      let img = await serperImageSearch(ukUrl, token).catch(err => { console.error('serperImageSearch (UK)', id, err); return null; });
-      if (!img) img = await serperImageSearch(frUrl, token).catch(err => { console.error('serperImageSearch (FR)', id, err); return null; });
+      const img = await findProductImage({ uk: ukUrl, fr: frUrl, brand: brandLabel, code: productCode(ukUrl || frUrl),
+        name: current.catalogId === id ? el('prodName').value.trim() : '' }, token).catch(err => { console.error('findProductImage', id, err); return null; });
       if (userPhotoIds.has(id)) return;
       if (!img) {
         console.warn('tryImageFallback: no image found for', id);
@@ -10371,6 +10447,13 @@
         applyName(frInfo && frInfo.title);
         applyPrice('frPrice', frInfo ? parseMoney(frInfo.eurPrice) : null);
         if (current.catalogId === id) { setPriceLoading('frPrice', false); recalc(); }
+      }
+      // Still missing: the search by name (see priceByName).
+      for (const [need, fieldId, link] of [[needUk, 'ukPrice', ukUrl], [needFr, 'frPrice', frUrl]]) {
+        if (!need) continue;
+        const p = await priceByName(id, fieldId, link, brandLabel, token);
+        applyPrice(fieldId, p);
+        if (current.catalogId === id && p != null) recalc();
       }
       if (current.catalogId === id) {
         // The scrape's "couldn't confirm the price automatically" note is now stale — refresh
@@ -10503,7 +10586,7 @@
   // since that's the one the numbers depend on. They used to be fired side by side.
   async function serperFollowUps(id, ukUrl, frUrl, brandLabel, needUk, needFr, needImage) {
     if (needUk || needFr) await trySerperPriceFallback(id, ukUrl, frUrl, brandLabel, needUk, needFr);
-    if (needImage) await tryImageFallback(id, ukUrl, frUrl);
+    if (needImage) await tryImageFallback(id, ukUrl, frUrl, brandLabel);
   }
 
   async function runCheck(ukUrl, frUrl, brandLabel, brandKey) {
@@ -10760,12 +10843,15 @@
     }
     return null;
   }
-  // Tracking tails (utm_, gclid...) off a link, everything else kept.
-  function cleanLink(link) {
+  // Tracking tails (utm_, gclid, Google Ads' gad_source/gad_campaignid...) off a link, everything
+  // else kept. Live 2026-12-24: Google Images had nothing for Berluti's "…308103.html?gad_source=1
+  // &gad_campaignid=…" (pasted from an ad) and eight photos for the same link without them.
+  // keepHash: Goyard's links carry the product in the #part ("sac-cap.html#CAPVE2PMLTY50CL50P").
+  function cleanLink(link, keepHash) {
     try {
       const u = new URL(link);
-      u.hash = '';
-      [...u.searchParams.keys()].forEach(k => { if (/^(utm_|gclid|gbraid|wbraid|fbclid|srsltid|msclkid|_gl$|mc_|cmp|cid$)/i.test(k)) u.searchParams.delete(k); });
+      if (!keepHash) u.hash = '';
+      [...u.searchParams.keys()].forEach(k => { if (/^(utm_|gclid|gclsrc|gad_|gbraid|wbraid|dclid|fbclid|srsltid|msclkid|igshid|ttclid|twclid|mkt_tok|ef_id|s_kwcid|_gl$|_ga$|mc_|cmp|cid$)/i.test(k)) u.searchParams.delete(k); });
       return u.toString();
     } catch (e) { return link; }
   }
@@ -10808,6 +10894,14 @@
       add(make(guess), guess);
       // "/fr/" pasted, UK wanted: some sites say "uk", not "gb".
       if (target === 'uk' && /\bgb\b/i.test(guess)) { const alt = guess.replace(/gb/i, m => (m === 'GB' ? 'UK' : 'uk')); add(make(alt), alt); }
+      // "/en-gb/" → "/en-fr/" too: the English page for France (Berluti's French link, from the
+      // user 2026-12-24, is /en-fr/). Only the country part changes. Second, so it's never the
+      // one scraped; the Google search for the other page tries it after the first.
+      if (target === 'fr' && loc.locale === 'uk') {
+        const enFr = loc.token.split('/').map(t => t.split(/([-_])/).map(x => (/^(gb|uk|gbr)$/i.test(x)
+          ? (x === x.toUpperCase() ? (x.length === 3 ? 'FRA' : 'FR') : (x.length === 3 ? 'fra' : 'fr')) : x)).join('')).join('/');
+        if (/(^|[-_/])(en|eng)($|[-_/])/i.test(enFr)) add(make(enFr), enFr);
+      }
     } else if (loc.kind === 'subdomain') {
       const opts = saved ? [saved] : [];
       (target === 'fr' ? ['fr'] : ['uk', 'gb']).forEach(t => { if (!opts.includes(t)) opts.push(t); });
@@ -10882,6 +10976,22 @@
     return null;
   }
   const flatCode = s => normalizeBrandName(s).replace(/[^a-z0-9]/g, '');
+  // A product code worth searching for on its own: at least 5 letters/digits with a digit in it
+  // ("N308103", "KCQ209LCS_S62K"), not a page name like "sac-cap.html".
+  const codeLike = c => !!c && /\d/.test(c) && flatCode(c).length >= 5 && !/\.(html?|aspx|php)$/i.test(c);
+  // "site:" prefixes for one country's part of a brand's site, from the locale-swapped links:
+  // "berluti.com/fr-fr", "berluti.com/en-fr", "fr.loropiana.com". None for a ?country= link.
+  function localeSitePrefixes(cands, loc) {
+    if (!loc || (loc.kind !== 'path' && loc.kind !== 'subdomain')) return [];
+    return cands.map(c => {
+      try {
+        const u = new URL(c.url), host = u.hostname.replace(/^www\d?\./, '');
+        if (loc.kind === 'subdomain') return host;
+        const segs = u.pathname.split('/').filter(Boolean);
+        return host + '/' + segs.slice(0, loc.index + String(c.token).split('/').length).join('/');
+      } catch (e) { return null; }
+    }).filter((s, i, a) => s && a.indexOf(s) === i);
+  }
   // A swapped link only counts once its scrape shows it's this product in that country: it ended
   // up on that country's page (no redirect to a homepage or another country), with this product's
   // code in its address or its own data, and the page itself tags a price in that currency.
@@ -10951,11 +11061,16 @@
     return [...ebayTokens(name || '', brand)].some(t => !MATCH_SIZES.has(t) && !MATCH_DESC.has(t) && !MATCH_IGNORE.has(t));
   }
 
-  // The other country's page, from Google: "site:<domain> <code>" first, then "<brand> <name>
-  // France|UK". Only a page on the brand's own site, in that country, with this product's code in
-  // its link (or, with no code to go on, a title that passes titleIsProduct) is accepted.
-  // Link, name and price come from that one result.
-  async function genericFindOtherLink(g, other, code, name, token, near) {
+  // The other country's page, from Google, one search at a time until one finds it:
+  // 1. the code on that country's part of the site ("site:berluti.com/fr-fr N308103", from the
+  //    locale swap, at most two: live 2026-12-24 that found Berluti's French page, while
+  //    "site:berluti.com N308103" only returned the en-us one);
+  // 2. "site:<domain> <code>"; 3. the code and the country ("N308103 France", the user's way);
+  // 4. "<brand> <name> France|UK".
+  // Only a page on the brand's own site, in that country, with this product's code in its link
+  // (or, with no code to go on, a title that passes titleIsProduct) is accepted. Link, name and
+  // price come from that one result.
+  async function genericFindOtherLink(g, other, code, name, token, near, sites) {
     const isFr = other === 'fr';
     const site = near ? regDomain(new URL(near).hostname) : g.domain;
     const pick = results => {
@@ -10965,7 +11080,14 @@
       return ok[0] || null;
     };
     let hit = null;
-    if (code) hit = pick(await serperOrganicSearch('site:' + site + ' ' + code, token, isFr, 10).catch(() => []));
+    if (code) {
+      for (const s of (sites || []).slice(0, 2)) {
+        hit = pick(await serperOrganicSearch('site:' + s + ' ' + code, token, isFr, 10).catch(() => []));
+        if (hit) break;
+      }
+    }
+    if (!hit && code) hit = pick(await serperOrganicSearch('site:' + site + ' ' + code, token, isFr, 10).catch(() => []));
+    if (!hit && code && codeLike(code)) hit = pick(await serperOrganicSearch(code + (isFr ? ' France' : ' UK'), token, isFr, 10).catch(() => []));
     if (!hit && name) hit = pick(await serperOrganicSearch(g.name + ' ' + name + (isFr ? ' France' : ' UK'), token, isFr, 10).catch(() => []));
     if (!hit) return null;
     const m = resultText(hit).match(isFr ? EUR_PRICE_RE : GBP_PRICE_RE);
@@ -11078,12 +11200,16 @@
           setStatus('Looking for the ' + (side === 'fr' ? 'French' : 'UK') + ' page…');
           // A .co.uk/.fr brand keeps each country on its own domain: search the other one.
           const near = loc && loc.kind === 'tld' && candidates[0] ? candidates[0].url : raw;
-          const found = await genericFindOtherLink(g, side, code, guessedName, token, near).catch(err => { console.error('genericFindOtherLink', err); return null; });
+          const sites = side === other ? localeSitePrefixes(candidates, loc) : [];
+          const found = await genericFindOtherLink(g, side, code, guessedName, token, near, sites).catch(err => { console.error('genericFindOtherLink', err); return null; });
           serperLog.push({ kind: 'generic brand', said: found ? 'found the ' + side.toUpperCase() + ' page on Google' : 'no ' + side.toUpperCase() + ' page with this code on Google', found });
           if (found) {
             sides[side].url = found.link;
             sides[side].searchPrice = found.price;
-            if (!guessedName && found.title) guessedName = cleanTitle(found.title, g.name);
+            // The UK page's title names the card; the French one only if nothing else does
+            // (genericFollowUps), so a UK link doesn't end up named "Pochette Zippée Formula 1003".
+            sides[side].title = found.title ? cleanTitle(found.title, g.name) : null;
+            if (!guessedName && side === 'uk' && sides[side].title) guessedName = sides[side].title;
             const l = detectLocaleGeneric(found.link);
             if (l && loc && l.kind === loc.kind) await saveBrandProfile(domain, { brand_name: g.name, locale_kind: l.kind, [side + '_locale']: l.token, [pastedSide + '_locale']: loc.token });
           }
@@ -11138,9 +11264,10 @@
           }
         }
         const name = here() ? el('prodName').value.trim() : '';
-        if (price == null && token && !s.url && name) {
+        // By name too when this side's page lookup found nothing (see priceByName), not only with no link.
+        if (price == null && token && name) {
           const known = sides.uk.url || sides.fr.url;
-          price = parseMoney(await serperPriceByText(name, token, isFr, g.name, known ? new URL(known).hostname : g.host).catch(() => null));
+          price = parseMoney(await serperPriceByText(name, token, isFr, g.name, known ? new URL(known).hostname : g.host, code).catch(() => null));
           if (price != null) from = 'google';
         }
         if (price == null && token) {
@@ -11158,9 +11285,12 @@
           recalc();
         }
       }
+      if (here() && !el('prodName').value && current.nameSource !== 'user' && (sides.uk.title || sides.fr.title)) {
+        el('prodName').value = sides.uk.title || sides.fr.title;
+        current.nameSource = 'serper';
+      }
       if (token && here() && !current.imageUrl && !userPhotoIds.has(id)) {
-        const link = sides.uk.url || sides.fr.url;
-        const img = link ? await serperImageSearch(link, token).catch(() => null) : null;
+        const img = await findProductImage({ uk: sides.uk.url, fr: sides.fr.url, brand: g.name, code, name: el('prodName').value.trim() }, token).catch(() => null);
         if (img) {
           updateCatalogEntry(id, { image_url: img });
           if (here()) { current.imageUrl = img; el('prodImg').src = img; el('prodImg').onerror = () => { el('prodImg').src = PLACEHOLDER_IMG; }; }
