@@ -18109,12 +18109,37 @@
     });
     return out;
   }
-  function ctDefaultCaption(p) {
+  // The caption opens like a football magazine (user, 2026-12-24): the issue and the player as a
+  // headline, the hook as the standfirst, then the brands as "the team sheet". At most 30 words
+  // (CT_CAPTION_WORDS) before the sourcing line, credits and disclaimer, which stay as they were:
+  // over that, the hook goes, then the brands are cut to three "and more".
+  const CT_CAPTION_WORDS = 30;
+  const CT_NUM_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+  function ctWordCount(text) { return String(text || '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length; }
+  function ctCaptionTop(p) {
     const c = p.cover || {};
+    const items = ctSlideItems(p);
+    const brands = [];
+    items.forEach(it => { const b = ctBrandLabel(String(it.brand || '').trim()); if (b && !brands.some(x => ctSameBrand(x, b))) brands.push(b); });
+    const head = (ctIssue(p) + ' ⚽ ' + [p.player, p.club].filter(Boolean).join(', ')).toUpperCase();
+    let hook = String(p.hook || [c.line_left, c.line_left_sub].filter(Boolean).join(', ') || '').trim();
+    if (hook && !/[.!?…]$/.test(hook)) hook += '.';
+    const n = items.length;
+    const count = (CT_NUM_WORDS[n] || String(n)) + (n === 1 ? ' piece' : ' pieces') + ', every price inside. Swipe ➡️';
+    const sheet = list => (list.length ? 'The team sheet: ' + list + '. ' : '') + count;
+    const list = (b, more) => b.length < 2 ? b.join('') : b.slice(0, -1).join(', ') + (more ? ', ' + b[b.length - 1] + ' and more' : ' and ' + b[b.length - 1]);
+    const tries = [[head, hook, sheet(list(brands))], [head, sheet(list(brands))]];
+    if (brands.length > 3) tries.push([head, sheet(list(brands.slice(0, 3), true))]);
+    tries.push([head, count], [count]);
+    for (const t of tries) {
+      const lines = t.filter(Boolean);
+      if (ctWordCount(lines.join(' ')) <= CT_CAPTION_WORDS) return lines.join('\n');
+    }
+    return count;
+  }
+  function ctDefaultCaption(p) {
     const lines = [];
-    lines.push(p.hook || [c.line_left, c.line_left_sub].filter(Boolean).join(', ') || ('The pre-match fit of ' + p.player));
-    lines.push('');
-    ctSlideItems(p).forEach((it, i) => lines.push(ctPad(i + 1) + ' · ' + ctItemName(it)));
+    lines.push(ctCaptionTop(p));
     lines.push('');
     lines.push('Seen it on a player? We’ll source it. Send us a message.');
     const cr = ctCredits(p);

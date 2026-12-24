@@ -222,7 +222,9 @@ availability. KickBros is not affiliated with or endorsed by any of the brands s
 - A photo is never shown twice with the same framing: with one photo, each item slide crops in on
   its own item.
 
-**Caption:** written with the credits, editable and copied from the review screen. **Video** is out
+**Caption:** opens like a football magazine in **30 words at most** (the issue and the player as a
+headline, the hook, then "The team sheet:" with the brands and how many pieces), then the sourcing
+line, the credits and the disclaimer. Editable and copied from the review screen. **Video** is out
 of scope for now.
 
 ---
