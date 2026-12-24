@@ -173,8 +173,11 @@ has a player's photos); the Hub's templates are drawn from it.
 **Overall:** a clean magazine look, not meme-style. Every post comes in a **dark** and a **light**
 version. **1080×1350 (4:5).**
 
-**Length:** the cover, **one slide per item in the picture**, then the closing slide. Never more
-than 20 (Instagram's limit).
+**Length:** the cover, the item slides, then the closing slide. Never more than 20 (Instagram's
+limit). **Items of the same brand share a slide, up to 3 on one** (like the blueprint's Dior
+Oblique page): the Hub does this by itself, keeping items from the same photo together, and an
+item can be given its own slide (or the whole post set back to one item per slide) on the review
+screen. Different brands never share a slide.
 
 **Cover:**
 - Serif **KICKBROS** masthead, always fully visible (drawn over the photo, never behind a head).
@@ -185,7 +188,7 @@ than 20 (Instagram's limit).
 - "The pre-match fit of" + the player's name big at the bottom, club and age underneath.
 - KB logo bottom right, "SWIPE →" under it.
 
-**Item slides (one per item):**
+**Item slides (an item on its own):**
 - The photo, with a circle zoom on a proof detail (logo, stamp, hardware) **beside** the photo,
   never covering it.
 - Item number (numbered across the whole issue), name, the short fact.
@@ -194,8 +197,14 @@ than 20 (Instagram's limit).
   our price. Catalog products first. Product photos only, no people.
 - "New season" label where it's true.
 
-**Closing slide, always "Sourced & similar":** a clean grid of **our own photos** (KickBros card in
-shot) of the same brands as the issue, from the Hub's **Our photos** library. If there aren't
+**Shared slides (2–3 items of one brand):** the photo across the top (the one they share, with a
+numbered dot on each item; or each item's own photo side by side), then the title ("The Goyard
+collection", editable) and a column per item: circle zoom, number, name, Retail/Market price and
+**Our price** in the outlined box. One fact underneath. No "We can also get" strip and no italic
+line: those come with an item's own slide.
+
+**Closing slide, always "Sourced & similar":** a clean grid of **our own photos** of the same
+brands as the issue, from the Hub's **Our photos** library. If there aren't
 enough for a brand, the Hub says so; brand photos are never used to fill it. Then "Seen it on a
 player? We'll source it. Send us a message", the disclaimer ("Prices may vary depending on
 availability. KickBros is not affiliated with or endorsed by any of the brands shown.") and
@@ -255,7 +264,7 @@ two and the Google service account only (Editor), **not** "anyone with the link"
 |---|---|
 | Open Content, pick today's post, check the prices, download | Daily |
 | Fill in "Market price: to confirm" for Chanel/Goyard/Hermès items | When asked |
-| Upload our own item photos (KickBros card in shot) to Our photos, tagged by brand | Whenever we sell or source something |
+| Upload our own item photos to Our photos, tagged by brand | Whenever we sell or source something |
 | Name the player on "Player not tagged" sightings | When the summary lists them |
 | Move Watchlist players up in the sheet when they keep appearing | When the summary flags them |
 | Add fit-ID accounts and style sites to Sources | When we find them |

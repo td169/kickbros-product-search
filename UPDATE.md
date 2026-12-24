@@ -19,8 +19,9 @@ is for tracking progress at a glance — for the technical "how it works" refere
   saved to the catalog; our price you type is saved to that post only.
 - **The slides**, 1080×1350, dark and light, matching the Matchday Issue: cover, one slide per item
   (photo, circle zoom on a detail, number, name, the fact, price breakdown, "We can also get" with
-  2–3 same-brand products), then "Sourced & similar" from **Our photos** (your own photos, KickBros
-  card in shot, uploaded from the Content screen). No links anywhere; "Prices subject to change" and
+  2–3 same-brand products), or up to 3 items of one brand on a shared slide (like the blueprint's
+  Dior page), then "Sourced & similar" from **Our photos** (your own photos, uploaded from the
+  Content screen). No links anywhere; "Prices subject to change" and
   the photo credit (Instagram or TikTok icon + handle) on every slide.
 - **Everything is editable** before download (names, facts, cover lines, prices, photo crop, where
   the zoom circle sits (tap the preview), order, leave an item off). **Download** gives a zip of

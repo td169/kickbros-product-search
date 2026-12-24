@@ -1865,6 +1865,10 @@
   .cr-mini:hover{background:var(--surface-2);}
   .cr-canvas{display:block;width:100%;max-width:400px;height:auto;margin:0 auto;border-radius:6px;background:var(--surface);}
   .cr-tap{text-align:center;margin:6px 0 0;}
+  .cr-tapwho{display:flex;flex-wrap:wrap;margin:6px 0 10px;}
+  .cr-tapwho button{flex:1 1 auto;font-size:12px;}
+  .cr-gitem{border-top:1px solid var(--line);margin-top:14px;padding-top:10px;}
+  .cr-group-opt{padding:4px 0 8px;}
   .cr-prices,.cr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;align-items:end;}
   .cr-prices .wide,.cr-grid .wide{grid-column:1/-1;}
   .ct-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600;min-width:0;}
@@ -2383,7 +2387,7 @@
         <h3>Our photos</h3>
         <button type="button" class="modal-close" id="ctOurClose" aria-label="Close">×</button>
       </div>
-      <p class="pc-hint">Your own photos (KickBros card in shot) for the closing “Sourced &amp; similar” slide. Kept private in Supabase.</p>
+      <p class="pc-hint">Your own photos for the closing “Sourced &amp; similar” slide. Kept private in Supabase.</p>
       <div class="field">
         <label for="ctOurBrand">Brand <span class="hint">optional</span></label>
         <input type="text" id="ctOurBrand" list="ctBrandList" placeholder="Goyard" autocomplete="off">
@@ -3151,6 +3155,7 @@
       <button type="button" data-v="dark" role="radio">Dark</button>
       <button type="button" data-v="light" role="radio">Light</button>
     </div>
+    <label class="ct-check cr-group-opt"><input type="checkbox" id="crGroup"><span>Same brand on one slide (up to 3 items)</span></label>
     <p class="ct-msg" id="crMsg"></p>
     <ul class="cr-blockers" id="crBlockers" hidden></ul>
     <div id="crSlides"></div>
@@ -17839,11 +17844,103 @@
     const f = it.focus || {};
     return { x: z.x != null ? z.x : (f.x != null ? f.x : 0.5), y: z.y != null ? z.y : (f.y != null ? f.y : 0.5), r: z.r > 0 ? z.r : 0.1 };
   }
-  function ctSlides(p) {
+  // Items of one brand share a slide, up to 3 (user instruction 2026-12-24, after the example
+  // issue: "if many items fall under 1 brand keep them in 1 slide ... can have 3 items in 1 slide").
+  // A brand's items are gathered where its first item is; items on the same photo go together
+  // first (the example: the Boston from the arrival photo on its own, the three from the TikTok
+  // photo on one slide), split as evenly as three a slide allows (4 = 2 + 2), and leftovers from
+  // different photos share a slide when they fit. p.post.group === false turns it off for the
+  // post; it.solo keeps one item on its own slide.
+  function ctGroupOn(p) { return !(p.post && p.post.group === false); }
+  function ctBrandKey(b) { return normalizeBrandName(b || '').replace(/[^a-z0-9]/g, ''); }
+  function ctSplitEven(list) {
+    const n = Math.ceil(list.length / 3), out = [];
+    let k = 0;
+    for (let i = 0; i < n; i++) { const size = Math.ceil((list.length - k) / (n - i)); out.push(list.slice(k, k + size)); k += size; }
+    return out;
+  }
+  function ctItemChunks(p) {
     const items = (p.items || []).filter(ctOnSlides);
-    const slides = [{ kind: 'cover' }].concat(items.map((it, i) => ({ kind: 'item', it, num: i + 1 })), [{ kind: 'closing' }]);
-    slides.forEach((s, i) => { s.page = i + 1; s.total = slides.length; });
+    if (!ctGroupOn(p)) return items.map(it => [it]);
+    const out = [], done = new Set();
+    items.forEach(it => {
+      if (done.has(it)) return;
+      if (!ctBrandKey(it.brand)) { done.add(it); out.push([it]); return; }
+      const mine = items.filter(x => !done.has(x) && ctBrandKey(x.brand) === ctBrandKey(it.brand));
+      mine.forEach(x => done.add(x));
+      const byPhoto = [];
+      mine.filter(x => !x.solo).forEach(x => { const k = ctPhotoIdx(p, x); let b = byPhoto.find(g => g.k === k); if (!b) byPhoto.push(b = { k, list: [] }); b.list.push(x); });
+      const chunks = [].concat(...byPhoto.map(b => ctSplitEven(b.list)));
+      for (let i = 0; i + 1 < chunks.length;) {
+        if (chunks[i].length + chunks[i + 1].length <= 3) chunks.splice(i, 2, chunks[i].concat(chunks[i + 1]));
+        else i++;
+      }
+      // An item on its own slide (it.solo) stays with its brand, in its place among the brand's slides.
+      mine.filter(x => x.solo).forEach(x => chunks.push([x]));
+      chunks.sort((c1, c2) => items.indexOf(c1[0]) - items.indexOf(c2[0])).forEach(c => out.push(c));
+    });
+    return out;
+  }
+  // The items in slide order (what the numbers on the slides and in the caption follow).
+  function ctSlideItems(p) { return [].concat(...ctItemChunks(p)); }
+  function ctSlides(p) {
+    let num = 0;
+    const seen = {};
+    const body = ctItemChunks(p).map(list => {
+      const nums = list.map(() => ++num);
+      if (list.length === 1) return { kind: 'item', it: list[0], num: nums[0] };
+      const b = ctBrandKey(list[0].brand);
+      seen[b] = (seen[b] || 0) + 1;
+      return { kind: 'group', items: list, nums, key: b + '|' + seen[b] };
+    });
+    const slides = [{ kind: 'cover' }].concat(body, [{ kind: 'closing' }]);
+    slides.forEach((s, i) => { s.page = i + 1; s.total = slides.length; if (s.kind === 'group') s.title = ctGroupTitle(p, s); });
     return slides;
+  }
+  // A shared slide's own settings (title, fact, crop of a shared photo), in p.post.groups under
+  // "<brand>|<n>" (the brand's 1st, 2nd... shared slide). Reading never creates one.
+  function ctGroupGet(p, s) { return (p.post && p.post.groups && p.post.groups[s.key]) || {}; }
+  function ctGroupSet(p, s) {
+    p.post.groups = p.post.groups || {};
+    return p.post.groups[s.key] || (p.post.groups[s.key] = {});
+  }
+  function ctGroupTitle(p, s) {
+    const g = ctGroupGet(p, s);
+    return String(g.title || ('The ' + String(s.items[0].brand || '').trim() + ' collection')).trim();
+  }
+  function ctGroupFact(p, s) {
+    const g = ctGroupGet(p, s);
+    if (g.fact != null) return String(g.fact).trim();
+    const it = s.items.find(x => String(x.fact || '').trim());
+    return it ? String(it.fact).trim() : '';
+  }
+  function ctSharedPhoto(p, s) {
+    const idxs = s.items.map(it => ctPhotoIdx(p, it));
+    return idxs.every(i => i === idxs[0]) ? idxs[0] : null;
+  }
+  // The name without the brand in front ("Cisalpin backpack"): the shared slide's title has it.
+  function ctShortName(it) {
+    const name = ctItemName(it), brand = String(it.brand || '').trim();
+    return brand && normalizeBrandName(name).startsWith(normalizeBrandName(brand)) ? name.slice(brand.length).trim() || name : name;
+  }
+  // ↑/↓ on a slide. Next to another slide of the same brand it swaps the two; next to another
+  // brand it moves the whole brand past that brand (a brand's slides stay together).
+  function ctMoveSlide(p, s, dir) {
+    const chunks = ctItemChunks(p);
+    const first = s.it || s.items[0];
+    const k = chunks.findIndex(c => c.includes(first)), j = k + dir;
+    if (k < 0 || j < 0 || j >= chunks.length) return;
+    const keyOf = c => (!ctGroupOn(p) || !ctBrandKey(c[0].brand)) ? c[0] : ctBrandKey(c[0].brand);
+    const blockAt = i => { let a = i, b = i; while (a > 0 && keyOf(chunks[a - 1]) === keyOf(chunks[i])) a--; while (b + 1 < chunks.length && keyOf(chunks[b + 1]) === keyOf(chunks[i])) b++; return [a, b]; };
+    let order;
+    if (keyOf(chunks[j]) === keyOf(chunks[k])) { [chunks[k], chunks[j]] = [chunks[j], chunks[k]]; order = chunks; }
+    else {
+      const [a1, b1] = blockAt(k), [a2, b2] = blockAt(j);
+      const mine = chunks.slice(a1, b1 + 1), theirs = chunks.slice(a2, b2 + 1);
+      order = dir < 0 ? chunks.slice(0, a2).concat(mine, theirs, chunks.slice(b1 + 1)) : chunks.slice(0, a1).concat(theirs, mine, chunks.slice(b2 + 1));
+    }
+    const flat = [].concat(...order);
+    p.items = flat.concat(p.items.filter(it => !flat.includes(it)));
   }
   function ctCredits(p) {
     const idx = new Set([ctCoverIdx(p)]);
@@ -17863,7 +17960,7 @@
     const lines = [];
     lines.push(p.hook || [c.line_left, c.line_left_sub].filter(Boolean).join(', ') || ('The pre-match fit of ' + p.player));
     lines.push('');
-    (p.items || []).filter(ctOnSlides).forEach((it, i) => lines.push(ctPad(i + 1) + ' · ' + ctItemName(it)));
+    ctSlideItems(p).forEach((it, i) => lines.push(ctPad(i + 1) + ' · ' + ctItemName(it)));
     lines.push('');
     lines.push('Seen it on a player? We’ll source it. Send us a message.');
     const cr = ctCredits(p);
@@ -18187,7 +18284,7 @@
     ctOur.forEach(r => { const b = r.brand || 'no brand yet'; byBrand[b] = (byBrand[b] || 0) + 1; });
     const parts = Object.keys(byBrand).sort((a, b) => byBrand[b] - byBrand[a]).map(b => b + ' ' + byBrand[b]);
     el('ctOurSub').textContent = ctOur.length ? ctOur.length + ' photo' + (ctOur.length === 1 ? '' : 's') + ': ' + parts.join(', ') :
-      'None yet. The closing “Sourced & similar” slide uses your own photos (KickBros card in shot), never brand photos.';
+      'None yet. The closing “Sourced & similar” slide uses your own photos, never brand photos.';
   }
 
   // ---- picking, skipping, pinning ----
@@ -18842,12 +18939,16 @@
     note(0, '#ffffff');
     ctx.restore();
   }
-  function ctCredit(ctx, ph, colour, handle) {
+  // Draws the icon and handle from x (60 by default); returns where it ends, or null when there's no credit.
+  function ctCredit(ctx, ph, colour, handle, x0) {
     const h = handle || (ph ? '@' + String(ph.credit || '').replace(/^[@\s]+|📸\s*/gu, '').trim() : '');
-    if (!h || h === '@') return;
+    if (!h || h === '@') return null;
+    const x = x0 || 60;
     const tik = !handle && ph && /tiktok/i.test(ph.platform || '');
-    (tik ? ctTikTokIcon : ctIgIcon)(ctx, 60, 1286, 30);
-    ctTxt(ctx, h, 102, 1309, { font: '500 21px ' + CT_SANS, color: colour });
+    (tik ? ctTikTokIcon : ctIgIcon)(ctx, x, 1286, 30);
+    ctTxt(ctx, h, x + 42, 1309, { font: '500 21px ' + CT_SANS, color: colour });
+    ctx.font = '500 21px ' + CT_SANS;
+    return x + 42 + ctx.measureText(h).width;
   }
   function ctHeader(ctx, th, p, page, total) {
     ctTxt(ctx, 'KICKBROS  ·  ' + ctIssue(p).toUpperCase() + '  ·  ' + ctSeason(p), 60, 62, { font: '500 19px ' + CT_SANS, color: th.strap, spacing: 4.2 });
@@ -19140,6 +19241,164 @@
     ctLogo(ctx, 936, 1256, 84, th.logo);
     return { photo: L.photo, m, img };
   }
+  // Shared slide (2 or 3 items of one brand), after the example's "THE DIOR OBLIQUE JACQUARD SET"
+  // page: the photo across the top (one photo with a numbered dot on each item when they share
+  // it, else each item's own crop side by side), the slide's title, then a column per item:
+  // circle zoom, number, name, its price rows and OUR PRICE box; one fact under them all. The
+  // bottom part is sized to the item with the most price rows and the photo takes what's left.
+  // No "We can also get" strip and no italic lines here: there's no room (they show when an
+  // item is on its own slide).
+  function ctDrawGroup(ctx, s, p, th, A) {
+    const items = s.items, n = items.length;
+    const shared = ctSharedPhoto(p, s);
+    const firstImg = A.photos[ctPhotoIdx(p, items[0])];
+    ctBackground(ctx, th, firstImg);
+    ctHeader(ctx, th, p, s.page, s.total);
+    const gap = 30, colW = (960 - gap * (n - 1)) / n, R = n === 3 ? 58 : 66;
+    const maxRows = Math.max(1, ...items.map(it => ctPriceRows(it).length));
+    const fact = ctGroupFact(p, s);
+    const factFont = 'italic 400 25px ' + CT_SERIF;
+    // Stops short of "Prices subject to change" at the bottom right.
+    const fl = fact ? ctWrapLines(ctx, fact, factFont, 760, 2) : { lines: [] };
+    const factFirst = 1222 - Math.max(0, fl.lines.length - 1) * 32;
+    const boxBottom = fl.lines.length ? factFirst - 25 - 22 : 1222;
+    const boxH = 96, boxTop = boxBottom - boxH;
+    const rowH = 76, rowsTop = boxTop - 18 - maxRows * rowH;
+    const cy = rowsTop - 24 - R, titleY = cy - R - 34;
+    const photoTop = 122, photoH = titleY - 50 - photoTop;
+    // The photo(s).
+    const panels = [];
+    const frame = (x, y, w, h) => { ctx.strokeStyle = th.border; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h); };
+    const badge = (x, y, num) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 21, 0, Math.PI * 2);
+      ctx.fillStyle = th.pillBg;
+      ctx.fill();
+      ctTxt(ctx, ctPad(num), x, y + 7, { font: '700 18px ' + CT_SANS, color: th.pillText, align: 'center' });
+    };
+    const missing = (x, y, w, h) => {
+      ctx.fillStyle = th.line;
+      ctx.fillRect(x, y, w, h);
+      ctTxt(ctx, 'Photo didn’t load', x + w / 2, y + h / 2, { font: '500 22px ' + CT_SANS, color: th.text, align: 'center' });
+    };
+    if (shared != null) {
+      const img = A.photos[shared], x = 60, y = photoTop, w = 960, h = photoH;
+      let m = null;
+      if (img) {
+        const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+        const zs = items.map(ctZoomOf);
+        const f = ctGroupGet(p, s).focus || { x: zs.reduce((a, z) => a + z.x, 0) / n, y: zs.reduce((a, z) => a + z.y, 0) / n, zoom: 1 };
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        m = ctDrawFit(ctx, img, x, y, w, h, f);
+        ctx.restore();
+        zs.forEach((z, i) => {
+          const mx = x + (z.x * iw - m.sx) * m.s, my = y + (z.y * ih - m.sy) * m.s;
+          if (mx >= x + 22 && mx <= x + w - 22 && my >= y + 22 && my <= y + h - 22) badge(mx, my, s.nums[i]);
+        });
+      } else missing(x, y, w, h);
+      frame(x, y, w, h);
+      panels.push({ rect: [x, y, w, h], m, img, items });
+    } else {
+      const pw = (960 - 20 * (n - 1)) / n;
+      items.forEach((it, i) => {
+        const img = A.photos[ctPhotoIdx(p, it)], x = 60 + i * (pw + 20), y = photoTop;
+        let m = null;
+        if (img) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, y, pw, photoH);
+          ctx.clip();
+          m = ctDrawFit(ctx, img, x, y, pw, photoH, it.focus || { x: 0.5, y: 0.5, zoom: 1 });
+          ctx.restore();
+        } else missing(x, y, pw, photoH);
+        frame(x, y, pw, photoH);
+        badge(x + 36, y + 36, s.nums[i]);
+        panels.push({ rect: [x, y, pw, photoH], m, img, items: [it] });
+      });
+    }
+    // Title and NEW SEASON.
+    const anyNew = items.some(it => it.new_season);
+    const title = ctGroupTitle(p, s).toUpperCase();
+    const tsize = ctFitSize(ctx, title, sz => '600 ' + sz + 'px ' + CT_SANS, 21, 14, anyNew ? 700 : 960, sz => sz * 0.26);
+    ctTxt(ctx, title, 60, titleY, { font: '600 ' + tsize + 'px ' + CT_SANS, color: th.gold, spacing: tsize * 0.26 });
+    ctx.fillStyle = th.gold;
+    ctx.fillRect(60, titleY + 15, 46, 3);
+    if (anyNew) ctPill(ctx, th, 'NEW SEASON', 1020, titleY + 4);
+    // A column per item.
+    items.forEach((it, i) => {
+      const x = 60 + i * (colW + gap), ccx = x + R;
+      const img = A.photos[ctPhotoIdx(p, it)];
+      if (img) {
+        const z = ctZoomOf(it), iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+        const rs = Math.max(6, z.r * iw);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ccx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(ccx - R, cy - R, 2 * R, 2 * R);
+        ctDrawPart(ctx, img, z.x * iw - rs, z.y * ih - rs, 2 * rs, 2 * rs, ccx - R, cy - R, 2 * R, 2 * R);
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(ccx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = th.gold;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Number and name beside the circle; the name gets smaller (down to 24px) before it's cut.
+      const tx = x + 2 * R + 18, tw = colW - 2 * R - 18;
+      const name = ctShortName(it), detail = n === 2 ? String(it.detail || '').trim() : '';
+      let drawn = false;
+      for (let size = n === 3 ? 34 : 38; size >= 24 && !drawn; size -= 2) {
+        const nfont = '500 ' + size + 'px ' + CT_SERIF;
+        const nm = ctWrapLines(ctx, name, nfont, tw, 3);
+        const lines = nm.lines.length;
+        const dl = detail ? ctWrapLines(ctx, detail, '400 18px ' + CT_SANS, tw, 2) : { lines: [] };
+        const h = 34 + lines * size * 1.05 + (dl.lines.length ? 8 + dl.lines.length * 22 : 0);
+        if ((!nm.fits || h > 2 * R + 30) && size > 24) continue;
+        const y0 = cy - h / 2;
+        ctTxt(ctx, ctPad(s.nums[i]), tx, y0 + 30, { font: '400 34px ' + CT_ANTON, color: th.gold });
+        nm.lines.forEach((l, j) => ctTxt(ctx, l, tx, y0 + 34 + (j + 0.82) * size * 1.05, { font: nfont, color: th.text }));
+        dl.lines.forEach((l, j) => ctTxt(ctx, l, tx, y0 + 34 + lines * size * 1.05 + 8 + (j + 0.8) * 22, { font: '400 18px ' + CT_SANS, color: th.muted }));
+        drawn = true;
+      }
+      // Price rows, then OUR PRICE.
+      ctPriceRows(it).forEach((r, k) => {
+        const ry = rowsTop + k * rowH;
+        ctTxt(ctx, r.label, x, ry + 18, { font: '600 15px ' + CT_SANS, color: th.text, spacing: 3.4, alpha: 0.85 });
+        const v = r.value || 'TO CONFIRM';
+        const vs = ctFitSize(ctx, v, sz => '400 ' + sz + 'px ' + CT_ANTON, 42, 22, colW, null);
+        ctTxt(ctx, v, x, ry + 64, { font: '400 ' + vs + 'px ' + CT_ANTON, color: r.value ? th.grey : th.gold });
+      });
+      scRoundRect(ctx, x, boxTop, colW, boxH, 14);
+      ctx.fillStyle = th.boxFill;
+      ctx.fill();
+      ctx.strokeStyle = th.gold;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctTxt(ctx, 'OUR PRICE', x + 18, boxTop + 32, { font: '600 15px ' + CT_SANS, color: th.gold, spacing: 3.4 });
+      const ov = it.our_price > 0 ? ctGbp(it.our_price) : '£ —';
+      const os = ctFitSize(ctx, ov, sz => '400 ' + sz + 'px ' + CT_ANTON, 44, 24, colW - 36, null);
+      ctTxt(ctx, ov, x + 18, boxTop + 80, { font: '400 ' + os + 'px ' + CT_ANTON, color: th.text });
+    });
+    fl.lines.forEach((l, i) => ctTxt(ctx, l, 60, factFirst + i * 32, { font: factFont, color: th.gold }));
+    ctTxt(ctx, 'Prices subject to change', 1020, 1240, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
+    // Credit: every photo on the slide, each account once, as many as fit before the logo.
+    const seen = new Set();
+    let cx = 60;
+    (shared != null ? [shared] : items.map(it => ctPhotoIdx(p, it))).forEach(i => {
+      const ph = p.photos[i], k = ph && String(ph.credit || '').replace(/^[@\s]+|📸\s*/gu, '').trim().toLowerCase();
+      if (!k || seen.has(k) || cx > 700) return;
+      seen.add(k);
+      const end = ctCredit(ctx, ph, th.text, null, cx);
+      if (end) cx = end + 34;
+    });
+    ctLogo(ctx, 936, 1256, 84, th.logo);
+    return { group: true, panels };
+  }
   function ctDrawClosing(ctx, s, p, th, A) {
     ctBackground(ctx, th, A.photos[ctCoverIdx(p)]);
     ctHeader(ctx, th, p, s.page, s.total);
@@ -19191,6 +19450,7 @@
     ctx.imageSmoothingQuality = 'high';
     if (s.kind === 'cover') { ctDrawCover(ctx, p, A); return null; }
     if (s.kind === 'closing') { ctDrawClosing(ctx, s, p, th, A); return null; }
+    if (s.kind === 'group') return ctDrawGroup(ctx, s, p, th, A);
     return ctDrawItem(ctx, s, p, th, A);
   }
 
@@ -19199,10 +19459,10 @@
     const out = [];
     if (A && !ctFontsOk) out.push({ text: 'The slide fonts haven’t loaded (EB Garamond, Anton). Check the connection and tap Download again.' });
     if (A) A.errors.forEach(e => out.push({ text: e }));
-    const items = p.items.filter(ctOnSlides);
+    const items = ctSlideItems(p);
     if (!items.length) out.push({ text: 'No items on the slides.' });
-    const slides = items.length + 2;
-    if (slides > CT_MAX_SLIDES) out.push({ text: slides + ' slides: Instagram takes 20. Leave ' + (slides - CT_MAX_SLIDES) + ' item' + (slides - CT_MAX_SLIDES === 1 ? '' : 's') + ' off.' });
+    const slides = ctSlides(p).length;
+    if (slides > CT_MAX_SLIDES) out.push({ text: slides + ' slides: Instagram takes 20. Leave ' + (slides - CT_MAX_SLIDES) + ' slide' + (slides - CT_MAX_SLIDES === 1 ? '' : 's') + ' worth of items off' + (ctGroupOn(p) ? '.' : ', or put items of the same brand together.') });
     items.forEach((it, i) => {
       const n = ctPad(i + 1) + ' ' + ctItemName(it);
       ctPriceRows(it).forEach(r => {
@@ -19215,10 +19475,13 @@
   }
   function ctWarnings(p, A) {
     const out = [];
-    const items = p.items.filter(ctOnSlides);
+    const items = ctSlideItems(p);
+    // Items on one shared slide are cropped together, so only items on different slides count.
+    const slideOf = new Map();
+    ctItemChunks(p).forEach((c, i) => c.forEach(it => slideOf.set(it, i)));
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
       const a = items[i], b = items[j];
-      if (ctPhotoIdx(p, a) !== ctPhotoIdx(p, b)) continue;
+      if (ctPhotoIdx(p, a) !== ctPhotoIdx(p, b) || slideOf.get(a) === slideOf.get(b)) continue;
       const fa = a.focus || {}, fb = b.focus || {};
       if (Math.abs((fa.x ?? 0.5) - (fb.x ?? 0.5)) < 0.05 && Math.abs((fa.y ?? 0.5) - (fb.y ?? 0.5)) < 0.05 && Math.abs((fa.zoom || 1) - (fb.zoom || 1)) < 0.15) {
         out.push('Items ' + ctPad(i + 1) + ' and ' + ctPad(j + 1) + ' show the same crop of the same photo: move one so each slide crops in on its own item.');
@@ -19229,7 +19492,7 @@
       const brands = [];
       items.forEach(it => { if (it.brand && !brands.some(b => ctSameBrand(b, it.brand))) brands.push(it.brand); });
       const none = brands.filter(b => !ctOur.some(r => ctSameBrand(r.brand, b)));
-      if (!ctOur.length) out.push('Our photos is empty, so the closing slide has no photos. Add some from the Content screen (your own, KickBros card in shot).');
+      if (!ctOur.length) out.push('Our photos is empty, so the closing slide has no photos. Add some from the Content screen (Our photos).');
       else {
         if (none.length) out.push('No photos of ' + none.join(', ') + ' in Our photos.');
         if (picks.length < 6) out.push('The closing slide has ' + picks.length + ' photo' + (picks.length === 1 ? '' : 's') + ' (6 fit): add more to Our photos.');
@@ -19268,6 +19531,7 @@
     el('crTitle').textContent = p.player;
     el('crSub').textContent = [p.club, p.format, p.status === 'posted' ? 'Posted ' + ctDateLabel(p.posted_at) : p.status === 'picked' ? 'Picked' : p.status === 'archived' ? 'Archived' : 'In the pool'].filter(Boolean).join(' · ');
     scSetSeg('crThemeSeg', ctTheme);
+    el('crGroup').checked = ctGroupOn(p);
     const wrap = el('crSlides');
     wrap.textContent = '';
     ctCanvases = [];
@@ -19350,7 +19614,8 @@
     const block = ctEl('div', 'cr-slide');
     const head = ctEl('div', 'cr-slide-head');
     head.appendChild(ctEl('span', 'cr-slide-n', ctPad(s.page)));
-    const title = s.kind === 'cover' ? 'Cover' : s.kind === 'closing' ? 'Sourced & similar' : ctItemName(s.it);
+    const title = s.kind === 'cover' ? 'Cover' : s.kind === 'closing' ? 'Sourced & similar'
+      : s.kind === 'group' ? String(s.items[0].brand || '').trim() + ': ' + s.items.map(ctShortName).join(', ') : ctItemName(s.it);
     head.appendChild(ctEl('span', 'cr-slide-title', title));
     block.appendChild(head);
     const cv = document.createElement('canvas');
@@ -19422,39 +19687,106 @@
       block.appendChild(edit);
       return block;
     }
+    const rebuild = () => { ctQueueSave(); ctBuildReview(); ctScheduleRender(0); };
+    const btn = (label, fn, aria, where) => { const b = ctEl('button', 'cr-mini', label); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); b.addEventListener('click', fn); (where || head).appendChild(b); return b; };
+    btn('↑', () => { ctMoveSlide(p, s, -1); rebuild(); }, 'Move up');
+    btn('↓', () => { ctMoveSlide(p, s, 1); rebuild(); }, 'Move down');
+    if (s.kind === 'group') {
+      const shared = ctSharedPhoto(p, s);
+      // Which item's dot a tap on the shared photo moves.
+      let target = s.items[0];
+      if (shared != null) {
+        block.insertBefore(ctEl('p', 'ct-note cr-tap', 'Tap the photo on the slide to put an item’s dot (and its circle) there:'), cv);
+        const seg = ctEl('div', 'seg cr-tapwho');
+        s.items.forEach((it, i) => {
+          const b = ctEl('button', null, ctPad(s.nums[i]) + ' ' + ctShortName(it));
+          b.type = 'button';
+          b.setAttribute('aria-checked', String(i === 0));
+          b.addEventListener('click', () => { target = it; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
+          seg.appendChild(b);
+        });
+        block.insertBefore(seg, cv);
+      } else block.appendChild(ctEl('p', 'ct-note cr-tap', 'Tap an item’s photo on the slide to put its circle there.'));
+      cv.addEventListener('click', e => {
+        // The shared photo's crop follows the dots until it's set: fix it first, so moving a dot doesn't move the photo.
+        if (shared != null && !ctGroupGet(p, s).focus) {
+          const zs = s.items.map(ctZoomOf);
+          ctGroupSet(p, s).focus = { x: zs.reduce((a, z) => a + z.x, 0) / zs.length, y: zs.reduce((a, z) => a + z.y, 0) / zs.length, zoom: 1 };
+        }
+        ctTapGroup(cv, () => target, e);
+      });
+      edit.appendChild(ctEl('summary', null, 'Edit the slide'));
+      const g = () => ctGroupSet(p, s);
+      grid.appendChild(ctField('Title', ctGroupTitle(p, s), v => { g().title = v; ctEdited(); }, { wide: true }));
+      grid.appendChild(ctField('Fact (under the prices)', ctGroupFact(p, s), v => { g().fact = v; ctEdited(); }, { wide: true, area: true, rows: 2 }));
+      if (shared != null) {
+        const img0 = s.items.map(ctZoomOf);
+        const cur = () => ctGroupGet(p, s).focus || { x: img0.reduce((a, z) => a + z.x, 0) / img0.length, y: img0.reduce((a, z) => a + z.y, 0) / img0.length, zoom: 1 };
+        const setF = (k, v) => { const f = Object.assign({}, cur()); f[k] = v; g().focus = f; ctEdited(); };
+        grid.appendChild(ctRange('Photo: across', cur().x, 0, 1, 0.01, v => setF('x', v)));
+        grid.appendChild(ctRange('Photo: up / down', cur().y, 0, 1, 0.01, v => setF('y', v)));
+        grid.appendChild(ctRange('Photo: zoom', cur().zoom || 1, 1, 3, 0.05, v => setF('zoom', v)));
+      }
+      grid.appendChild(ctEl('p', 'ct-note wide', 'A shared slide has no “We can also get” strip or italic lines: they show when an item has its own slide.'));
+      edit.appendChild(grid);
+      block.appendChild(edit);
+      // Each item: its prices, then its own words and photo.
+      s.items.forEach((it, i) => {
+        const box = ctEl('div', 'cr-gitem');
+        const h = ctEl('div', 'cr-slide-head');
+        h.appendChild(ctEl('span', 'cr-slide-n', ctPad(s.nums[i])));
+        h.appendChild(ctEl('span', 'cr-slide-title', ctShortName(it)));
+        const swap = dir => {
+          const other = s.items[i + dir];
+          if (!other) return;
+          const a = p.items.indexOf(it), b = p.items.indexOf(other);
+          p.items[a] = other; p.items[b] = it;
+          rebuild();
+        };
+        if (i > 0) btn('↑', () => swap(-1), 'Earlier on this slide', h);
+        if (i < s.items.length - 1) btn('↓', () => swap(1), 'Later on this slide', h);
+        btn('Own slide', () => { it.solo = true; rebuild(); }, null, h);
+        btn('Leave off', () => { it.off = true; rebuild(); }, null, h);
+        box.appendChild(h);
+        ctItemEditor(p, it, box, { group: true });
+        block.appendChild(box);
+      });
+      return block;
+    }
     // An item.
     const it = s.it;
-    const mv = (dir) => {
-      const shown = p.items.filter(ctOnSlides);
-      const k = shown.indexOf(it), other = shown[k + dir];
-      if (!other) return;
-      const a = p.items.indexOf(it), b = p.items.indexOf(other);
-      p.items[a] = other; p.items[b] = it;
-      ctQueueSave(); ctBuildReview(); ctScheduleRender(0);
-    };
-    const btn = (label, fn, aria) => { const b = ctEl('button', 'cr-mini', label); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); b.addEventListener('click', fn); head.appendChild(b); };
-    btn('↑', () => mv(-1), 'Move up');
-    btn('↓', () => mv(1), 'Move down');
-    btn('Leave off', () => { it.off = true; ctQueueSave(); ctBuildReview(); ctScheduleRender(0); });
+    if (it.solo && ctGroupOn(p) && ctSlideItems(p).some(x => x !== it && ctBrandKey(x.brand) && ctBrandKey(x.brand) === ctBrandKey(it.brand))) {
+      btn('Group with ' + String(it.brand).trim(), () => { it.solo = false; rebuild(); });
+    }
+    btn('Leave off', () => { it.off = true; rebuild(); });
     block.appendChild(ctEl('p', 'ct-note cr-tap', 'Tap the photo on the slide to put the circle there.'));
     cv.addEventListener('click', e => ctTapCircle(cv, it, e));
+    ctItemEditor(p, it, block, { edit });
+    return block;
+  }
+  // One item's prices (always open) and its words, photo and crop (folded away). Used on its own
+  // slide and inside a shared one.
+  function ctItemEditor(p, it, block, o) {
     const prices = ctEl('div', 'cr-prices');
     block.appendChild(prices);
     ctUi.set(it, { prices });
     ctFillPrices(it);
+    const edit = (o && o.edit) || ctEl('details', 'cr-edit');
+    const grid = ctEl('div', 'cr-grid');
     edit.appendChild(ctEl('summary', null, 'Edit words, photo and crop'));
     const set = (k, v) => { it[k] = v; ctEdited(); };
     grid.appendChild(ctField('Brand', it.brand, v => { it.brand = v; ctEdited(); }));
     grid.appendChild(ctField('Name', it.name, v => { it.name = v; ctEdited(); }));
     grid.appendChild(ctField('Label (“The bag”)', ctLabelOf(it), v => set('label', v)));
     grid.appendChild(ctCheck('New season', it.new_season, on => set('new_season', on)));
+    if (o && o.group) grid.appendChild(ctField('Under the name (two-item slide only)', it.detail, v => set('detail', v), { wide: true }));
     grid.appendChild(ctField('Italic line', it.line, v => set('line', v), { wide: true, area: true, rows: 2 }));
     grid.appendChild(ctField('Fact', it.fact, v => set('fact', v), { wide: true, area: true, rows: 3 }));
     if (it.fact_source) {
       const src = ctEl('p', 'ct-note wide', 'Fact from: ' + it.fact_source);
       grid.appendChild(src);
     }
-    grid.appendChild(ctPhotoSelect(p, ctPhotoIdx(p, it), v => { it.photo = v; ctEdited(); }));
+    grid.appendChild(ctPhotoSelect(p, ctPhotoIdx(p, it), v => { it.photo = v; ctQueueSave(); ctBuildReview(); ctScheduleRender(0); }));
     grid.appendChild(ctCheck('Natural colour', ctNaturalOn(p, ctPhotoIdx(p, it)), on => { p.post.natural = Object.assign({}, p.post.natural, { [ctPhotoIdx(p, it)]: on }); ctEdited(); }));
     const f = it.focus || (it.focus = { x: 0.5, y: 0.5, zoom: 1 });
     grid.appendChild(ctRange('Crop: across', f.x ?? 0.5, 0, 1, 0.01, v => { f.x = v; ctEdited(); }));
@@ -19468,7 +19800,23 @@
     ctUi.get(it).also = alsoBox;
     ctFillAlso(it);
     block.appendChild(edit);
-    return block;
+  }
+  // A tap on a shared slide's preview: on one shared photo it moves the chosen item's dot; on
+  // separate photos, the circle of the item whose photo was tapped.
+  function ctTapGroup(cv, who, e) {
+    const info = ctFitMap.get(cv);
+    if (!info || !info.group) return;
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * CT_H;
+    const pn = info.panels.find(q => x >= q.rect[0] && x <= q.rect[0] + q.rect[2] && y >= q.rect[1] && y <= q.rect[1] + q.rect[3]);
+    if (!pn || !pn.m || !pn.img) return;
+    const it = pn.items.length === 1 ? pn.items[0] : who();
+    if (!it) return;
+    const iw = pn.img.width || pn.img.naturalWidth, ih = pn.img.height || pn.img.naturalHeight;
+    const z = it.zoom || (it.zoom = ctZoomOf(it));
+    z.x = Math.round(((x - pn.rect[0]) / pn.m.s + pn.m.sx) / iw * 1000) / 1000;
+    z.y = Math.round(((y - pn.rect[1]) / pn.m.s + pn.m.sy) / ih * 1000) / 1000;
+    ctEdited();
   }
   // Tapping the item's photo on a preview moves the circle's spot there.
   function ctTapCircle(cv, it, e) {
@@ -19682,7 +20030,7 @@
   // ---- download, share, posted ----
   function ctSlug(s) { return normalizeBrandName(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item'; }
   function ctFileName(s) {
-    return ctPad(s.page) + '-' + (s.kind === 'cover' ? 'cover' : s.kind === 'closing' ? 'sourced-and-similar' : ctSlug(ctItemName(s.it))) + '.jpg';
+    return ctPad(s.page) + '-' + (s.kind === 'cover' ? 'cover' : s.kind === 'closing' ? 'sourced-and-similar' : s.kind === 'group' ? ctSlug(s.title) : ctSlug(ctItemName(s.it))) + '.jpg';
   }
   async function ctBuildFiles(p) {
     await ctLoadFonts().catch(() => false);
@@ -20096,6 +20444,11 @@
     scSetSeg('crThemeSeg', ctTheme);
     ctScheduleRender(0);
   }));
+  el('crGroup').addEventListener('change', () => {
+    if (!ctCur) return;
+    ctCur.post.group = el('crGroup').checked;
+    ctQueueSave(); ctBuildReview(); ctScheduleRender(0);
+  });
   el('crCaption').addEventListener('input', () => { if (!ctCur) return; ctCur.caption = el('crCaption').value; ctQueueSave(); });
   el('crCaptionReset').addEventListener('click', () => { if (!ctCur) return; ctCur.caption = null; el('crCaption').value = ctDefaultCaption(ctCur); ctQueueSave(); });
   el('crCaptionCopy').addEventListener('click', async () => {

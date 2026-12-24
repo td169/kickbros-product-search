@@ -1875,7 +1875,42 @@ under the options; the last scout run's card (`ctRenderRunCard`) shows its figur
 **Item kinds** (`ctKind`, from the scout's `status`): built, "In store only", "Archive"
 (discontinued), "Can't link", "Needs photo" and "Skip". Needs photo and Skip are never on slides
 (spec: "never guess": an item that can't be identified exactly is left off); any item can also be
-left off by hand (`it.off`). Slides = cover + one per item + closing, at most 20 (`CT_MAX_SLIDES`).
+left off by hand (`it.off`). Slides = cover + item slides + closing, at most 20 (`CT_MAX_SLIDES`).
+
+**Same brand, one slide** (user instruction 2026-12-24: "if many items fall under 1 brand keep them
+in 1 slide if possible… can have 3 items in 1 slide if under 1 brand"). `ctSlides(p)` gives
+`{ kind: 'item', it, num }` or `{ kind: 'group', items, nums, key, title }`; everything that numbers
+items (caption, blockers, the same-crop warning, file names) goes through `ctSlides`/`ctSlideItems`,
+never `p.items` order. `ctItemChunks`: a brand's on-slide items are gathered where its first item
+is; split by photo (`ctPhotoIdx`), each photo's items into chunks of at most 3, balanced (4 → 2+2,
+5 → 3+2); neighbouring chunks of the brand merge while they total 3 or fewer (so a 1-item photo and
+a 2-item photo share). No brand = alone. `it.solo` ("Own slide") puts an item on its own slide,
+still beside its brand's slides; "Group with <brand>" clears it. The review screen's "Same brand on
+one slide (up to 3 items)" (`#crGroup`) sets `post.group` (off = one slide per item, the old
+behaviour). ↑/↓ on a slide (`ctMoveSlide`) swaps with a neighbouring slide of the same brand, or
+past the whole block of the next brand, and rewrites `p.items` in slide order. A shared slide's own
+settings are `post.groups[key]` (`key` = brand + its chunk number in that brand: title, fact,
+the shared photo's focus).
+- **Drawn** by `ctDrawGroup`, after the blueprint's p04 (Dior Oblique set): the photo across the
+  top, the items' shared photo with a numbered cream dot on each item's `zoom` spot, or each item's
+  own photo side by side with its number; the title in gold caps (default "The <Brand>
+  collection") with NEW SEASON if any item is; a column per item: zoom circle, Anton number, name
+  without the brand (serif, up to 3 lines), the item's price rows, OUR PRICE box; one fact (the
+  group's, else the first item's; 760 wide so it stops short of "Prices subject to change"); a
+  credit for every photo on the slide, each account once. No "We can also get" strip and no
+  italic line (they come with an item's own slide). The photo shrinks as price rows grow (an In
+  store only item has two).
+- **Review**: the slide's ↑/↓, a "Tap moves" chooser on a shared photo (which item's dot a tap
+  moves; the first tap fixes the photo's crop where it was, so moving a dot doesn't move the
+  photo), "Edit the slide" (title, fact, the shared photo's crop), then each item's prices and
+  folded editor (`ctItemEditor`, shared with a single slide) with ↑/↓ within the slide, Own slide
+  and Leave off. Zip file names use the title (`03-the-goyard-collection.jpg`).
+- Tested (2026-12-24): rules in Node (15 checks: the example issue → Boston | Cisalpin, Belvédère,
+  Jouvence | three Dior | Chanel | Prada; 4/5/7 items; solo; moves), and headless with a synthetic
+  pitch and fake Supabase (24 checks: slides, caption numbers, zip names, title saved, tap,
+  side-by-side photos, Own slide/Group with, moves, leave off, a missing price blocking, off/on
+  surviving a reload). The Luca example re-rendered: 7 slides, compared with the blueprint's Dior
+  page.
 
 **Pricing, on pick** (`ctPricePitch`, one item at a time, then the "also" products; nothing in
 parallel, so Serper stays one request at a time):
@@ -1966,8 +2001,8 @@ after the last edit (`ctQueueSave`) to `content_pitches.items`/`cover`/`post`/`c
   `content_items` rows get UK price / our price / "Used in post", the built sightings "Used in
   post", then the sheet is pushed.
 
-**Our photos** (`#ctOurOverlay`): our own item photos with the KickBros card in shot, for the
-closing slide, tagged by brand (tidied to the app's spelling, `ctBrandLabel`) and item. Uploaded as
+**Our photos** (`#ctOurOverlay`): our own item photos (no KickBros card needed in shot: user,
+2026-12-24), for the closing slide, tagged by brand (tidied to the app's spelling, `ctBrandLabel`) and item. Uploaded as
 JPEG, 1600px long side, to the private `our-photos` bucket; re-tag, delete (row and file). Never
 brand or scraped photos.
 - **Added in bulk** (user instruction 2026-12-23: "an album or a zip, not one by one";
@@ -2055,8 +2090,8 @@ on PGlite. The blueprint issue rendered through the app and compared by eye with
 (dark and light). **Not run live**: no Google, Apify or Serper keys on the machine that built it;
 the real 3-pitch test run is the user's next step.
 
-**Not built**: the blueprint's group layouts (p03 collection list, p04 set grid, p05 two-up): the
-spec says one slide per item, so only cover, single-item and closing templates exist. Video is out
+**Not built**: the blueprint's p03 (a collection as a stacked list) and p05 (two brands side by
+side, "On his feet"): shared slides are one brand only and use the p04 layout. Video is out
 of scope.
 
 ### Works the same in any country (and on a slow phone connection)
