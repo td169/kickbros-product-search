@@ -2028,21 +2028,29 @@ photos, never committed).
 - **Two sizes, 4:5 and 9:16** (user, 2026-12-24: "these have to be 9:16 and 4:5 version we can
   choose when we download"). The review screen's second switch (`#crFormatSeg`, "4:5 post" /
   "9:16 story", `ctFormat` `feed | tall`, remembered in `kickbros_content_format`) sets the
-  previews, the Download/Share buttons ("Download 9:16 slides (.zip)") and the zip's name. A 9:16
-  slide is 1080x1920 (`CT_TALL_H`) with the same 1080x1350 design moved down `CT_TALL_PAD` (285):
-  the top and bottom 285px are where Instagram and TikTok put their buttons and caption. Nothing
-  is laid out twice. `ctDrawSlide(ctx, s, p, theme, A, format)` translates and sets `ctBleed`, and
-  `ctBackground` fills the bands with the slide's own background (dark: the blurred photo,
-  `ctBlurred(img, tall)` made in 9:16's shape; light: the page colour), never a bar. **The 9:16
-  cover** keeps the 4:5 crop where it is (same focus, zoom and "Move the photo down") and shows the
-  photo's own pixels above and below that crop as far as they go (never into dark bars), with the
-  blurred photo feathered in where it runs out (`ctCoverFeather`). Filling the height instead made
-  the photo 1.42x bigger: on Luca it put KICKBROS across his chin, or with the photo moved down,
-  the bag behind his name. Taps on a 9:16 preview are mapped back to the design (`ctFitMap` keeps
-  `fh`/`pad`). The 4:5 slides came out pixel for pixel the same as before (Luca, both themes).
-  Tested headless with the synthetic pitch: 540x960 previews, a 1080x1920 zip with the same files,
-  no seam where the design meets the bands, the dark bands not black, the choice kept after a
-  reload, and a tap at one spot of the design giving the same circle on both sizes.
+  previews, the Download/Share buttons ("Download 9:16 slides (.zip)") and the zip's name.
+  **9:16 (1080x1920) is its own layout, not the 4:5 design with something around it.** A first
+  version centred the 4:5 slide and filled 285px above and below with the background; the user
+  said "i want the 9:16 to actually be adjusted not just blurred to make it bigger". Now
+  `ctDrawSlide(ctx, s, p, theme, A, format)` sets `ctF` (`CT_FRAMES.feed` / `.tall`: `h`, `head`
+  70, `foot` 490): the header moves down `head`, every footer item (credit, logo, "Prices subject
+  to change", the cover's name block, the closing box and disclaimers) down `foot`, and the middle
+  is laid out again: item slides use `CT_LAYOUT.fullTall` / `.stripTall` (photo 498x1150, or 1016
+  with the strip; price type and box a bit bigger; strip tiles 120; up to 3 italic lines under the
+  name, smaller rather than cut), shared slides give the photo the extra height and grow the
+  circles, rows and boxes, the closing slide puts 4 to 6 photos two across, and the cover fills
+  the taller slide with the photo, the masthead and cover lines where they are and the name block
+  at the bottom. The cover's "Move the photo down" is kept per size (`cover.drop` for 4:5,
+  `cover.drop_tall` for 9:16, none until set; the slider edits the one for the size chosen, so the
+  review is rebuilt when the size changes): the photo is shown bigger on 9:16 and the head lands
+  elsewhere (Luca: drop 0.1 on 4:5, and on 9:16 his face is clear with none). The background
+  (`ctBackground`, `ctBlurred(img, tall)` in 9:16's shape) fills the slide. Photo rects returned
+  for tapping are in that size's pixels (`ctFitMap` keeps `fh`). **A change to one size's layout
+  must leave the other alone**: the 4:5 slides came out pixel for pixel the same as before (Luca,
+  both themes). Tested headless with the synthetic pitch: 540x960 previews, a 1080x1920 zip with
+  the same files, the taller item photo (a tap at 1150 of 1920 is on it, on 4:5 it's below the
+  photo), the slide background at the top and bottom, the cover's per-size setting, the choice
+  kept after a reload.
 - Fonts: **EB Garamond** (serif: masthead, names, cover lines) and **Anton** (the player's name and
   prices) from Google Fonts, loaded only when Content opens (`ctLoadFonts`), plus Inter. Checked by
   finding a loaded `FontFace` (`ctFontFaceLoaded`), not `document.fonts.check`, which says true for

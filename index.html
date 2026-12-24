@@ -17872,10 +17872,13 @@
   const CT_THEME_KEY = 'kickbros_content_theme';
   const CT_FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Anton&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap';
   const CT_W = 1080, CT_H = 1350;
-  // 9:16 (stories, TikTok): 1080x1920 with the 4:5 design in the middle. The 285px above and below
-  // are what the apps cover with their buttons and caption, so they get the slide's own background
-  // (on the cover, more of its photo), never a bar.
-  const CT_TALL_H = 1920, CT_TALL_PAD = (CT_TALL_H - CT_H) / 2;
+  // The two sizes. 4:5 is the blueprint's 1080x1350. 9:16 (1080x1920, stories and TikTok) is laid
+  // out again for the height, not the 4:5 design with something above and below it (user,
+  // 2026-12-24): the header moves down `head` and the footer `foot`, and each slide's middle uses
+  // the room between (taller photos, more space, a bit bigger type). See CT_LAYOUT's tall layouts,
+  // ctDrawGroup, ctDrawClosing and ctDrawCover.
+  const CT_TALL_H = 1920;
+  const CT_FRAMES = { feed: { h: CT_H, head: 0, foot: 0, tall: false }, tall: { h: CT_TALL_H, head: 70, foot: 490, tall: true } };
   const CT_FORMAT_KEY = 'kickbros_content_format';
   const CT_MAX_SLIDES = 20;          // Instagram's limit
   const CT_STALE_DAYS = 28;          // unpicked this long: out of the daily options (the scout archives it)
@@ -17902,7 +17905,7 @@
   var ctCur = null;            // the pitch open in the review screen
   let ctTheme = (() => { try { return localStorage.getItem(CT_THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } })();
   let ctFormat = (() => { try { return localStorage.getItem(CT_FORMAT_KEY) === 'tall' ? 'tall' : 'feed'; } catch (e) { return 'feed'; } })();
-  let ctBleed = 0;             // while a 9:16 slide is drawn: how far its background reaches above and below the design
+  let ctF = CT_FRAMES.feed;    // the size being drawn (set by ctDrawSlide)
   let ctSaveTimer = null;
   let ctRenderTimer = null;
   let ctRenderRun = 0;
@@ -19262,25 +19265,24 @@
     cache.set(img, out);
     return out;
   }
-  // Fills the whole slide: on a 9:16 slide that's ctBleed above and below the 4:5 design too.
   function ctBackground(ctx, th, img) {
-    const y = -ctBleed, h = CT_H + 2 * ctBleed;
-    if (th.bg) { ctx.fillStyle = th.bg; ctx.fillRect(0, y, CT_W, h); return; }
+    const H = ctF.h, k = H / CT_H;
+    if (th.bg) { ctx.fillStyle = th.bg; ctx.fillRect(0, 0, CT_W, H); return; }
     ctx.fillStyle = '#0c0b0a';
-    ctx.fillRect(0, y, CT_W, h);
+    ctx.fillRect(0, 0, CT_W, H);
     if (img) {
       ctx.save();
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(ctBlurred(img, ctBleed > 0), -60, y - 60, CT_W + 120, h + 120);
+      ctx.drawImage(ctBlurred(img, ctF.tall), -60, -60, CT_W + 120, H + 120);
       ctx.restore();
     }
     ctx.fillStyle = 'rgba(10,9,8,0.72)';
-    ctx.fillRect(0, y, CT_W, h);
-    const g = ctx.createRadialGradient(540, 620, 200, 540, 675, 900 + ctBleed);
+    ctx.fillRect(0, 0, CT_W, H);
+    const g = ctx.createRadialGradient(540, 620 * k, 200, 540, 675 * k, 900 + (H - CT_H) / 2);
     g.addColorStop(0, 'rgba(0,0,0,0)');
     g.addColorStop(1, 'rgba(0,0,0,0.45)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, y, CT_W, h);
+    ctx.fillRect(0, 0, CT_W, H);
   }
   // The KB monogram (the top of MP_LOGO_PATH; the "KICK BROS" lettering under it is left out).
   function ctLogo(ctx, x, y, w, color) {
@@ -19354,14 +19356,15 @@
     if (!h || h === '@') return null;
     const x = x0 || 60;
     const tik = !handle && ph && /tiktok/i.test(ph.platform || '');
-    (tik ? ctTikTokIcon : ctIgIcon)(ctx, x, 1286, 30);
-    ctTxt(ctx, h, x + 42, 1309, { font: '500 21px ' + CT_SANS, color: colour });
+    (tik ? ctTikTokIcon : ctIgIcon)(ctx, x, 1286 + ctF.foot, 30);
+    ctTxt(ctx, h, x + 42, 1309 + ctF.foot, { font: '500 21px ' + CT_SANS, color: colour });
     ctx.font = '500 21px ' + CT_SANS;
     return x + 42 + ctx.measureText(h).width;
   }
   function ctHeader(ctx, th, p, page, total) {
-    ctTxt(ctx, 'KICKBROS  ·  ' + ctIssue(p).toUpperCase() + '  ·  ' + ctSeason(p), 60, 62, { font: '500 19px ' + CT_SANS, color: th.strap, spacing: 4.2 });
-    ctTxt(ctx, 'P. ' + ctPad(page) + ' / ' + ctPad(total), 1020, 62, { font: '500 19px ' + CT_SANS, color: th.text, spacing: 4.2, align: 'right' });
+    const y = 62 + ctF.head;
+    ctTxt(ctx, 'KICKBROS  ·  ' + ctIssue(p).toUpperCase() + '  ·  ' + ctSeason(p), 60, y, { font: '500 19px ' + CT_SANS, color: th.strap, spacing: 4.2 });
+    ctTxt(ctx, 'P. ' + ctPad(page) + ' / ' + ctPad(total), 1020, y, { font: '500 19px ' + CT_SANS, color: th.text, spacing: 4.2, align: 'right' });
   }
   function ctPill(ctx, th, text, right, y) {
     ctx.font = '700 17px ' + CT_SANS;
@@ -19385,67 +19388,53 @@
   }
 
   const CT_COVER_MAX_DROP = 0.3;
-  // 110px of the blurred photo over the photo's edge at y, fading into it: below the edge when the
-  // gap is above the photo (down), above it when the gap is below.
-  function ctCoverFeather(ctx, img, y, down) {
-    const feather = 110, top = -ctBleed, h = CT_H + 2 * ctBleed;
-    const ty = down ? y : y - feather;
-    const t = document.createElement('canvas');
-    t.width = CT_W;
-    t.height = feather;
-    const tx = t.getContext('2d');
-    tx.drawImage(ctBlurred(img, ctBleed > 0), -60, top - 60 - ty, CT_W + 120, h + 120);
-    tx.globalCompositeOperation = 'destination-in';
-    const fg = tx.createLinearGradient(0, 0, 0, feather);
-    fg.addColorStop(0, down ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
-    fg.addColorStop(1, down ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,1)');
-    tx.fillStyle = fg;
-    tx.fillRect(0, 0, CT_W, feather);
-    ctx.drawImage(t, 0, ty);
+  // "Move the photo down", a share of the slide's height. 9:16 has its own (cover.drop_tall, none
+  // until it's set): there the photo fills the taller slide, so it's shown bigger and the head lands
+  // somewhere else under the masthead.
+  function ctCoverDrop(c) {
+    const v = ctF.tall ? c.drop_tall : c.drop;
+    return Math.max(0, Math.min(CT_COVER_MAX_DROP, Number(v) || 0));
   }
   function ctDrawCover(ctx, p, A) {
     const c = p.cover || {}, idx = ctCoverIdx(p), img = A.photos[idx], ph = p.photos[idx];
-    const top = -ctBleed, bottom = CT_H + ctBleed;   // the slide's edges: a 9:16 one reaches past the design
+    const H = ctF.h, ft = ctF.foot;
     ctx.fillStyle = '#0b0b0b';
-    ctx.fillRect(0, top, CT_W, bottom - top);
-    // "Move the photo down" (cover.drop, a share of the 4:5 height): for a photo whose head is
-    // right at the top, where the masthead would sit across the face (first real test, John Victor,
-    // 2026-12-23). A slide-shaped photo can't be cropped any lower, so the photo itself moves down
-    // (its bottom goes off the slide, under the name) and the gap above is the same photo blurred,
-    // feathered into it so there's no hard line.
-    const drop = Math.round(Math.max(0, Math.min(CT_COVER_MAX_DROP, Number(c.drop) || 0)) * CT_H);
-    if (img) {
-      // The 4:5 crop, placed where it is on 4:5. On 9:16 the photo carries on above and below that
-      // as far as it goes (never into dark bars, ctContentBox), so the head, masthead, bag and name
-      // sit together as on 4:5; filling the height instead made the photo 1.42x bigger, and on Luca
-      // (2026-12-24) put KICKBROS across his chin or the bag behind his name. Where the photo runs
-      // out it's the same photo blurred, feathered in.
-      const m = ctFit(img, CT_W, CT_H, c.focus || { x: 0.5, y: 0.45 });
-      let r0 = m.sy, r1 = m.sy + m.sh;
-      if (ctBleed) {
-        const b = ctContentBox(img);
-        r0 = Math.max(b.t, m.sy - (drop - top) / m.s);
-        r1 = Math.min(b.b, m.sy + (bottom - drop) / m.s);
-      }
-      const y0 = drop + (r0 - m.sy) * m.s, y1 = drop + (r1 - m.sy) * m.s;
-      const gapTop = y0 > top + 0.5, gapBottom = y1 < bottom - 0.5;
-      if (gapTop || gapBottom) ctx.drawImage(ctBlurred(img, ctBleed > 0), -60, top - 60, CT_W + 120, bottom - top + 120);
-      ctx.drawImage(img, m.sx, r0, m.sw, r1 - r0, 0, y0, CT_W, y1 - y0);
-      if (gapTop) ctCoverFeather(ctx, img, y0, true);
-      if (gapBottom) ctCoverFeather(ctx, img, y1, false);
+    ctx.fillRect(0, 0, CT_W, H);
+    // The photo fills the slide, both sizes. "Move the photo down" (ctCoverDrop): for a photo whose
+    // head is right at the top, where the masthead would sit across the face (first real test, John
+    // Victor, 2026-12-23). A slide-shaped photo can't be cropped any lower, so the photo itself moves
+    // down (its bottom goes off the slide, under the name) and the gap above is the same photo
+    // blurred, feathered into it so there's no hard line.
+    const drop = Math.round(ctCoverDrop(c) * H);
+    if (img && drop > 0) ctx.drawImage(ctBlurred(img, ctF.tall), -60, -60, CT_W + 120, H + 120);
+    if (img) ctDrawFit(ctx, img, 0, drop, CT_W, H, c.focus || { x: 0.5, y: 0.45 });
+    if (img && drop > 0) {
+      const feather = 110;
+      const t = document.createElement('canvas');
+      t.width = CT_W;
+      t.height = feather;
+      const tx = t.getContext('2d');
+      tx.drawImage(ctBlurred(img, ctF.tall), -60, -60 - drop, CT_W + 120, H + 120);
+      tx.globalCompositeOperation = 'destination-in';
+      const fg = tx.createLinearGradient(0, 0, 0, feather);
+      fg.addColorStop(0, 'rgba(0,0,0,1)');
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      tx.fillStyle = fg;
+      tx.fillRect(0, 0, CT_W, feather);
+      ctx.drawImage(t, 0, drop);
     }
-    let g = ctx.createLinearGradient(0, top, 0, 470);
+    let g = ctx.createLinearGradient(0, 0, 0, 470);
     g.addColorStop(0, 'rgba(0,0,0,0.62)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, top, CT_W, 470 - top);
-    // As dark under the name on 9:16 as on 4:5, then on down to the bottom of the photo.
-    g = ctx.createLinearGradient(0, 800, 0, bottom);
+    ctx.fillRect(0, 0, CT_W, 470);
+    // The shade under the name moves down with it.
+    g = ctx.createLinearGradient(0, 800 + ft, 0, H);
     g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(302.5 / (550 + ctBleed), 'rgba(0,0,0,0.55)');   // 0.55 on 4:5, as before
+    g.addColorStop(0.55, 'rgba(0,0,0,0.55)');
     g.addColorStop(1, 'rgba(0,0,0,0.85)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 800, CT_W, bottom - 800);
+    ctx.fillRect(0, 800 + ft, CT_W, H - 800 - ft);
     const gold = '#e2cd98', white = '#f7f3ea';
     ctTxt(ctx, ctIssue(p).toUpperCase(), 60, 46, { font: '600 18px ' + CT_SANS, color: gold, spacing: 3.6 });
     ctTxt(ctx, ctSeason(p) + ' SEASON', 1020, 46, { font: '600 18px ' + CT_SANS, color: gold, spacing: 3.6, align: 'right' });
@@ -19491,31 +19480,36 @@
       ctTxt(ctx, 'INSIDE', 1020, 316, { font: '600 20px ' + CT_SANS, color: gold, spacing: 5, align: 'right' });
       iw.lines.forEach((l, i) => ctTxt(ctx, l, 1020, 366 + i * 37, { font: '500 33px ' + CT_SERIF, color: white, align: 'right' }));
     }
-    ctTxt(ctx, c.kicker || 'The pre-match fit of', 60, 1028, { font: 'italic 400 37px ' + CT_SERIF, color: gold });
+    ctTxt(ctx, c.kicker || 'The pre-match fit of', 60, 1028 + ft, { font: 'italic 400 37px ' + CT_SERIF, color: gold });
     const name = String(c.name || p.player || '').toUpperCase();
     const nsize = ctFitSize(ctx, name, s => '400 ' + s + 'px ' + CT_ANTON, 116, 56, 910, s => s * 0.01);
-    ctTxt(ctx, name, 58, 1150, { font: '400 ' + nsize + 'px ' + CT_ANTON, color: white, spacing: nsize * 0.01 });
+    ctTxt(ctx, name, 58, 1150 + ft, { font: '400 ' + nsize + 'px ' + CT_ANTON, color: white, spacing: nsize * 0.01 });
     const under = c.under != null ? c.under : [p.club, p.age ? 'Age ' + p.age : null].filter(Boolean).join('  ·  ');
-    if (under) ctTxt(ctx, String(under).toUpperCase(), 60, 1192, { font: '500 20px ' + CT_SANS, color: 'rgba(235,231,222,0.78)', spacing: 4.4 });
+    if (under) ctTxt(ctx, String(under).toUpperCase(), 60, 1192 + ft, { font: '500 20px ' + CT_SANS, color: 'rgba(235,231,222,0.78)', spacing: 4.4 });
     ctx.restore();
     ctCredit(ctx, ph, white);
-    ctLogo(ctx, 930, 1200, 90, white);
-    ctTxt(ctx, 'SWIPE  →', 1020, 1318, { font: '600 18px ' + CT_SANS, color: white, spacing: 4, align: 'right' });
+    ctLogo(ctx, 930, 1200 + ft, 90, white);
+    ctTxt(ctx, 'SWIPE  →', 1020, 1318 + ft, { font: '600 18px ' + CT_SANS, color: white, spacing: 4, align: 'right' });
   }
 
   // Item slide. Two layouts: the blueprint's (photo 795 tall), and a shorter photo when the
-  // "We can also get" strip is on.
+  // "We can also get" strip is on; each in 4:5 and 9:16. On 9:16 the photo is 1150 (1016 with the
+  // strip) tall, the price type and box a bit bigger, the strip's tiles 120 instead of 104.
   const CT_LAYOUT = {
     full: { photo: [60, 122, 498, 795], circle: [816, 405, 204], label: 670, divider: 960, breakdown: 1004, pLabel: 1066, pValue: 1136,
-      box: [532, 1036, 488, 120], value: 50, fact: 1196, factSize: 21 },
+      box: [532, 1036, 488, 120], value: 50, fact: 1196, factSize: 21, nameMax: 66 },
     strip: { photo: [60, 118, 498, 640], circle: [816, 316, 178], label: 556, divider: 790, breakdown: 830, pLabel: 884, pValue: 946,
-      box: [532, 856, 488, 112], value: 46, fact: 1006, factSize: 20, strip: 1072 }
+      box: [532, 856, 488, 112], value: 46, fact: 1006, factSize: 20, strip: 1072, tile: 104, nameMax: 58 },
+    fullTall: { photo: [60, 192, 498, 1150], circle: [816, 537, 204], label: 905, divider: 1385, breakdown: 1429, pLabel: 1495, pValue: 1571,
+      box: [532, 1460, 488, 138], value: 58, fact: 1642, factSize: 23, nameMax: 72, lineMax: 3 },
+    stripTall: { photo: [60, 192, 498, 1016], circle: [816, 482, 200], label: 800, divider: 1240, breakdown: 1280, pLabel: 1336, pValue: 1404,
+      box: [532, 1306, 488, 124], value: 52, fact: 1468, factSize: 22, strip: 1562, tile: 120, nameMax: 64, lineMax: 3 }
   };
   function ctAlsoOf(it) { return (it.also || []).filter(a => a && a.name && a.price > 0).slice(0, 3); }
   function ctDrawItem(ctx, s, p, th, A) {
     const it = s.it, idx = ctPhotoIdx(p, it), img = A.photos[idx], ph = p.photos[idx];
     const also = ctAlsoOf(it);
-    const L = also.length >= 2 ? CT_LAYOUT.strip : CT_LAYOUT.full;
+    const L = also.length >= 2 ? (ctF.tall ? CT_LAYOUT.stripTall : CT_LAYOUT.strip) : (ctF.tall ? CT_LAYOUT.fullTall : CT_LAYOUT.full);
     ctBackground(ctx, th, img);
     ctHeader(ctx, th, p, s.page, s.total);
     const [px, py, pw, phh] = L.photo;
@@ -19589,15 +19583,16 @@
       }
       return lbWrap(ctx, name, rw, 3, 0);
     };
-    for (let size = L === CT_LAYOUT.full ? 66 : 58; size >= 36; size -= 2) {
+    for (let size = L.nameMax; size >= 36; size -= 2) {
       const nfont = '500 ' + size + 'px ' + CT_SERIF;
       const nm = nameLines(nfont);
       const lsz = Math.max(21, Math.round(size * 0.42));
       const lfont = 'italic 400 ' + lsz + 'px ' + CT_SERIF;
-      const ln = line ? ctWrapLines(ctx, line, lfont, rw, 2) : { lines: [], fits: true };
+      // 9:16 (lineMax) has room for a third line of italics, and goes smaller rather than cut it.
+      const ln = line ? ctWrapLines(ctx, line, lfont, rw, L.lineMax || 2) : { lines: [], fits: true };
       const nameH = nm.lines.length * size;
       const h = nameH + (ln.lines.length ? 14 + ln.lines.length * lsz * 1.22 : 0);
-      if ((nm.fits && h <= bottom - top) || size <= 36) {
+      if ((nm.fits && (ln.fits || !L.lineMax) && h <= bottom - top) || size <= 36) {
         let y = top + size * 0.78;
         nm.lines.forEach((l, i) => ctTxt(ctx, l, rx, y + i * size, { font: nfont, color: th.text }));
         y += (nm.lines.length - 1) * size + 14 + lsz * 1.1;
@@ -19642,7 +19637,7 @@
     }
     if (also.length >= 2) {
       ctTxt(ctx, 'WE CAN ALSO GET', 60, L.strip, { font: '600 18px ' + CT_SANS, color: th.gold, spacing: 5 });
-      const gap = 22, tw = (960 - gap * (also.length - 1)) / also.length, ty = L.strip + 18, t = 104;
+      const gap = 22, tw = (960 - gap * (also.length - 1)) / also.length, ty = L.strip + 18, t = L.tile, tm = (t - 104) / 2;
       also.forEach((a, i) => {
         const tx = 60 + i * (tw + gap);
         ctx.save();
@@ -19671,14 +19666,14 @@
         const nw = tw - t - 16;
         // Name and our price only: no market or retail price on the strip (user, 2026-12-24).
         const n = ctWrapLines(ctx, a.name, '600 18px ' + CT_SANS, nw, 2);
-        n.lines.forEach((l, j) => ctTxt(ctx, l, tx + t + 16, ty + 22 + j * 22, { font: '600 18px ' + CT_SANS, color: th.text }));
-        ctTxt(ctx, 'OUR PRICE', tx + t + 16, ty + 76, { font: '600 12px ' + CT_SANS, color: th.gold, spacing: 3 });
-        ctTxt(ctx, ctGbp(a.price), tx + t + 16, ty + 104, { font: '400 30px ' + CT_ANTON, color: th.text });
+        n.lines.forEach((l, j) => ctTxt(ctx, l, tx + t + 16, ty + tm + 22 + j * 22, { font: '600 18px ' + CT_SANS, color: th.text }));
+        ctTxt(ctx, 'OUR PRICE', tx + t + 16, ty + tm + 76, { font: '600 12px ' + CT_SANS, color: th.gold, spacing: 3 });
+        ctTxt(ctx, ctGbp(a.price), tx + t + 16, ty + tm + 104, { font: '400 30px ' + CT_ANTON, color: th.text });
       });
     }
-    ctTxt(ctx, 'Prices subject to change', 1020, 1240, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
+    ctTxt(ctx, 'Prices subject to change', 1020, 1240 + ctF.foot, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
     ctCredit(ctx, ph, th.text);
-    ctLogo(ctx, 936, 1256, 84, th.logo);
+    ctLogo(ctx, 936, 1256 + ctF.foot, 84, th.logo);
     return { photo: L.photo, m, img };
   }
   // Shared slide (2 or 3 items of one brand), after the example's "THE DIOR OBLIQUE JACQUARD SET"
@@ -19694,18 +19689,20 @@
     const firstImg = A.photos[ctPhotoIdx(p, items[0])];
     ctBackground(ctx, th, firstImg);
     ctHeader(ctx, th, p, s.page, s.total);
-    const gap = 30, colW = (960 - gap * (n - 1)) / n, R = n === 3 ? 58 : 66;
+    // On 9:16 the photo takes most of the extra height; circles, price rows and boxes grow a little.
+    const T = ctF.tall;
+    const gap = 30, colW = (960 - gap * (n - 1)) / n, R = n === 3 ? (T ? 68 : 58) : (T ? 78 : 66);
     const maxRows = Math.max(1, ...items.map(it => ctPriceRows(it).length));
     const fact = ctGroupFact(p, s);
-    const factFont = 'italic 400 25px ' + CT_SERIF;
+    const factFont = 'italic 400 ' + (T ? 27 : 25) + 'px ' + CT_SERIF;
     // Stops short of "Prices subject to change" at the bottom right.
     const fl = fact ? ctWrapLines(ctx, fact, factFont, 760, 2) : { lines: [] };
-    const factFirst = 1222 - Math.max(0, fl.lines.length - 1) * 32;
-    const boxBottom = fl.lines.length ? factFirst - 25 - 22 : 1222;
-    const boxH = 96, boxTop = boxBottom - boxH;
-    const rowH = 76, rowsTop = boxTop - 18 - maxRows * rowH;
+    const factFirst = 1222 + ctF.foot - Math.max(0, fl.lines.length - 1) * 32;
+    const boxBottom = fl.lines.length ? factFirst - 25 - 22 : 1222 + ctF.foot;
+    const boxH = T ? 108 : 96, boxTop = boxBottom - boxH;
+    const rowH = T ? 86 : 76, rowsTop = boxTop - 18 - maxRows * rowH;
     const cy = rowsTop - 24 - R, titleY = cy - R - 34;
-    const photoTop = 122, photoH = titleY - 50 - photoTop;
+    const photoTop = 122 + ctF.head, photoH = titleY - 50 - photoTop;
     // The photo(s).
     const panels = [];
     const frame = (x, y, w, h) => { ctx.strokeStyle = th.border; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h); };
@@ -19792,7 +19789,7 @@
       const tx = x + 2 * R + 18, tw = colW - 2 * R - 18;
       const name = ctShortName(it), detail = n === 2 ? String(it.detail || '').trim() : '';
       let drawn = false;
-      for (let size = n === 3 ? 34 : 38; size >= 24 && !drawn; size -= 2) {
+      for (let size = (n === 3 ? 34 : 38) + (T ? 4 : 0); size >= 24 && !drawn; size -= 2) {
         const nfont = '500 ' + size + 'px ' + CT_SERIF;
         const nm = ctWrapLines(ctx, name, nfont, tw, 3);
         const lines = nm.lines.length;
@@ -19808,10 +19805,10 @@
       // Price rows, then OUR PRICE.
       ctPriceRows(it).forEach((r, k) => {
         const ry = rowsTop + k * rowH;
-        ctTxt(ctx, r.label, x, ry + 18, { font: '600 15px ' + CT_SANS, color: th.text, spacing: 3.4, alpha: 0.85 });
+        ctTxt(ctx, r.label, x, ry + 18, { font: '600 ' + (T ? 16 : 15) + 'px ' + CT_SANS, color: th.text, spacing: 3.4, alpha: 0.85 });
         const v = r.value || 'TO CONFIRM';
-        const vs = ctFitSize(ctx, v, sz => '400 ' + sz + 'px ' + CT_ANTON, 42, 22, colW, null);
-        ctTxt(ctx, v, x, ry + 64, { font: '400 ' + vs + 'px ' + CT_ANTON, color: r.value ? th.grey : th.gold });
+        const vs = ctFitSize(ctx, v, sz => '400 ' + sz + 'px ' + CT_ANTON, T ? 48 : 42, 22, colW, null);
+        ctTxt(ctx, v, x, ry + (T ? 72 : 64), { font: '400 ' + vs + 'px ' + CT_ANTON, color: r.value ? th.grey : th.gold });
       });
       scRoundRect(ctx, x, boxTop, colW, boxH, 14);
       ctx.fillStyle = th.boxFill;
@@ -19819,13 +19816,13 @@
       ctx.strokeStyle = th.gold;
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      ctTxt(ctx, 'OUR PRICE', x + 18, boxTop + 32, { font: '600 15px ' + CT_SANS, color: th.gold, spacing: 3.4 });
+      ctTxt(ctx, 'OUR PRICE', x + 18, boxTop + (T ? 36 : 32), { font: '600 ' + (T ? 16 : 15) + 'px ' + CT_SANS, color: th.gold, spacing: 3.4 });
       const ov = it.our_price > 0 ? ctGbp(it.our_price) : '£ —';
-      const os = ctFitSize(ctx, ov, sz => '400 ' + sz + 'px ' + CT_ANTON, 44, 24, colW - 36, null);
-      ctTxt(ctx, ov, x + 18, boxTop + 80, { font: '400 ' + os + 'px ' + CT_ANTON, color: th.text });
+      const os = ctFitSize(ctx, ov, sz => '400 ' + sz + 'px ' + CT_ANTON, T ? 50 : 44, 24, colW - 36, null);
+      ctTxt(ctx, ov, x + 18, boxTop + (T ? 90 : 80), { font: '400 ' + os + 'px ' + CT_ANTON, color: th.text });
     });
     fl.lines.forEach((l, i) => ctTxt(ctx, l, 60, factFirst + i * 32, { font: factFont, color: th.gold }));
-    ctTxt(ctx, 'Prices subject to change', 1020, 1240, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
+    ctTxt(ctx, 'Prices subject to change', 1020, 1240 + ctF.foot, { font: '500 15px ' + CT_SANS, color: th.text, align: 'right', alpha: 0.45 });
     // Credit: every photo on the slide, each account once, as many as fit before the logo.
     const seen = new Set();
     let cx = 60;
@@ -19836,16 +19833,17 @@
       const end = ctCredit(ctx, ph, th.text, null, cx);
       if (end) cx = end + 34;
     });
-    ctLogo(ctx, 936, 1256, 84, th.logo);
+    ctLogo(ctx, 936, 1256 + ctF.foot, 84, th.logo);
     return { group: true, panels };
   }
   function ctDrawClosing(ctx, s, p, th, A) {
     ctBackground(ctx, th, A.photos[ctCoverIdx(p)]);
     ctHeader(ctx, th, p, s.page, s.total);
-    ctTxt(ctx, 'SOURCED BY KICKBROS', 60, 122, { font: '600 21px ' + CT_SANS, color: th.gold, spacing: 5.5 });
+    const hd = ctF.head, ft = ctF.foot;
+    ctTxt(ctx, 'SOURCED BY KICKBROS', 60, 122 + hd, { font: '600 21px ' + CT_SANS, color: th.gold, spacing: 5.5 });
     ctx.fillStyle = th.gold;
-    ctx.fillRect(60, 138, 46, 3);
-    ctTxt(ctx, 'Sourced & similar', 60, 199, { font: '500 58px ' + CT_SERIF, color: th.text });
+    ctx.fillRect(60, 138 + hd, 46, 3);
+    ctTxt(ctx, 'Sourced & similar', 60, 199 + hd, { font: '500 ' + (ctF.tall ? 64 : 58) + 'px ' + CT_SERIF, color: th.text });
     const n = A.our.length;
     const tile = (r, x, y, w, h) => {
       ctx.save();
@@ -19860,7 +19858,7 @@
       ctx.lineWidth = 2;
       ctx.stroke();
     };
-    if (n) {
+    if (n && !ctF.tall) {
       const w = 300, gap = 30;
       const rowsOf = n <= 3 ? [A.our] : [A.our.slice(0, 3), A.our.slice(3)];
       const h = rowsOf.length === 1 ? 560 : 410;
@@ -19869,32 +19867,41 @@
         const x0 = 60 + (960 - (row.length * w + (row.length - 1) * gap)) / 2;
         row.forEach((r, i) => tile(r, x0 + i * (w + gap), y0 + ri * (h + 33), w, h));
       });
+    } else if (n) {
+      // 9:16: up to 3 side by side; 4 to 6 two across (2, 2 or 3 rows), so the tiles stay near square.
+      const gap = 30, cols = n <= 3 ? n : 2, rows = Math.ceil(n / cols);
+      const areaTop = 237 + hd, areaH = 1113 + ft - 34 - areaTop;
+      const w = (960 - gap * (cols - 1)) / cols;
+      const h = Math.min((areaH - 33 * (rows - 1)) / rows, Math.round(w * (n <= 3 ? 1.9 : 1.25)));
+      const y0 = areaTop + (areaH - (rows * h + (rows - 1) * 33)) / 2;
+      for (let ri = 0; ri < rows; ri++) {
+        const row = A.our.slice(ri * cols, ri * cols + cols);
+        const x0 = 60 + (960 - (row.length * w + (row.length - 1) * gap)) / 2;
+        row.forEach((r, i) => tile(r, x0 + i * (w + gap), y0 + ri * (h + 33), w, h));
+      }
     }
-    scRoundRect(ctx, 60, 1113, 960, 93, 16);
+    scRoundRect(ctx, 60, 1113 + ft, 960, 93, 16);
     ctx.fillStyle = th.boxFill;
     ctx.fill();
     ctx.strokeStyle = th.gold;
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    ctTxt(ctx, 'Seen it on a player?', 92, 1160, { font: '500 37px ' + CT_SERIF, color: th.text });
-    ctTxt(ctx, 'We’ll source it.', 92, 1192, { font: 'italic 400 24px ' + CT_SERIF, color: th.text, alpha: 0.85 });
-    ctTxt(ctx, 'SEND US A MESSAGE', 990, 1168, { font: '600 21px ' + CT_SANS, color: th.text, spacing: 5, align: 'right' });
-    ctTxt(ctx, 'Prices may vary depending on availability.', 60, 1236, { font: '400 16px ' + CT_SANS, color: th.grey });
-    ctTxt(ctx, 'KickBros is not affiliated with or endorsed by any of the brands shown.', 60, 1262, { font: '400 16px ' + CT_SANS, color: th.grey });
+    ctTxt(ctx, 'Seen it on a player?', 92, 1160 + ft, { font: '500 37px ' + CT_SERIF, color: th.text });
+    ctTxt(ctx, 'We’ll source it.', 92, 1192 + ft, { font: 'italic 400 24px ' + CT_SERIF, color: th.text, alpha: 0.85 });
+    ctTxt(ctx, 'SEND US A MESSAGE', 990, 1168 + ft, { font: '600 21px ' + CT_SANS, color: th.text, spacing: 5, align: 'right' });
+    ctTxt(ctx, 'Prices may vary depending on availability.', 60, 1236 + ft, { font: '400 16px ' + CT_SANS, color: th.grey });
+    ctTxt(ctx, 'KickBros is not affiliated with or endorsed by any of the brands shown.', 60, 1262 + ft, { font: '400 16px ' + CT_SANS, color: th.grey });
     ctCredit(ctx, null, th.text, '@kickbrosofficial');
-    ctLogo(ctx, 936, 1256, 84, th.logo);
+    ctLogo(ctx, 936, 1256 + ft, 84, th.logo);
   }
   function ctFrameH(format) { return format === 'tall' ? CT_TALL_H : CT_H; }
   function ctFormatLabel(format) { return format === 'tall' ? '9:16' : '4:5'; }
-  // Draws one slide on a canvas CT_W wide and ctFrameH(format) tall (or one scaled to that).
-  // Every slide is laid out at 1080x1350; a 9:16 one is moved down CT_TALL_PAD and its background
-  // reaches the edges (ctBleed). What it returns (photo rects for tapping) is in the 1350 layout.
+  // Draws one slide on a canvas CT_W wide and ctFrameH(format) tall (or one scaled to that), laid
+  // out for that size (ctF). What it returns (photo rects for tapping) is in that size's pixels.
   function ctDrawSlide(ctx, s, p, theme, A, format) {
     const th = CT_THEMES[theme] || CT_THEMES.dark;
-    const pad = format === 'tall' ? CT_TALL_PAD : 0;
+    ctF = format === 'tall' ? CT_FRAMES.tall : CT_FRAMES.feed;
     ctx.save();
-    ctx.translate(0, pad);
-    ctBleed = pad;
     try {
       ctx.textBaseline = 'alphabetic';
       ctx.imageSmoothingQuality = 'high';
@@ -19903,7 +19910,7 @@
       if (s.kind === 'group') return ctDrawGroup(ctx, s, p, th, A);
       return ctDrawItem(ctx, s, p, th, A);
     } finally {
-      ctBleed = 0;
+      ctF = CT_FRAMES.feed;
       ctx.restore();
     }
   }
@@ -20143,7 +20150,8 @@
       grid.appendChild(ctRange('Across', f.x ?? 0.5, 0, 1, 0.01, v => { f.x = v; ctEdited(); }));
       grid.appendChild(ctRange('Up / down', f.y ?? 0.45, 0, 1, 0.01, v => { f.y = v; ctEdited(); }));
       grid.appendChild(ctRange('Zoom', f.zoom || 1, 1, 3, 0.05, v => { f.zoom = v; ctEdited(); }));
-      grid.appendChild(ctRange('Move the photo down (head under KICKBROS)', Number(c.drop) || 0, 0, CT_COVER_MAX_DROP, 0.01, v => { c.drop = v; ctEdited(); }));
+      const dk = ctFormat === 'tall' ? 'drop_tall' : 'drop';   // 9:16 keeps its own
+      grid.appendChild(ctRange('Move the photo down (head under KICKBROS)' + (ctFormat === 'tall' ? ', 9:16' : ''), Number(c[dk]) || 0, 0, CT_COVER_MAX_DROP, 0.01, v => { c[dk] = v; ctEdited(); }));
       edit.appendChild(grid);
       block.appendChild(edit);
       return block;
@@ -20305,7 +20313,7 @@
     const info = ctFitMap.get(cv);
     if (!info || !info.group) return;
     const r = cv.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * (info.fh || CT_H) - (info.pad || 0);
+    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * (info.fh || CT_H);
     const pn = info.panels.find(q => x >= q.rect[0] && x <= q.rect[0] + q.rect[2] && y >= q.rect[1] && y <= q.rect[1] + q.rect[3]);
     if (!pn || !pn.m || !pn.img) return;
     const it = pn.items.length === 1 ? pn.items[0] : who();
@@ -20321,7 +20329,7 @@
     const info = ctFitMap.get(cv);
     if (!info || !info.m || !info.img) return;
     const r = cv.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * (info.fh || CT_H) - (info.pad || 0);
+    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * (info.fh || CT_H);
     const [px, py, pw, ph] = info.photo;
     if (x < px || x > px + pw || y < py || y > py + ph) return;
     const iw = info.img.width || info.img.naturalWidth, ih = info.img.height || info.img.naturalHeight;
@@ -20609,7 +20617,7 @@
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.setTransform(cv.width / CT_W, 0, 0, cv.height / fh, 0, 0);
       const info = ctDrawSlide(ctx, s, p, ctTheme, A, fmt);
-      if (info) ctFitMap.set(cv, Object.assign(info, { fh, pad: fmt === 'tall' ? CT_TALL_PAD : 0 }));
+      if (info) ctFitMap.set(cv, Object.assign(info, { fh }));
     });
     ctLastAssets = A;
     ctUpdateBlockers(A);
@@ -21047,7 +21055,9 @@
     ctFormat = v;
     try { localStorage.setItem(CT_FORMAT_KEY, ctFormat); } catch (e) { /* fine */ }
     ctShowFormat();
-    ctCanvases.forEach(ctSizePreview);
+    if (!ctCur) return;
+    // Rebuilt for the cover's "Move the photo down", which is kept per size.
+    ctBuildReview();
     ctScheduleRender(0);
   }));
   el('crGroup').addEventListener('change', () => {
