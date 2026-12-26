@@ -2035,9 +2035,439 @@
     body.pc .cr-actions{flex-direction:row;flex-wrap:wrap;}
     body.pc .cr-actions button{width:auto;}
   }
+
+  /* ==== New look: a preview, per device, off unless chosen (Settings → Layout → "New look", or
+     ?look=new / ?look=0 on the address). Only how things look and move: no figure, text or
+     behaviour changes. To remove it: this block, the #slickBoot script after <body>, the "New look"
+     checkbox in Settings and the "New look" JS block after pcInit. ==== */
+  .sl-greet, .sl-tab-ind{display:none;}
+  body.slick{
+    --bg:#F4F2EE;
+    --card-bg:#FFFFFF;
+    --field-bg:#FFFFFF;
+    --surface:#EFECE6;
+    --surface-2:#E5E1D9;
+    --ink:#0D0D0F;
+    --muted:#6D6860;
+    --muted-2:#A39E95;
+    --line:rgba(30,22,10,.08);
+    --ink-hover:#26262B;
+    --gold:#B08A43;
+    --gold-soft:rgba(176,138,67,.13);
+    --ring:0 0 0 1.5px var(--gold), 0 0 0 5px rgba(176,138,67,.16);
+    --shadow-card:0 0 0 1px rgba(30,22,10,.045), 0 2px 4px rgba(30,22,10,.03), 0 20px 44px -14px rgba(30,22,10,.16);
+    --shadow-pop:0 0 0 1px rgba(30,22,10,.05), 0 28px 70px -14px rgba(30,22,10,.32);
+    --radius-lg:26px;
+    --radius-md:18px;
+    --radius-sm:12px;
+    --ease-out:cubic-bezier(.22,1,.36,1);
+    --ease-spring:cubic-bezier(.34,1.5,.55,1);
+    --sl-bar-h:62px;
+    --sl-bar-bottom:max(10px, calc(env(safe-area-inset-bottom) - 6px));
+    --sl-glass:rgba(255,255,255,.72);
+  }
+  @media (prefers-color-scheme: dark){
+    body.slick{
+      --bg:#070708;
+      --card-bg:#121214;
+      --field-bg:#1D1D21;
+      --surface:#1A1A1D;
+      --surface-2:#25252A;
+      --ink:#F4F2EE;
+      --muted:#9D988F;
+      --muted-2:#6B6760;
+      --line:rgba(255,255,255,.075);
+      --ink-hover:#DAD6CF;
+      --on-ink:#0B0B0C;
+      --gold:#D8B874;
+      --gold-soft:rgba(216,184,116,.14);
+      --ring:0 0 0 1.5px var(--gold), 0 0 0 5px rgba(216,184,116,.18);
+      --shadow-card:0 0 0 1px rgba(255,255,255,.055), 0 22px 48px -14px rgba(0,0,0,.75);
+      --shadow-pop:0 0 0 1px rgba(255,255,255,.07), 0 30px 80px -12px rgba(0,0,0,.9);
+      --sl-glass:rgba(24,24,27,.68);
+    }
+  }
+  body.slick{padding-bottom:calc(var(--sl-bar-h) + var(--sl-bar-bottom) + 18px);}
+  /* A soft champagne glow behind everything, fixed while the page scrolls. */
+  body.slick::before{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(900px 520px at 108% -10%, rgba(214,174,96,.17), transparent 62%),
+      radial-gradient(640px 460px at -18% 38%, rgba(150,165,255,.07), transparent 60%),
+      radial-gradient(760px 520px at 40% 118%, rgba(214,174,96,.09), transparent 62%);
+  }
+  @media (prefers-color-scheme: dark){
+    body.slick::before{
+      background:
+        radial-gradient(900px 520px at 108% -10%, rgba(216,184,116,.13), transparent 62%),
+        radial-gradient(640px 460px at -18% 38%, rgba(110,125,255,.07), transparent 60%),
+        radial-gradient(760px 520px at 40% 118%, rgba(216,184,116,.06), transparent 62%);
+    }
+  }
+  body.slick ::selection{background:var(--gold-soft);}
+
+  /* Top bar: see-through, frosted once the page has scrolled under it. */
+  body.slick .topbar{
+    margin:0 -20px;padding:10px 20px 4px;background:transparent;
+    transition:background-color .35s var(--ease-out), box-shadow .35s var(--ease-out);
+  }
+  body.slick.sl-scrolled .topbar{
+    background:var(--sl-glass);box-shadow:0 1px 0 var(--line);
+    -webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);
+  }
+  body.slick .new-check-btn{background:var(--card-bg);box-shadow:var(--shadow-card);height:36px;padding:0 16px;}
+
+  /* Headings */
+  body.slick h1{font-weight:800;letter-spacing:-.035em;}
+  body.slick .sub{color:var(--muted);}
+  body.slick .sl-greet{
+    display:flex;align-items:center;gap:8px;margin:14px 0 0;
+    font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);
+  }
+  body.slick .sl-greet i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px var(--gold-soft);}
+  body.slick #homeView > h1{
+    font-size:36px;letter-spacing:-.045em;margin:4px 0 18px;
+    background:linear-gradient(100deg, var(--ink) 0%, var(--ink) 42%, var(--gold) 50%, var(--ink) 58%, var(--ink) 100%) 100% 0 / 260% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:slSheen 7s var(--ease-out) 2.6s infinite;
+  }
+  @keyframes slSheen{0%{background-position:100% 0;}30%,100%{background-position:0 0;}}
+
+  /* Screens slide in; lists and tiles follow one after another. */
+  @keyframes slViewIn{from{opacity:0;translate:0 10px;}to{opacity:1;translate:0 0;}}
+  @keyframes slRise{from{opacity:0;translate:0 16px;scale:.97;}to{opacity:1;translate:0 0;scale:1;}}
+  @keyframes slFade{from{opacity:0;}to{opacity:1;}}
+  body.slick .view.active{animation:slViewIn .45s var(--ease-out) backwards;}
+  /* .sl-st and its --sl-i (the order it comes in) are put on the first few items of a screen by the JS. */
+  body.slick .sl-st{animation:slRise .6s var(--ease-out) backwards;animation-delay:calc(var(--sl-i, 0) * 45ms + var(--sl-boot, 0ms));}
+
+  /* Home: the trip widget gets a starry sky, the tiles a glow in their own colour. */
+  body.slick .trip-widget{border-radius:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07), 0 22px 44px -16px rgba(10,15,40,.6);}
+  body.slick :is(.trip-widget, .td-hero)::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+    background:
+      radial-gradient(1.2px 1.2px at 12% 22%, #fff, transparent 60%),
+      radial-gradient(1px 1px at 28% 64%, #fff, transparent 60%),
+      radial-gradient(1.4px 1.4px at 46% 18%, #fff, transparent 60%),
+      radial-gradient(1px 1px at 62% 42%, #fff, transparent 60%),
+      radial-gradient(1.2px 1.2px at 78% 12%, #fff, transparent 60%),
+      radial-gradient(1px 1px at 90% 34%, #fff, transparent 60%),
+      radial-gradient(1px 1px at 8% 78%, #fff, transparent 60%),
+      radial-gradient(1.3px 1.3px at 36% 86%, #fff, transparent 60%);
+    animation:slTwinkle 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes slTwinkle{from{opacity:.25;}to{opacity:.7;}}
+  body.slick .home-tiles{gap:12px;}
+  body.slick .home-tile{
+    position:relative;overflow:hidden;isolation:isolate;border-radius:26px;
+    background:
+      radial-gradient(130% 95% at 100% 0%, color-mix(in srgb, var(--tile-accent) 20%, transparent), transparent 58%),
+      linear-gradient(160deg, #1d1d22 0%, #0e0e10 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.09), 0 16px 34px -14px rgba(0,0,0,.55);
+    transform:perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px)) scale(var(--press, 1));
+    transition:transform .55s var(--ease-spring), box-shadow .45s var(--ease-out), filter .3s;
+  }
+  body.slick .home-tile:active{--press:.955;filter:brightness(1.12);transition-duration:.14s;}
+  /* a spotlight that follows the pointer */
+  body.slick .home-tile::after{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s var(--ease-out);
+    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--tile-accent) 30%, transparent), transparent 62%);
+  }
+  body.slick .home-tile::before{
+    content:"\2197";position:absolute;top:16px;right:18px;font-size:15px;font-weight:600;color:var(--tile-accent);
+    opacity:0;translate:-4px 4px;transition:opacity .35s var(--ease-out), translate .45s var(--ease-spring);
+  }
+  body.slick .home-tile.wide::before{display:none;}
+  body.slick .home-tile-icon{
+    width:44px;height:44px;border-radius:14px;
+    background:linear-gradient(145deg, color-mix(in srgb, var(--tile-accent) 32%, transparent), color-mix(in srgb, var(--tile-accent) 9%, transparent));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tile-accent) 28%, transparent), 0 6px 16px -6px color-mix(in srgb, var(--tile-accent) 55%, transparent);
+    transition:transform .55s var(--ease-spring);
+  }
+  body.slick .home-tile-name{font-size:18px;letter-spacing:-.02em;}
+  body.slick .home-tile-chev{transition:translate .45s var(--ease-spring), color .3s;}
+  @media (hover:hover){
+    body.slick .home-tile:hover{--lift:-3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.1), 0 26px 48px -16px color-mix(in srgb, var(--tile-accent) 40%, rgba(0,0,0,.6));}
+    body.slick .home-tile:hover::after{opacity:1;}
+    body.slick .home-tile:hover::before{opacity:.85;translate:0 0;}
+    body.slick .home-tile:hover .home-tile-icon{transform:scale(1.08) rotate(-4deg);}
+    body.slick .home-tile:hover .home-tile-chev{translate:4px 0;color:#fff;}
+  }
+
+  /* Floating glass tab bar with a pill that slides to the chosen tab. */
+  body.slick .tabbar{
+    left:12px;right:12px;bottom:var(--sl-bar-bottom);max-width:440px;margin:0 auto;
+    min-height:var(--sl-bar-h);padding:6px;gap:2px;border:0;border-radius:24px;
+    background:var(--sl-glass);
+    -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);
+    box-shadow:0 0 0 1px var(--line), 0 20px 44px -14px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  body.slick .sl-tab-ind{
+    display:block;position:absolute;left:0;top:0;z-index:0;pointer-events:none;
+    width:var(--w, 0px);height:var(--h, 0px);transform:translate(var(--x, 0px), var(--y, 0px));
+    border-radius:18px;background:var(--ink);
+    box-shadow:0 8px 18px -8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  body.slick .sl-tab-ind.sl-ready{transition:transform .6s var(--ease-spring), width .6s var(--ease-spring), height .45s var(--ease-out);}
+  body.slick .tab-btn{
+    position:relative;z-index:1;border-radius:18px;gap:2px;padding:7px 0 6px;
+    color:var(--muted);font-size:10.5px;letter-spacing:.01em;
+    transition:color .35s var(--ease-out), transform .45s var(--ease-spring);
+  }
+  body.slick .tab-btn svg{stroke:var(--muted);transition:stroke .35s var(--ease-out);}
+  body.slick .tab-btn:active{transform:scale(.92);transition-duration:.12s;}
+  body.slick .tab-btn.active{color:var(--on-ink);}
+  body.slick .tab-btn.active svg{stroke:var(--on-ink);animation:slPop .55s var(--ease-spring);}
+  @keyframes slPop{0%{scale:.7;}60%{scale:1.12;}100%{scale:1;}}
+
+  /* Search box: a floating field, a button that nudges its arrow and spins while it checks. */
+  body.slick .search-dock{
+    bottom:calc(var(--sl-bar-h) + var(--sl-bar-bottom) + 2px);padding:12px 16px 10px;
+    background:linear-gradient(to top, var(--bg) 55%, transparent);
+  }
+  body.slick.dock-open[data-tab="prices"]{padding-bottom:calc(var(--sl-bar-h) + var(--sl-bar-bottom) + 100px);}
+  body.slick .search-row input{
+    height:56px;border-radius:20px;background:var(--card-bg);padding:0 22px;
+    box-shadow:var(--shadow-card);transition:box-shadow .35s var(--ease-out);
+  }
+  body.slick .go-btn{
+    position:relative;width:56px;height:56px;border-radius:20px;
+    background:linear-gradient(150deg, color-mix(in srgb, var(--ink) 78%, var(--gold)) 0%, var(--ink) 70%);
+    box-shadow:0 10px 22px -10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  body.slick .go-btn svg{transition:translate .45s var(--ease-spring), opacity .2s;}
+  @media (hover:hover){ body.slick .go-btn:not(:disabled):hover svg{translate:3px 0;} }
+  body.slick .go-btn:disabled{background:var(--ink);opacity:.92;}
+  body.slick .go-btn:disabled svg{opacity:0;}
+  body.slick .go-btn:disabled::after{
+    content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;
+    border:2.4px solid color-mix(in srgb, var(--on-ink) 28%, transparent);border-top-color:var(--on-ink);
+    animation:slSpin .75s linear infinite;
+  }
+  @keyframes slSpin{to{rotate:360deg;}}
+  body.slick .pulse{background:var(--gold);animation:slPing 1.3s var(--ease-out) infinite;}
+  @keyframes slPing{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--gold) 55%, transparent);}100%{box-shadow:0 0 0 9px transparent;}}
+  body.slick .status:has(.pulse){
+    background:linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%, var(--muted) 100%) 0 0 / 240% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:slShimmerText 1.8s linear infinite;
+  }
+  @keyframes slShimmerText{from{background-position:100% 0;}to{background-position:-40% 0;}}
+
+  /* Inputs: soft fields with a champagne focus ring. */
+  body.slick:not(#sl-x) :is(input, textarea, select):focus{outline:none;box-shadow:var(--ring);}
+  body.slick:not(#sl-x) .product-name:focus{box-shadow:none;border-bottom-color:var(--gold);}
+  body.slick :is(.field input, .catalog-search, .manual-panel input){transition:box-shadow .3s var(--ease-out), background-color .3s;}
+  body.slick .field input{background:var(--card-bg);box-shadow:0 0 0 1px var(--line);}
+  body.slick .manual-panel{background:var(--card-bg);box-shadow:var(--shadow-card);border-radius:18px;}
+  body.slick .manual-panel input{background:var(--surface);}
+  /* Trips calendar */
+  body.slick .cal-nav{background:var(--card-bg);box-shadow:0 0 0 1px var(--line), 0 4px 10px -6px rgba(0,0,0,.2);transition:transform .5s var(--ease-spring), background-color .25s;}
+  body.slick .cal-nav:active{transform:scale(.9);transition-duration:.12s;}
+  body.slick .cal-day.today .cal-day-num{box-shadow:inset 0 0 0 2px var(--gold);color:var(--gold);font-weight:800;}
+  body.slick .cal-day.today.in-trip .cal-day-num{box-shadow:inset 0 0 0 2px #fff;color:#fff;}
+  body.slick .cal-day-bg{background:linear-gradient(90deg, color-mix(in srgb, var(--profit) 85%, #000), var(--profit));}
+  body.slick .cal-day.in-trip .cal-day-num{transition:transform .45s var(--ease-spring);}
+  body.slick .cal-day.in-trip:active .cal-day-num{transform:scale(.88);}
+  body.slick .catalog-search{
+    height:48px;border-radius:16px;background:var(--card-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E") no-repeat 16px center / 16px;
+    padding-left:42px;box-shadow:var(--shadow-card);
+  }
+
+  /* Buttons: spring presses, a sheen on the dark ones, ripples (the JS block adds those). */
+  body.slick :is(.btn-primary, .btn-secondary, .btn-danger, .btn-pill, .btn-add-trip, .plan-trip-use-btn, .new-check-btn, .list-row, .stub,
+      .status-pill, .segmented-btn, .seg button, .client-filter-row button, .trip-chip, .catalog-dl, .modal-close, .is-btn, .td-add-btn,
+      .key-warn-btn, .btn-delete-catalog, .btn-remove-trip, .go-btn, .menu-btn, .eye-btn, .text-link, .active-filter-row button){
+    transition:transform .5s var(--ease-spring), background-color .25s var(--ease-out), color .25s var(--ease-out), box-shadow .35s var(--ease-out), opacity .2s;
+  }
+  body.slick :is(.btn-primary, .btn-secondary, .btn-danger, .btn-pill, .btn-add-trip, .plan-trip-use-btn, .new-check-btn, .list-row, .stub,
+      .status-pill, .segmented-btn, .seg button, .client-filter-row button, .trip-chip, .catalog-dl, .modal-close, .is-btn, .td-add-btn,
+      .key-warn-btn, .btn-delete-catalog, .btn-remove-trip, .go-btn, .menu-btn, .eye-btn, .active-filter-row button):not(:disabled):active{
+    transform:scale(.955);transition-duration:.12s;
+  }
+  body.slick :is(.btn-primary, .btn-pill, .btn-add-trip, .plan-trip-use-btn){
+    position:relative;overflow:hidden;isolation:isolate;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--ink) 86%, #fff), var(--ink));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 10px 20px -10px rgba(0,0,0,.55);
+  }
+  body.slick :is(.btn-primary, .btn-pill, .btn-add-trip, .plan-trip-use-btn)::before{
+    content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;z-index:-1;pointer-events:none;
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,.22), transparent);transform:skewX(-18deg);
+    transition:left .8s var(--ease-out);
+  }
+  @media (hover:hover){
+    body.slick :is(.btn-primary, .btn-pill, .btn-add-trip, .plan-trip-use-btn):not(:disabled):hover::before{left:120%;}
+    body.slick :is(.btn-primary, .btn-pill, .btn-add-trip, .plan-trip-use-btn):not(:disabled):hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 14px 26px -10px rgba(0,0,0,.6);}
+  }
+  body.slick :is(.btn-primary, .btn-pill, .btn-add-trip, .plan-trip-use-btn):disabled{background:var(--disabled-bg);box-shadow:none;}
+  body.slick :is(.btn-secondary, .btn-danger, .list-row, .trip-chip, .is-btn, .catalog-dl, .tab-btn, .td-add-btn, .new-check-btn){position:relative;}
+  /* dark buttons that are meant to be another colour keep it */
+  body.slick .btn-pill.plan-trip-update-btn{background:var(--card-bg);color:var(--ink);box-shadow:0 0 0 1px var(--line), 0 4px 10px -6px rgba(0,0,0,.2);}
+  body.slick .btn-pill.plan-trip-update-btn:disabled{color:var(--muted-2);}
+  body.slick a.btn-primary.mp-wa-btn{background:linear-gradient(180deg, #34e27a, #1fb855);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 10px 20px -10px rgba(31,184,85,.7);}
+  body.slick .btn-secondary{background:var(--card-bg);box-shadow:0 0 0 1px var(--line), 0 4px 10px -6px rgba(0,0,0,.18);}
+  body.slick .btn-secondary:hover{background:var(--surface);}
+  body.slick .list-row{background:var(--card-bg);box-shadow:var(--shadow-card);border-radius:18px;padding:16px 18px;}
+  body.slick .list-row .chev{transition:transform .5s var(--ease-spring);}
+  body.slick .stub{background:var(--card-bg);box-shadow:0 0 0 1px var(--line);}
+  @media (hover:hover){ body.slick .stub:hover{background:var(--surface);transform:translateY(-1px);} }
+  .sl-rip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;}
+  .sl-rip i{position:absolute;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:slRipple .65s var(--ease-out, ease-out) forwards;}
+  @keyframes slRipple{to{transform:scale(1);opacity:0;}}
+
+  /* Segmented controls: one thumb that slides between the choices (its place is set by the JS). */
+  body.slick :is(.seg, .segmented){position:relative;isolation:isolate;}
+  body.slick :is(.seg, .segmented).sl-seg::before{
+    content:"";position:absolute;left:0;top:0;z-index:-1;pointer-events:none;
+    width:var(--sw, 0px);height:var(--sh, 0px);transform:translate(var(--sx, 0px), var(--sy, 0px));
+    border-radius:9px;background:var(--card-bg);box-shadow:0 1px 2px rgba(0,0,0,.08), 0 4px 12px -4px rgba(0,0,0,.18);
+    opacity:var(--so, 0);
+  }
+  body.slick .segmented.sl-seg::before{border-radius:var(--radius-pill);}
+  body.slick :is(.seg, .segmented).sl-seg.sl-seg-ready::before{transition:transform .5s var(--ease-spring), width .5s var(--ease-spring), height .3s, opacity .2s;}
+  body.slick .sl-seg button[aria-checked="true"], body.slick .sl-seg .segmented-btn.active{background:transparent;box-shadow:none;}
+  body.slick .seg button[aria-checked="true"], body.slick .segmented-btn.active{color:var(--ink);}
+  body.slick .client-filter-row button{background:var(--card-bg);box-shadow:0 0 0 1px var(--line);}
+  body.slick .client-filter-row button.active{background:var(--ink);box-shadow:0 6px 14px -8px rgba(0,0,0,.6);}
+
+  /* The result card */
+  @keyframes slCardIn{from{opacity:0;translate:0 22px;scale:.98;}to{opacity:1;translate:0 0;scale:1;}}
+  @keyframes slRow{from{opacity:0;translate:0 8px;}to{opacity:1;translate:0 0;}}
+  body.slick .card{border-radius:28px;padding:18px 18px 10px;}
+  body.slick .card.show{animation:slCardIn .65s var(--ease-out) backwards;}
+  body.slick .card.show :is(.card-top, .ledger > *){animation:slRow .5s var(--ease-out) backwards;}
+  body.slick .card.show .ledger > :nth-child(1){animation-delay:.08s;}
+  body.slick .card.show .ledger > :nth-child(2){animation-delay:.11s;}
+  body.slick .card.show .ledger > :nth-child(3){animation-delay:.14s;}
+  body.slick .card.show .ledger > :nth-child(4){animation-delay:.17s;}
+  body.slick .card.show .ledger > :nth-child(5){animation-delay:.2s;}
+  body.slick .card.show .ledger > :nth-child(6){animation-delay:.23s;}
+  body.slick .card.show .ledger > :nth-child(7){animation-delay:.26s;}
+  body.slick .card.show .ledger > :nth-child(8){animation-delay:.29s;}
+  body.slick .card.show .ledger > :nth-child(9){animation-delay:.32s;}
+  body.slick .card.show .ledger > :nth-child(10){animation-delay:.35s;}
+  body.slick .card.show .ledger > :nth-child(11){animation-delay:.38s;}
+  body.slick .card.show .ledger > :nth-child(n+12){animation-delay:.41s;}
+  body.slick .card-top{gap:14px;margin-bottom:12px;}
+  body.slick .card-img-wrap{
+    width:78px;height:78px;border-radius:20px;background:#fff;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.06), 0 8px 18px -10px rgba(0,0,0,.35);
+    transition:transform .5s var(--ease-spring);
+  }
+  @media (hover:hover){ body.slick .card-img-wrap:hover{transform:scale(1.04) rotate(-1.5deg);} }
+  body.slick .img-edit::after{width:20px;height:20px;line-height:20px;right:4px;bottom:4px;box-shadow:0 2px 6px rgba(0,0,0,.3);}
+  body.slick .brand-name{color:var(--gold);letter-spacing:.16em;font-size:10.5px;margin-bottom:3px;}
+  body.slick .product-name{font-size:18px;font-weight:750;letter-spacing:-.02em;}
+  body.slick .ledger{border-top-color:var(--line);padding-top:10px;}
+  body.slick .ledger-row{padding:6px 2px;font-size:14px;}
+  body.slick .ledger-row .val input{
+    width:98px;font-size:15px;padding:5px 9px;border-radius:10px;background:var(--surface);
+    transition:box-shadow .3s var(--ease-out), background-color .3s;
+  }
+  body.slick .ledger-row.hero{
+    margin:6px 0;padding:11px 12px;border-radius:16px;
+    background:linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 55%, var(--card-bg)));
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  body.slick .ledger-row.hero .val{font-size:17px;font-weight:800;letter-spacing:-.015em;}
+  body.slick .ledger-row.hero .val input{background:var(--card-bg);font-size:17px;font-weight:800;box-shadow:0 0 0 1px var(--line);}
+  body.slick .ledger-row.profit{
+    position:relative;overflow:hidden;margin:6px 0 0;padding:11px 12px 11px 16px;border-radius:16px;
+    background:linear-gradient(95deg, color-mix(in srgb, var(--profit) 17%, transparent), color-mix(in srgb, var(--profit) 5%, transparent));
+  }
+  body.slick .ledger-row.profit::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--profit);}
+  body.slick .ledger-row.profit .val{font-size:16.5px;font-weight:800;letter-spacing:-.01em;}
+  body.slick .stamp{background:var(--gold-soft);color:var(--gold);}
+  body.slick .discount-tag.good{box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--profit) 22%, transparent);}
+  /* While a price is still being looked up, its field shimmers. */
+  @keyframes slShimmer{from{background-position:120% 0;}to{background-position:-120% 0;}}
+  body.slick .ledger-row:has(.price-dots:not([hidden])) .val input{
+    background:linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%) 0 0 / 220% 100%;
+    animation:slShimmer 1.3s linear infinite;
+  }
+  body.slick .status-pill{padding:6px 12px;}
+  body.slick .status-pill[data-status="sold"]{box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--profit) 25%, transparent);}
+
+  /* Lists */
+  body.slick .catalog-item{padding:11px 6px;margin:0 -6px;border-radius:16px;border-bottom-color:var(--line);transition:background-color .25s var(--ease-out);}
+  @media (hover:hover){ body.slick .catalog-item:hover{background:color-mix(in srgb, var(--card-bg) 70%, transparent);} }
+  body.slick .catalog-open{transition:transform .5s var(--ease-spring);}
+  body.slick .catalog-open:active{transform:scale(.98);transition-duration:.12s;}
+  body.slick .catalog-avatar{background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06), 0 4px 10px -6px rgba(0,0,0,.35);}
+  body.slick .catalog-avatar img{object-fit:contain;}
+  body.slick .catalog-title{letter-spacing:-.01em;}
+  body.slick .trip-chip{box-shadow:var(--shadow-card);border-radius:16px;}
+  body.slick .trips-dock{bottom:calc(var(--sl-bar-h) + var(--sl-bar-bottom) + 2px);background:linear-gradient(to top, var(--bg) 55%, transparent);}
+  body.slick .plan-trip-result, body.slick .mp-card{border-radius:20px;box-shadow:var(--shadow-card);}
+  body.slick .mp-card{transition:transform .5s var(--ease-spring), box-shadow .35s var(--ease-out);}
+  @media (hover:hover){ body.slick .mp-card:hover{transform:translateY(-3px);} }
+  body.slick .mp-card-img img{transition:scale .7s var(--ease-out);}
+  @media (hover:hover){ body.slick .mp-card:hover .mp-card-img img{scale:1.05;} }
+
+  /* Sheets glide up over a frosted backdrop, with a grab handle; on a computer they pop in. */
+  @keyframes slSheetUp{from{translate:0 100%;}to{translate:0 0;}}
+  @keyframes slPopIn{from{opacity:0;scale:.94;translate:0 10px;}to{opacity:1;scale:1;translate:0 0;}}
+  body.slick .modal-overlay{background:rgba(6,6,8,.36);-webkit-backdrop-filter:blur(8px) saturate(120%);backdrop-filter:blur(8px) saturate(120%);}
+  body.slick .modal-overlay.open{animation:slFade .3s var(--ease-out) backwards;}
+  body.slick .modal-overlay.open > .modal{animation:slSheetUp .55s var(--ease-out) backwards;}
+  body.slick .modal{
+    border-radius:30px 30px 0 0;padding-top:28px;
+    background:linear-gradient(var(--surface-2), var(--surface-2)) no-repeat center 10px / 40px 5px, var(--card-bg);
+  }
+  body.slick .modal-close{background:var(--surface);transition:transform .5s var(--ease-spring), background-color .25s, rotate .4s var(--ease-spring);}
+  @media (hover:hover){ body.slick .modal-close:hover{rotate:90deg;} }
+
+  /* Splash: the logo sharpens out of a glow, then the whole thing lifts away. */
+  body.slick #splashScreen{
+    background:radial-gradient(60% 45% at 50% 50%, rgba(216,184,116,.16), transparent 70%), #000;
+    animation:slSplashOut 2.7s var(--ease-out) forwards;
+  }
+  body.slick #splashLogo{animation:slSplashLogo 2.7s var(--ease-out) forwards;}
+  @keyframes slSplashLogo{
+    0%{opacity:0;transform:scale(.86);filter:blur(14px) drop-shadow(0 0 0 rgba(216,184,116,0));}
+    32%{opacity:1;transform:scale(1);filter:blur(0) drop-shadow(0 0 28px rgba(216,184,116,.45));}
+    70%{opacity:1;transform:scale(1.01);filter:blur(0) drop-shadow(0 0 12px rgba(216,184,116,.2));}
+    100%{opacity:0;transform:scale(1.18);filter:blur(8px);}
+  }
+  @keyframes slSplashOut{0%,74%{opacity:1;visibility:visible;}100%{opacity:0;visibility:hidden;}}
+
+  /* Desktop scrollbars */
+  @media (hover:hover){
+    body.slick ::-webkit-scrollbar{width:10px;height:10px;}
+    body.slick ::-webkit-scrollbar-thumb{background:color-mix(in srgb, var(--muted-2) 45%, transparent);border-radius:10px;border:3px solid transparent;background-clip:content-box;}
+    body.slick ::-webkit-scrollbar-track{background:transparent;}
+  }
+
+  /* New look on the computer layout: the sidebar keeps its place, the pill runs down it. */
+  @media (min-width:1000px){
+    body.slick.pc{padding-bottom:0;}
+    body.slick.pc .tabbar{
+      left:0;right:auto;top:0;bottom:0;max-width:none;margin:0;border-radius:0;padding:22px 14px 18px;gap:2px;
+      background:linear-gradient(180deg, #131316, #0a0a0c);-webkit-backdrop-filter:none;backdrop-filter:none;
+      box-shadow:inset -1px 0 0 rgba(255,255,255,.06);
+    }
+    body.slick.pc .tab-btn{border-radius:12px;padding:10px 12px;gap:12px;font-size:14px;color:#a1a1a6;}
+    body.slick.pc .tab-btn svg, body.slick.pc .tab-btn.active svg{stroke:#8e8e93;animation:none;}
+    body.slick.pc .tab-btn.active{color:#a1a1a6;}
+    body.slick.pc .tab-btn.pc-cur{background:transparent;color:#fff;}
+    body.slick.pc .tab-btn.pc-cur svg{stroke:var(--nav-accent, #fff);animation:slPop .55s var(--ease-spring);}
+    body.slick.pc .tab-btn:active{transform:scale(.97);}
+    body.slick.pc .sl-tab-ind{background:rgba(255,255,255,.09);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07), 0 6px 18px -8px rgba(0,0,0,.8);}
+    body.slick.pc .trips-dock{bottom:0;}
+    body.slick.pc .topbar{margin-left:auto;margin-right:auto;padding:14px 0 2px;}
+    body.slick.pc .search-row input{height:58px;}
+    body.slick.pc .modal{border-radius:26px;padding-top:22px;background:var(--card-bg);}
+    body.slick.pc .modal-overlay.open > .modal{animation:slPopIn .42s var(--ease-out) backwards;}
+    body.slick.pc .home-tile:not(.wide){min-height:176px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    body.slick *, body.slick *::before, body.slick *::after{animation-duration:.01ms !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+    body.slick #homeView > h1{animation:none;}
+  }
 </style>
 </head>
 <body class="dock-open" data-tab="home">
+<script id="slickBoot">/* New look preview: on before the first paint (see "New look" in the CSS) */try{var slq=new URLSearchParams(location.search).get('look');if(slq!==null)localStorage.setItem('kickbros_look',/^(0|off|classic|old)$/i.test(slq)?'classic':'new');if(localStorage.getItem('kickbros_look')==='new')document.body.classList.add('slick','sl-booting');}catch(e){}</script>
 <div id="splashScreen" aria-hidden="true">
   <img id="splashLogo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAx0AAAKkCAMAAABS9aKoAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAABXUExURQAAAP///5GPkJGNjo2LjJCQkJKOj5WRko+MjZeTlJOPkJGRkZaSk46LjJKPkJOQkZaTlJiVlpqXmJyZmp2am5uYmZmWl5eUlZSRkpCNjpWSk5GOj4+Pj+z+jMYAAAABdFJOUwBA5thmAAAAAWJLR0QB/wIt3gAAAAlwSFlzAAALEwAACxMBAJqcGAAAAAd0SU1FB+oIEwEHEFrjzWAAAAABb3JOVAHPoneaAAAWxUlEQVR42u2c25KlZRFEwcOoKAPDGfH9n1MClWiGGeg9dtXKzMp1ixH7Xyvri4YbP/qolFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaW8NB+nQQdNGoBuowG9wuU16WbpfQ/OlDMc3e1Y7oNb0dXOBY9If2Ivutep2Ikb5G5GlzoTOn+LtN3oRiciX9skZDq6z4HEd5cxH49uk963+9juR2eJjtuZrCekk+SW7Vj2K9I9QrN2sIAh6RaJTbtayJR0icCkXS5kTLpCWs/OFzQn3SCrZidMGpQOkNSyM4ZtStvHhOSh++etSrundNSAXiBsVto8o6IQ9AhJw9LeCQ3VoHeImZa29i8oCT1Fxri0s3s/Xeg1Aualjb3riUMP4j4w7WsdzwB6EuuFaVvjdC7Qq/huTLvahrOCHsZ1ZNrVtZsb9DaWM9OmntUcodcxHJr2dGxmCz2Q29S0pWEyZ+iFzKamLf2KmUOP5DQ27ejWKwB6JqO1aUezXBnQS7nsTRtaxcqB3spjcdrPKFUY9FwOk9N+RqnSoPfS35y2swmVCL2Y/Oi0nUunTOjNxGen3TwqBUPPJr077WYRKRp6OOXhaTeLSNnQy+kuT5sZJMqH3k52etpMv9AF6PVEt6fF5AMdgd5Pc33aSzzPHegFJeenvbTrXILeUHB/Wku7zi3oEfUOgLZSbnMOeka5C6CthNMchB5S7QRoK90yJ6Gn1DoC2km1y1noMaWugHZS7XIXek2lK6CdRLNcht5T6AxoJ80qt6EX1bkD2kkyynH+QG+qcgm0kWCSYnoV7TBfpHxsehbNMB6k/AQ9rMYx0EZyQcp/oJeVOAbaSK1H+S/0tBLXQBuJ5Sg/Q4+rcA60kVaN8gR6Xv4eaCGpGOWX0APjF0H7KLUob0EPjF8E7SOUovwKemL6JGgfnRLlHdAjwzdB+8iEKO+CXhk+CtpHpUN5N/TO7FXQPiodynugh0avgvYRyaDSZNTLLQafj/bRqKCXZNTQLwdUjfaRiCCbZFbULsd6L9pHoYF4kVldwyB7qWgfgQQOQWadHYusZKJ9BBK49Bj1Nm0ynIj24Qs45Rh1d40y2If2wQO41Rj1980yE4f2of0dY4w2MO5y/nX0ChYy+Ia56j1j79titoRrmaveM/bGKXYfCO0KJaF9UHnfEgs9HOMc1R5xtw2xU8Qwz03rEXXXDntR7PrctJ4wd+2w28Ur0EnpCXHTDPtpnAqdlJ4Q96wAtHFqdNF5wtsyApTHJ9JF5wFtxwZcIJtKF537OOhELp0OKve/yBUqWXQ6qNw/HQqZLEIdVO7jkAjlkOqecR+HSCqDVjU+pi8US79WhU/ZNxdqT/ts+3rZiwWj3dblaZ9tXyt5tWK02ro77bOs6+Qu2IxW21anfXZtjdQlq9Fm2+a0z6qsj7loN1psW5z22XS1EdctR4ste9M+m6424rrlaLFlb9pnUdXFW7kd7bWsTfvsmZpoa9ejtZataZ81UQ9r+X601q407bPlaSFtEJDW2pWmfZY0HZwtEtJWu860z46lgbJJQ9pq15n22bE0UHaJSFutKtM+K5L6xj4ZaalVY9pnw1Fe2KkjLbVqTPssKKr7epWknVaFaZ95Q3Fdt5S006ow7TNvKK5r15J22vSlfcYFtW0NY9JOm760z7SftKxlTlppU5f2GdZTdjXtSStt6tI+s3bCqrZFaaNNW9pnVE7X1DgpbbRpS/uMysmKWiellRZtaZ9JN1lR76i00aIs7TOopurpXpU2WpSlfebMRDX9u9JCi660z5iYpmVCWFpo0ZX2mfKSlMwoSwstutI+U16KjiFpaZ97qpOPQ8UxpS3tc061j8MpLi20p0r7jEjpGUbVpYX2VGmfCSc5QZg7SRNN+zhmudM00HTycfyRllMg8GbOmE4+DgE9Ae5EjTPt45jnTNW0++njWOBM1rAD6uPY4EzXsAvq49jgTNisE+rjWOFM2agbmnwcwhuuc6Zs0g31cWxxJW3QEfVxrHGlbdAV9XGscSVuzhn1cexxpW7MHfVxLHIlb8ohTT4O4fkgruQNOaQ+jlWu9M24pD6OXa4EzjilPo5drhSOuKU+jmWuJE44pj6OdY40DrimPo59jkT2P6fJxyE8HMuRyPbn1MdBcKSy/T31cRAcyex+UH0cCEc6m19UHwfDkdDeJ9XHAXGktPVNTT4O4c0EOFLa+ab6ODCOpHY+qj4OjCOtja+qj4PjSGzfs+rjADlS2/auJh+H8F4a/OlIbde76uMguVLb9LD6OFCu5Da9rD4OlCu9PU+rj4PlSnDL2+rjgLlS3PG4Jh+H8lY6XClueFx9HDhXkvtdVx8Hz5XmfufVx4FzprndffVx8JyJ7nZgfRwCnKludmGTj0N6JynOVPe6sD4OCc5k9zqxPg4F7mS3OrE+DgnudHc6sT4ODe6ENzLt4xDhTnkf0z4OEQ6ltxH9c1+HCIfK24j2cahwKL2LZx+HDIfam2j2cchwKb6HZR+HDpfiW2j2cQhxqb6FZV+HDqfqO0j2cQhxKr+BYx+HEqfy6zv2cShxq7+8Yx+HFLcGUFfs45Di2ADqin0dUhwbQNywj0OKawtoC/ZxaHFtAWnBPg4tzk2gLNjHIca5DZT9+jjEOLeBsN/g43BYRo97G+jq9XGIcXADWb0+DjUOjqCq18ehxsUVRO36OOS4uIKoXR+HGidn0JQbfBwes+hxcgVJuT4OOW7OoOjWxyHH0RkE3fo49Di6g55bH4ceV3fQc+vjkOPsEHJqfRxyvPgQr2ijOXO171H58lzuDiGm1sehx4sPYfOn43F1ra9R+fBgLi8hZdbHocfpJaTM+jj0OD2Fklgfhx63pxASG3wcVpMocXwKHbE+Dj2uTyEj1sehx/kpZMT6OOToFipefRxydIvnJxD5jPxFVOgWz2+g8RUHBlGhWzwQQeIjLgwiQrd4oILCN9wYRIOO8UAGhW+4sYcGHeOBDgKfcGUPCTrGAyH4L7izhwId44ES+AecGgSnYzzUgv79U3vgdIyHYsA/f2wPmo7xUA3456/twdIxHuvB/vq9PVC6xmNB0B8/OAdJ13gwCfnbN/fg6BiPNgF/+ugeFB3j4SrgT1/dA6KP4+Es3C/f3QNh8m1Yj9HHcZ7Rt+E9Rh/HcWbfhvkYkFcH0WD4bbhv0cdxmOm3Yb8F49VBBBh/G/5b9HHcZP5pJGzRx3GRjbeRsEUfxzlWnkbGFvtiHYRk6WmEbJH0ODIWGWTtaaRMsS7WRRgWX0bOFH0c+ew+jKQp+jiS2X8XWVP0ceQBvYnAJVbVjDeBL86I4SFW2VQz3oQ+OR+Gh9hlU813E/rkbBjeYZtFN99R6JuzYXiHdfbcjEehj86F6R3WWZMzHoU+OhOmZwDYsjNehb46E6ZnINiy852FvjoPhkeAWNLz3YU+Ow+GR6DY0fPdhT47C4Y34FjxMx6GPjwDpicA2TA0Xoa+PAOmJyBZMDSehr48fYYHgFlQ9N2GPj15hvvjzDv6jkPfnjrD+QUYl/Rdhz4+cYbrSzCtaTwPfX7STMfXoI8D+HR7pturYPs4+u9VGMPlz+A7EX2BstAnlYPvSPQNqkJfVBC+K9FHqAl9T1EY70TfoSL0OWVhPBR9iHrQxxSH71T0KapBX1IgvmvRx6gFfUeR+O5Fn6MQ9BGl4jsZfZEy0CeUi+9o9E2qQF9QMMar0VepAn1CwfiORh+lGvQlBeK7Fn2MotAHlYTvTPQVSkOfVQa+A9H3pw99W/b4bkOfngn0gVnjOwt9dkbQR+aK7yL0xblBX5ohvmvQx+YIfW1m+C5BH5or9MUZ4bsCfWTO0FdngvEC9IWZQ1+eAcb16evyhz4+eXzT06eVAX1/0vh2p88qBvoEdfGNTt9UEvQViuJbnD6oMOhDVMQ3N31NgdDHKIdvavqUIqHPUQvfzvQdpUJfpBC+lekjyoW+SRl8G9MnFA19lhr4BqbvJx36MgUwrktfTz70ceL4pqVP5wL0dcL4hqUP5wj0gZL4ZqWv5gx/oW8UYzCq75eXt6CvFMK3KH0wx6APlcA3J30t56BPFcA3Jn0s96BvdR3flPSpnIQ+1118Q9J3chT6YDfxzUhfyVnok93DNyJ9I5ehr3aJFrSCfhXHxm0/V/o8jBPTZlfo83BMS6tdos/DrCqtdo4+D5+gtNpN+j4sYtJmd+nzkA9Jm92mz0M6Im12nj4P3YK0Wflo84HQpmb1aLXyE30eiulotfI//trn8WE01Qn6PLSq0Wbll/R1CCWjzcqv6PNQ6fU3Wq28gz4PjVi0WnknfR4KqWi18j76PPBQtFl5P30ecCbarPwmfR5kI9qs/A59HVyhT2i18rv0eVB5aLXyDPo8mDq0WXkWfR5EG9qsPJO+jv0ytFl5Pn0ey1los/IIfR6rUWiz8hh9HZtJaLXyIH0ee0Vos/IwfR5bPWiz8gH0dezUoM3KB9HnsdGCNisfSJ/HfAnarHwwPYrpDmYhylN6Fc1Q3kvPYjKCVYXya3oYxo/DqbInrpchH2DjcRhlNsX1NsT1dx6HS2VfXK9D237c36qyL6bXoS2/9KfDJbMxrvchrL73OCwyW2N6ILLiq4/DobM3piciqr38OOQz2+N5I5LS649DvrM9nkciKb0g7hbaHssrUVTe0DYLHYDlmcgJQ49Du3QAnoei5ks9DuXSEVheipYt+DiEU2dgeStKrujjkE0dguWxKLluCPulTsHwWIRM6ceh2joGw3OR8dyx9Wudg+O9iGgqPA7J2EE4XoyGpcTjUIwdhOPJSEiKPA7B2kkY3oyAos7j0MudhOPV8IYrnhpfcRu/q8H9ljRVvuMyhmcD64k9Dq3eaRgeDion9ziUesdheDmonN7jUAoeh9/pgGpLimKfcxi/2wHNlgTVvucwfsdDeak+DpXiifhdD6Sl+zhEkkdidz6IlPTj0Ggeid8BIVLSj0OieSR+F4RIaT8OieiR2J0Q4bSj9nfdT7uK2wkhTjtmyt92lBe/oVe0kev/X5f21x3F7ooAJf3HoZA9EbszApQMHodC90Ds7ghQcngcCuEDcTukfaN5KYuPPInbJQFGFn86FMrnYXdKeUYu33kRt1uKE/L50oO4HVOakNGnHsTsmNKEnL71IC99TPhCVj5WH3uQvo6k14HXTyNtHyefF38ceP000vYx8nn5x8HnDyNtHh+ficfB988ibR0bn5nHwQ8QRdo4Lj5Tj4NfIIm0bVx85l4HPkESYduY6Aw+DnyCJMKmcdHp67AgbBobnT4PB8KW8dHp8zAgbBgjnT4PfcJ2cdLp85AnbBYnncnXQe8QQtgqVjp9HuqEjeKl09chTtgoZjp9HtqEbeKm0+chTdgkdjp9Hsr8I2sRvwPr81AmaxC/+5p8HfQa/mQNYmjT5yFM1h6ONn0dumTtYWnT56FK2ByeNn0eooStYWrT56FJ2BiuNn0ekoRt4Woz+Tr6PD6YsClsbfo6FAmbwtemz0OQsCWMbfo89Agbwtmmz0OOsB2sbfo81AhbwVunz0OMsBHMdfo8tAjbwFxn8nXQ0zgSNoG7Tl+HFGET2Ov0eSgRtoC/Tp+HDmkDBOj0eciQ1j9Bp89DhbT8ETp9HiKk1Y/Q6esQIa1+hk6fhwZp8UN0+jwkSGufotPnIUBc+hidPg+euPI5On0eOC/e/VWYUJCKiJYRcdmDfPo6aOKyJ/n0ebDkVY/y6fNAyYue5dPnQZLXPMynzwMkL3l9fNzUySue5tPngREYPM2nrwMjsHecUJ8HRWDuOKE+D4jE2nFCA05qfpokxo4TmpCSE1QksXWc0IiVnqEeianjhGa0BBXFiAydZzTjJaioRWToPKMZL0VHKSI75xkNiUlK6pCZOc9oykzTUoXMynlGY2qimhKENg5UGnNT9RQgNHGg0pycqidOauJApUE7WVGY1MKBSpN6uqYoqX0TnQb1hFVBYvMmOk36KbtixNZNdBoVlJZlyI2b6DRrKC2LkNs2UmpWUdt2n+C0kVLDjuK6yySXjZSallT3TYhLa4240T4rkvLC/m1prRk52mfHUt/YPS2tNSNH+yxpGih7h6W9Zuxony1PA2XnrLTXkB7tsybq4OxblfYa0qN99kwtpF2b0mJDfrTPoqqHtWVRWmxKkPbZdDXRNuxJm00Z0j6bri7efj1psylD2mdV1kbcrCZtNqZI++za+phbtaTVxhxpn2VdH3OjkjopY8WWfI3UXToKhcw1WxJ2cvfIKNQx12zL2EreIKJSxWC1JWMve/mEUhGD1baUzfTFC0o1DFZbczbTF86nljDZbU3azV81nlzBZLc9a7sAkun0+kXL7Wn7FdALJ5gvWm5P2zCBXDfBeNl2e96ODaSiSbbLtlsUt4ygk0yzXLjeorllBJFgquXC9TbVPSsI1NLtlu636W6aAU6lnC3db1XetQMZSjpavOCmvG0ILpN2s3jBVXvfEkwj9WL5hqv6xin2A+kHyzfc9X/Cp7SbdB2L0zmguBvAucVeGpNcBxSXC1jHWMniE+uC43IC7xrjTZxaXXDcbmCeg3gaoqVOSC43cO4x2cKv0w3L5QhPeE27aWQwvZsbltsV/IIMFjCudERzO4NRkUF1+0ZXPLc7OCQZdA5JdMVzPcQTPnmL12/x2edvvvjyq6+++vLrb7797vX337/+/M2bN9++efPNN9/+87PXP/zww+vvfvxffP3lE7548+M/eZRPBx0zj+aM6HqJ8lzo5fdugvbRKVGeC7383k3QPkIpyvOgd188CdpHqUV5DvTqmxdB+0jFKM+AHn3zHmghsRzl96An3z0H2kitR/lN6MGXr4E2kgtSfgN67u1joI30ipT3Q6+9fQu0kV6R8l7osddvgTYSTFLeAz31/inQRopNyjuhhwYugTaSjFLeAT0zcge0k2iW8hb0yMwZ0E6qXcovoCeGroB2kg1TnkAPTB0B7SQbpjyBHpg6AtpJt0z5GXpe7gRoK+U25SfoccELoK2k45SPXS7ksjtVp5gcyGl5rs916Fnh9Wkv+UCnoUelx6e99Asdhp4Un54WM0h0FnpRgelpM4dGJ6HnlFieNrOIdBB6TJHdaTeTTMegp1SZnXZz6XQKekiZ0Wk5n1J3oGcU2py28yl1BXpFpc1pO6NUJ6AnFFuc9rOKFQ89oNrgtJ9XrXDo+fTmpg3deuVCb6c49iva0a5YKPRymlvTjobJEqF3U12atrSMFgY9mu7QtKVltCzozZR3pj1Ns8VADya+Mm1qGy4Cei75jWlX43Tu0FsZTEy7Orezhh7KY2Da1rueK/RKNvPSvu79HKE3MhqXNvYvaAY9kNe0tHNAQiPoeeyWpa0jInpAb+O4K+0dklEeehjTVWnzmJDK0Kv4bkq7B6UUhZ7EelHaPiqmHvQe/yf/ar+XhK4pBT1GxJp0g7igGtBLpGxJVwhMSkOvEDUkXSKzKgY9QdqMdIvUrp0yY0O6R3DarhiwIJ0kOm4HdF+PzhIfuONZb0eXyS/c2ayHo/vcqNzBXFejG50J3ak8F6NLnYp9diLjtehe54IfmiZiKbrayejRk6SNRNe7Wz5nh/B56I6H89MNu0zsTHSzO6VLKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKaWUUkoppZRSSimllFJKKQXm33fAvQMMr2WJAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTA4LTE5VDAxOjA2OjQ0KzAwOjAwjZxnQQAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0wOC0xOVQwMTowNjo0NCswMDowMPzB3/0AAAAodEVYdGRhdGU6dGltZXN0YW1wADIwMjYtMDgtMTlUMDE6MDc6MTYrMDA6MDCbaYpRAAAAAElFTkSuQmCC" alt="">
 </div>
@@ -3517,6 +3947,10 @@
       <div class="field">
         <label class="ct-check"><input type="checkbox" id="setPcLayout"><span>Computer layout</span></label>
         <p class="settings-note">A wider layout with a sidebar. It comes on by itself on a computer (a mouse or trackpad and a window at least 1000px wide); phones and tablets get the normal layout. Untick it to use the phone layout on this computer. You can also put <b>?pc=1</b> or <b>?pc=0</b> on the end of the site’s address.</p>
+      </div>
+      <div class="field">
+        <label class="ct-check"><input type="checkbox" id="setSlick"><span>New look (preview)</span></label>
+        <p class="settings-note">A smoother, more polished look: a floating tab bar, screens that glide in, buttons that spring and ripple, sliding switches, sheets that rise up. It only changes how the app looks and moves, never a price or figure, and only on this device. Untick it to go back. You can also put <b>?look=new</b> or <b>?look=0</b> on the end of the site’s address.</p>
       </div>
 
       <h3>Another device</h3>
@@ -8558,6 +8992,213 @@
   })();
   el('setPcLayout').addEventListener('change', e => pcSet(e.target.checked));
   el('pcOffBtn').addEventListener('click', () => pcSet(false));
+
+  // ---- New look (a preview, per device; the CSS block "New look" does the styling) ----
+  // 'new' or 'classic' in localStorage, nothing saved = the classic look. The #slickBoot script
+  // right after <body> puts the class on before the first paint; this adds the moving parts: the
+  // tab bar's sliding pill, screens and lists coming in, ripples, the Home tiles' tilt, sliding
+  // segmented controls, the frosted top bar and the greeting. Looks only: a figure that changes is
+  // faded in where it is, never rewritten. Wrapped so that nothing in it can stop the app starting.
+  (function slickInit() {
+    try {
+      const KEY = 'kickbros_look';
+      const body = document.body, nav = document.querySelector('.tabbar');
+      const mq = q => !!(window.matchMedia && matchMedia(q).matches);
+      const reduce = () => mq('(prefers-reduced-motion: reduce)');
+      let on = false, mo = null, raf = 0, ind = null, prevActive = new Set(), entering = null, sawList = false;
+      const lastText = new WeakMap(), pendingText = new Set();
+
+      // "Good evening · Saturday 26 December" above the Home heading (London time, like the trips).
+      const greet = document.createElement('div');
+      greet.className = 'sl-greet';
+      greet.innerHTML = '<i></i><span></span>';
+      function slGreet() {
+        try {
+          const now = new Date();
+          const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hourCycle: 'h23' }).format(now);
+          const part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
+          const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+          greet.lastChild.textContent = part + ' · ' + day;
+        } catch (e) { greet.lastChild.textContent = ''; }
+      }
+
+      // The pill behind the chosen tab (the exact screen in the computer layout's sidebar).
+      function slPlaceInd(instant) {
+        if (!ind) return;
+        const wide = body.classList.contains('pc') && mq('(min-width:1000px)');
+        const b = nav.querySelector(wide ? '.tab-btn.pc-cur' : '.tab-btn.active');
+        if (!b || !b.offsetWidth) { ind.style.opacity = '0'; return; }
+        if (instant) ind.classList.toggle('sl-ready', false);
+        ind.style.cssText = 'opacity:1;--x:' + b.offsetLeft + 'px;--y:' + b.offsetTop + 'px;--w:' + b.offsetWidth + 'px;--h:' + b.offsetHeight + 'px';
+        if (instant) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.toggle('sl-ready', true)));
+      }
+
+      // Segmented controls (.seg / .segmented): the container's ::before is the thumb, moved here.
+      // Every class change is guarded (toggle with a force), or this would wake its own observer.
+      function slSegs() {
+        document.querySelectorAll('.seg, .segmented').forEach(box => {
+          const cur = box.querySelector(box.classList.contains('segmented') ? '.segmented-btn.active' : 'button[aria-checked="true"]');
+          if (!cur || !cur.offsetWidth || box.offsetParent === null) { box.classList.toggle('sl-seg-ready', false); return; }
+          const v = cur.offsetLeft + ',' + cur.offsetTop + ',' + cur.offsetWidth + ',' + cur.offsetHeight;
+          if (box.dataset.slSeg !== v) {
+            box.dataset.slSeg = v;
+            box.style.setProperty('--sx', cur.offsetLeft + 'px');
+            box.style.setProperty('--sy', cur.offsetTop + 'px');
+            box.style.setProperty('--sw', cur.offsetWidth + 'px');
+            box.style.setProperty('--sh', cur.offsetHeight + 'px');
+            box.style.setProperty('--so', '1');
+          }
+          box.classList.toggle('sl-seg', true);
+          if (!box.classList.contains('sl-seg-ready') && !box.slReadySoon) {
+            box.slReadySoon = true;   // shown (again): jump into place first, slide after that
+            requestAnimationFrame(() => requestAnimationFrame(() => { box.slReadySoon = false; if (box.offsetParent !== null) box.classList.toggle('sl-seg-ready', true); }));
+          }
+        });
+      }
+
+      // A screen coming in: its first 16 visible items rise one after another (CSS .sl-st).
+      const ENTER = ':scope > :is(.sl-greet, h1, .sub, .view-header, .list-row, .img-search, .catalog-search, .client-filter-row, .lb-sec, .mp-head), '
+        + '.trip-widget, .home-tile, .catalog-item, .plan-trip-result, .mp-card, .ct-card, .lb-book';
+      function slMark(view) {
+        let i = 0;
+        view.querySelectorAll(ENTER).forEach(n => {
+          if (i < 16 && n.offsetParent !== null) { n.style.setProperty('--sl-i', i++); n.classList.toggle('sl-st', true); }
+          else n.classList.toggle('sl-st', false);
+        });
+      }
+
+      // A figure on a price card that has just changed fades up into place.
+      function slTick(n) {
+        const txt = n.textContent, prev = lastText.get(n);
+        lastText.set(n, txt);
+        if (prev === undefined || prev === txt || reduce() || n.offsetParent === null || !n.animate) return;
+        n.animate([{ opacity: .15, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 440, easing: 'cubic-bezier(.22,1,.36,1)' });
+      }
+
+      function slFlush() {
+        raf = 0;
+        if (!on) return;
+        const active = new Set(document.querySelectorAll('.view.active'));
+        active.forEach(v => {
+          if (prevActive.has(v)) return;
+          entering = { view: v, until: performance.now() + 1600 };
+          if (v.id === 'homeView') slGreet();
+          slMark(v);
+        });
+        prevActive = active;
+        // A list drawn a moment after its screen opened (it waited for the database) still comes in.
+        if (sawList && entering && active.has(entering.view) && performance.now() < entering.until) slMark(entering.view);
+        sawList = false;
+        pendingText.forEach(slTick);
+        pendingText.clear();
+        slPlaceInd(false);
+        slSegs();
+      }
+      function slObserve(list) {
+        for (const m of list) {
+          if (m.type !== 'childList') continue;
+          sawList = true;
+          const t = m.target;
+          if (t.nodeType === 1 && t.id && t.closest('.ledger-row .val')) pendingText.add(t);
+        }
+        if (!raf) raf = requestAnimationFrame(slFlush);
+      }
+
+      // Ripples where a button is pressed.
+      const RIP = '.btn-primary, .btn-secondary, .btn-danger, .btn-pill, .btn-add-trip, .plan-trip-use-btn, .list-row, .home-tile, .tab-btn, '
+        + '.go-btn, .is-btn, .trip-chip, .td-add-btn, .new-check-btn';
+      document.addEventListener('pointerdown', e => {
+        if (!on || e.button > 0 || reduce()) return;
+        const host = e.target.closest && e.target.closest(RIP);
+        if (!host || host.disabled) return;
+        const r = host.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.2;
+        const wrap = document.createElement('span'), dot = document.createElement('i');
+        wrap.className = 'sl-rip';
+        wrap.setAttribute('aria-hidden', 'true');
+        dot.style.cssText = 'width:' + size + 'px;height:' + size + 'px;left:' + (e.clientX - r.left - size / 2) + 'px;top:' + (e.clientY - r.top - size / 2) + 'px';
+        wrap.appendChild(dot);
+        host.appendChild(wrap);
+        setTimeout(() => wrap.remove(), 700);
+      }, { passive: true });
+
+      // Home tiles lean towards a mouse and light up under it.
+      document.addEventListener('pointermove', e => {
+        if (!on || e.pointerType !== 'mouse' || reduce()) return;
+        const t = e.target.closest && e.target.closest('.home-tile');
+        if (!t) return;
+        const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        t.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+        t.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+        if (!t.classList.contains('wide')) {
+          t.style.setProperty('--ry', ((x - .5) * 8).toFixed(2) + 'deg');
+          t.style.setProperty('--rx', ((.5 - y) * 8).toFixed(2) + 'deg');
+        }
+      }, { passive: true });
+      document.addEventListener('pointerout', e => {
+        const t = e.target.closest && e.target.closest('.home-tile');
+        if (t && !t.contains(e.relatedTarget)) { t.style.removeProperty('--rx'); t.style.removeProperty('--ry'); }
+      }, { passive: true });
+
+      const slScroll = () => { if (on) body.classList.toggle('sl-scrolled', window.scrollY > 6); };
+      window.addEventListener('scroll', slScroll, { passive: true });
+      window.addEventListener('resize', () => { if (on) { slPlaceInd(true); slSegs(); } });
+      document.addEventListener('visibilitychange', () => { if (on && !document.hidden) slGreet(); });
+
+      function slApply(v) {
+        on = v;
+        body.classList.toggle('slick', v);
+        el('setSlick').checked = v;
+        if (v) {
+          if (!greet.isConnected) el('homeView').querySelector(':scope > h1').before(greet);
+          slGreet();
+          if (!ind) {
+            ind = document.createElement('span');
+            ind.className = 'sl-tab-ind';
+            ind.setAttribute('aria-hidden', 'true');
+            nav.prepend(ind);
+          }
+          document.querySelectorAll('.ledger-row .val[id], .ledger-row .val [id]').forEach(n => { if (!lastText.has(n)) lastText.set(n, n.textContent); });
+          if (!mo) {
+            mo = new MutationObserver(slObserve);
+            mo.observe(body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-checked', 'hidden'] });
+          }
+          prevActive = new Set();   // the screen that's open now comes in too
+          slScroll();
+          requestAnimationFrame(() => { slPlaceInd(true); slFlush(); });
+        } else {
+          if (mo) { mo.disconnect(); mo = null; }
+          body.classList.toggle('sl-scrolled', false);
+        }
+      }
+      function slSet(v) {
+        try { localStorage.setItem(KEY, v ? 'new' : 'classic'); } catch (e) { /* private mode */ }
+        slApply(v);
+      }
+
+      // ?look=new / ?look=1 switches it on, ?look=0 / ?look=classic off (#slickBoot has already
+      // read it before the first paint); then it's taken off the address.
+      let saved = null;
+      try {
+        const q = new URLSearchParams(location.search);
+        if (q.has('look')) {
+          localStorage.setItem(KEY, /^(0|off|classic|old)$/i.test(q.get('look')) ? 'classic' : 'new');
+          q.delete('look');
+          history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+        }
+        saved = localStorage.getItem(KEY);
+      } catch (e) { /* ignore */ }
+      if (body.classList.contains('sl-booting')) {
+        // The Home tiles rise as the splash lifts, not behind it.
+        if (!reduce()) body.style.setProperty('--sl-boot', '1900ms');
+        setTimeout(() => { body.style.removeProperty('--sl-boot'); body.classList.toggle('sl-booting', false); }, 3600);
+      }
+      slApply(saved === 'new' || body.classList.contains('slick'));
+      el('setSlick').addEventListener('change', e => slSet(e.target.checked));
+    } catch (e) {
+      console.error('New look', e);
+    }
+  })();
 
   // ---- home trip widget ----
   // Trip dates are plain calendar dates, so "today" is taken in Europe/London rather than from a

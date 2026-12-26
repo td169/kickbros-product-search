@@ -93,6 +93,38 @@ in Settings, the `pc-cur` line in `switchTab`, and the `pcApply`/`pcInit` block 
   tablet left on the phone layout); the phone at 430px identical with it on and off; the usual
   suites unchanged (they now run with it on, in a narrow window).
 
+### New look (a preview, off unless chosen; since 2026-12-26)
+
+User, 2026-12-26: "i wont make this permanent but i want to see how much more visually slicker…
+full creativity". A skin over the whole app, per device: `localStorage` `kickbros_look` is `'new'`
+or `'classic'`, nothing saved = classic. Switched by Settings → Layout → "New look (preview)" or
+`?look=new` / `?look=0` on the address. **Looks only**: no figure, text or behaviour changes; a
+changed figure on a price card fades in where it is (Web Animations on opacity/transform, never
+`filter`, so the privacy blur can't flash clear), and its text is never rewritten.
+- `body.slick` (put on before the first paint by the tiny `<script id="slickBoot">` right after
+  `<body>`; it has an id so the inline-script syntax check's `<script>(.*)</script>` regex skips
+  it) redefines the colour variables (warm paper / champagne `--gold`, dark too) and adds: a
+  floating glass tab bar with a pill that slides to the active tab (`.sl-tab-ind`; down the
+  sidebar in the PC layout), screens that slide in with their first 16 items one after another
+  (`.sl-st` + `--sl-i`), spring presses and ripples (`.sl-rip`), Home tiles that tilt and light
+  up under a mouse, segmented controls whose thumb slides (the container's `::before`, placed by
+  `--sx/--sy/--sw/--sh`), bottom sheets that glide up (pop in on a computer), a frosted top bar
+  once scrolled, a greeting above the Home heading (London time), a spinner in the check button
+  while a check runs, shimmer on a price still being looked up, and a new splash.
+- The JS (`slickInit`, after `pcInit`) is one try/catch, so it can't stop the app starting. One
+  `MutationObserver` on `body` (class/aria-checked/hidden, child lists) runs one flush a frame;
+  every class change inside it is `classList.toggle(x, force)`, because `add`/`remove` record a
+  mutation even when nothing changes, which would wake the observer forever.
+- Entrance animations use the `translate`/`scale` properties and `backwards` fill, not
+  `transform` with `both`: a transform left on a `.view` would make it the containing block of
+  its `position:fixed` children (the plan-trip progress bar).
+- **To remove it**: the CSS block headed "New look" at the end of `<style>`, `#slickBoot`, the
+  "New look" field in Settings and the "New look" JS block after `pcInit`.
+- Tested headless (2026-12-26, 430px and 1440px, light and dark): the pill on every tab (and on
+  Home for Settings), tiles shown once in, the dock above the bar, the plan-trip thumb sliding to
+  Luxury, the New trip sheet, off from Settings and after a reload; the classic look
+  pixel-identical to before with it off.
+
 ### Two independent data-acquisition paths, chosen per brand
 
 `BRANDS` (top of the script) maps each domain to a `build(url)` function that derives the
