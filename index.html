@@ -403,6 +403,14 @@
   /* The brand filter only filters the Catalog, so its button only shows there. Hidden rather
      than removed, so the top bar keeps its height and nothing below jumps between tabs. */
   body:not([data-tab="catalog"]) .menu-btn{visibility:hidden;}
+  /* The top bar only ever holds that button (Catalog) and "New product" (Prices, once a check has
+     a result). Anywhere else it was an empty band above the heading (user, 2026-12-26: too much
+     space above KICKBROS HUB, worst on an iPhone), so there it's taken out and the page starts
+     12px down instead. result-active is never unset, so Prices doesn't jump once it has a card. */
+  body:not([data-tab="catalog"]):not([data-tab="prices"]) .topbar,
+  body[data-tab="prices"]:not(.result-active) .topbar{display:none;}
+  body:not([data-tab="catalog"]):not([data-tab="prices"]) .app,
+  body[data-tab="prices"]:not(.result-active) .app{padding-top:12px;}
 
   /* search dock — pinned above the tab bar, Uber "Where to?"-style, so it's reachable with
      a thumb without scrolling. Visibility is its own state (dock-open), independent of
@@ -1248,18 +1256,28 @@
   .client-filter-row button.active{background:var(--ink);color:var(--on-ink);}
 
   /* Lookbooks (Clients tab): a PDF of products and prices to send to a client. See CLAUDE.md. */
-  .lb-sec{background:var(--surface);border-radius:var(--radius-lg);padding:14px 14px 10px;margin:0 0 16px;}
-  .lb-sec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
-  .lb-sec-text{min-width:0;}
-  .lb-sec-title{margin:0 0 2px;font-size:16px;font-weight:800;}
-  .lb-sec-sub{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted);}
-  .lb-sec .btn-pill{flex:none;}
-  .lb-books{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+  /* On the Clients tab, one row; the lookbooks themselves are on their own page (#lookbooksView). */
+  .lb-entry{
+    display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:14px 16px;border:none;
+    border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;
+    transition:background .15s;
+  }
+  .lb-entry:hover{background:var(--surface-2);}
+  .lb-entry-icon{width:40px;height:40px;flex:none;border-radius:12px;background:var(--card-bg);display:flex;align-items:center;justify-content:center;}
+  .lb-entry-icon svg{width:19px;height:19px;}
+  .lb-entry-text{flex:1;min-width:0;}
+  .lb-entry-title{display:block;font-size:16px;font-weight:800;}
+  .lb-entry-sub{display:block;margin-top:1px;font-size:12.5px;line-height:1.4;color:var(--muted);}
+  .lb-entry-chev{width:18px;height:18px;flex:none;color:var(--muted-2);}
+  #lbNewBtn{flex:none;height:38px;padding:0 18px;}
+  .lb-books{display:flex;flex-direction:column;gap:8px;}
   .lb-books:empty{display:none;}
   .lb-book{
     display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;cursor:pointer;
-    background:var(--card-bg);border-radius:var(--radius-sm);padding:10px 12px;font-family:inherit;color:var(--ink);
+    background:var(--surface);border-radius:var(--radius-md);padding:12px 14px;font-family:inherit;color:var(--ink);
+    transition:background .15s;
   }
+  .lb-book:hover{background:var(--surface-2);}
   .lb-book-icon{
     width:34px;height:44px;flex:none;border-radius:4px;background:#fff;border:1px solid var(--line, rgba(0,0,0,.12));
     display:flex;align-items:flex-start;justify-content:center;padding-top:5px;overflow:hidden;
@@ -1269,7 +1287,6 @@
   .lb-book-name{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .lb-book-sub{display:block;font-size:12px;color:var(--muted);margin-top:1px;}
   .lb-book-chev{color:var(--muted-2);font-size:18px;flex:none;}
-  #lbMore{margin:8px 0 2px;}
   .lb-h1{margin:0 0 14px;}
   .lb-saved{font-size:12px;color:var(--muted);}
   .lb-saved.err{color:var(--danger);}
@@ -1931,6 +1948,8 @@
     body.pc .app{max-width:none;margin:0 0 0 var(--pc-side);padding:0 48px 56px;}
     body.pc .topbar, body.pc .view{max-width:var(--pc-max);margin-left:auto;margin-right:auto;}
     body.pc .topbar{min-height:18px;padding-top:14px;}
+    body.pc[data-tab] .topbar{display:flex;}
+    body.pc[data-tab] .app{padding-top:0;}
     body.pc .filter-panel{left:max(48px, calc((100% - var(--pc-max)) / 2));}
     body.pc h1{font-size:30px;}
     /* the bottom tab bar becomes a dark sidebar */
@@ -2010,7 +2029,7 @@
     body.pc .lb-books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
 
     /* narrower screens: forms and single-column pages */
-    body.pc #settingsView, body.pc #lookbookView, body.pc #planTripView{max-width:820px;}
+    body.pc #settingsView, body.pc #lookbooksView, body.pc #lookbookView, body.pc #planTripView{max-width:820px;}
     body.pc #clientDetailView, body.pc #tripDetailView{max-width:980px;}
     body.pc #tripsView{max-width:860px;}
     body.pc[data-tab="trips"] .trips-dock-inner{max-width:860px;}
@@ -2040,7 +2059,7 @@
      ?look=new / ?look=0 on the address). Only how things look and move: no figure, text or
      behaviour changes. To remove it: this block, the #slickBoot script after <body>, the "New look"
      checkbox in Settings and the "New look" JS block after pcInit. ==== */
-  .sl-greet, .sl-tab-ind{display:none;}
+  .sl-tab-ind{display:none;}
   body.slick{
     --bg:#F4F2EE;
     --card-bg:#FFFFFF;
@@ -2120,13 +2139,8 @@
   /* Headings */
   body.slick h1{font-weight:800;letter-spacing:-.035em;}
   body.slick .sub{color:var(--muted);}
-  body.slick .sl-greet{
-    display:flex;align-items:center;gap:8px;margin:14px 0 0;
-    font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);
-  }
-  body.slick .sl-greet i{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px var(--gold-soft);}
   body.slick #homeView > h1{
-    font-size:36px;letter-spacing:-.045em;margin:4px 0 18px;
+    font-size:36px;letter-spacing:-.045em;margin:10px 0 18px;
     background:linear-gradient(100deg, var(--ink) 0%, var(--ink) 42%, var(--gold) 50%, var(--ink) 58%, var(--ink) 100%) 100% 0 / 260% 100%;
     -webkit-background-clip:text;background-clip:text;color:transparent;
     animation:slSheen 7s var(--ease-out) 2.6s infinite;
@@ -2308,6 +2322,11 @@
   body.slick .btn-secondary:hover{background:var(--surface);}
   body.slick .list-row{background:var(--card-bg);box-shadow:var(--shadow-card);border-radius:18px;padding:16px 18px;}
   body.slick .list-row .chev{transition:transform .5s var(--ease-spring);}
+  body.slick :is(.lb-entry, .lb-book){background:var(--card-bg);box-shadow:var(--shadow-card);border-radius:18px;transition:transform .5s var(--ease-spring), background-color .25s;}
+  body.slick :is(.lb-entry, .lb-book):active{transform:scale(.97);transition-duration:.12s;}
+  body.slick .lb-entry-icon{background:var(--gold-soft);color:var(--gold);}
+  body.slick .lb-entry-chev{transition:translate .45s var(--ease-spring);}
+  @media (hover:hover){ body.slick .lb-entry:hover .lb-entry-chev{translate:3px 0;} }
   body.slick .stub{background:var(--card-bg);box-shadow:0 0 0 1px var(--line);}
   @media (hover:hover){ body.slick .stub:hover{background:var(--surface);transform:translateY(-1px);} }
   .sl-rip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;}
@@ -2615,10 +2634,6 @@
           <div class="val"><input type="number" id="ukPrice" step="0.01">&nbsp;£<span class="price-dots" id="ukPriceLoading" hidden>···</span><span class="price-src" id="ukPriceSrc" hidden title="This price came from Google’s copy of the page, which can be out of date. Open the listing to check it.">via Google, check</span></div>
         </div>
         <button type="button" class="lookup-retry" id="lookupRetry" hidden></button>
-        <div class="ledger-row sub">
-          <div class="label">Exchange rate (EUR→GBP)</div>
-          <div class="val" id="rateVal">—</div>
-        </div>
 
         <div class="ledger-row hero">
           <div class="label"><span class="stamp">12% détaxe</span>&nbsp;Cost after refund</div>
@@ -2698,17 +2713,14 @@
       <h1>Clients</h1>
       <button type="button" class="text-link" id="exportClientsBtn">Export CSV</button>
     </div>
-    <section class="lb-sec" id="lbSection" aria-labelledby="lbSecTitle">
-      <div class="lb-sec-head">
-        <div class="lb-sec-text">
-          <h2 class="lb-sec-title" id="lbSecTitle">Lookbooks</h2>
-          <p class="lb-sec-sub">A PDF of products and your prices, for clients who aren’t sure what they want.</p>
-        </div>
-        <button type="button" class="btn-pill" id="lbNewBtn">+ New</button>
-      </div>
-      <div class="lb-books" id="lbBooks"></div>
-      <button type="button" class="text-link" id="lbMore" hidden>Show all</button>
-    </section>
+    <button type="button" class="lb-entry" id="lbEntry">
+      <span class="lb-entry-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+      <span class="lb-entry-text">
+        <span class="lb-entry-title">Lookbooks</span>
+        <span class="lb-entry-sub" id="lbEntrySub">A PDF of products and your prices, for clients</span>
+      </span>
+      <svg class="lb-entry-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
     <div id="clientsSetup" style="margin-bottom:14px;" hidden></div>
     <input type="text" class="catalog-search" id="clientSearch" placeholder="Search clients…" autocomplete="off">
     <div class="client-filter-row" id="clientStatusFilterRow">
@@ -2726,9 +2738,23 @@
     <p class="empty-state" id="clientsEmpty">No clients yet — add your first one above.</p>
   </main>
 
+  <main class="view" id="lookbooksView">
+    <button type="button" class="td-back" id="lbListBack">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Clients
+    </button>
+    <div class="view-header">
+      <h1>Lookbooks</h1>
+      <button type="button" class="btn-pill" id="lbNewBtn">+ New</button>
+    </div>
+    <p class="sub">A PDF of products and your prices, for clients who aren’t sure what they want.</p>
+    <div class="lb-books" id="lbBooks"></div>
+    <p class="empty-state" id="lbEmpty" hidden>No lookbooks yet. Tap + New to make one.</p>
+  </main>
+
   <main class="view" id="lookbookView">
     <div class="view-header">
-      <button type="button" class="text-link" id="lbBack">← Clients</button>
+      <button type="button" class="text-link" id="lbBack">← Lookbooks</button>
       <span class="lb-saved" id="lbSaved" aria-live="polite"></span>
     </div>
     <h1 class="lb-h1">Lookbook</h1>
@@ -3167,10 +3193,6 @@
           <div class="label">UK price</div>
           <div class="val"><input type="number" id="pmUkPrice" step="0.01">&nbsp;£</div>
         </div>
-        <div class="ledger-row sub">
-          <div class="label">Exchange rate (EUR→GBP)</div>
-          <div class="val" id="pmRateVal">—</div>
-        </div>
 
         <div class="ledger-row hero">
           <div class="label"><span class="stamp">12% détaxe</span>&nbsp;Cost after refund</div>
@@ -3217,7 +3239,7 @@
         <span class="status-row-label">Status</span>
         <button type="button" class="status-pill" id="pmStatusBtn" data-status="stock">Stock</button>
       </div>
-      <div class="pm-trip-row" id="pmTripRow"><span id="pmTripPrefix">Part of trip:</span> <b id="pmTripLabel"></b></div>
+      <div class="pm-trip-row" id="pmTripRow">Last purchase: <b id="pmTripLabel"></b></div>
       <div class="pm-notes" id="pmNotesRow" hidden>
         <label for="pmNotes">Notes for this trip</label>
         <textarea id="pmNotes" rows="2" placeholder="e.g. paid deposit, collect Friday"></textarea>
@@ -5860,6 +5882,7 @@
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
     el('lookbookView').classList.remove('active');
+    el('lookbooksView').classList.remove('active');
     lbLeave();
     el('tripDetailView').classList.add('active');
     current.tripLabel = null;
@@ -6153,6 +6176,7 @@
     el('tripDetailView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
     el('lookbookView').classList.remove('active');
+    el('lookbooksView').classList.remove('active');
     lbLeave();
     el('planTripView').classList.add('active');
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'trips'));
@@ -7576,7 +7600,6 @@
   // overrides it" behaviour: this is always an already-priced existing item, not a fresh
   // suggestion. An empty sale price shows the suggestion as the field's placeholder instead.
   function clearProductModalFigures() {
-    el('pmRateVal').textContent = productModalRate ? ('1 € = £' + productModalRate.toFixed(4)) : '—';
     ['pmCostVal','pmResellerVal','pmProfitSaleVal','pmProfitResellerVal','pmTotalProfitVal','pmTotalSpendVal'].forEach(id => el(id).textContent = '—');
     el('pmTotalPctVal').textContent = '';
     el('pmDiscountVal').textContent = '—';
@@ -7588,7 +7611,6 @@
     const ukPrice = parseFloat(el('pmUkPrice').value);
     const qty = parseInt(el('pmQuantity').value, 10) || 1;
     const rate = productModalRate;
-    el('pmRateVal').textContent = rate ? ('1 € = £' + rate.toFixed(4)) : '—';
 
     if (isNaN(frPrice) || !rate) {
       clearProductModalFigures();
@@ -7702,20 +7724,51 @@
     clearProductModalFigures();   // the last product's figures, until today's rate is in
     await loadProductModalRate();
   }
-  // Which trip this is (a trip item), or which trips the catalog product is on.
+  // When the product was last bought: the latest trip it's on (user, 2026-12-26: a product isn't
+  // "part of" a trip, the same product can be bought on any of them). Opened from a trip's row,
+  // it's still the product's latest trip, not necessarily the one it was opened from.
   async function renderPmTrips(entry, item) {
-    const show = (prefix, text) => {
-      el('pmTripPrefix').textContent = prefix;
+    const show = text => {
       el('pmTripLabel').textContent = text;
       el('pmTripRow').style.display = text ? 'block' : 'none';
     };
-    if (item || entry.trip_label) { show('Part of trip:', (item ? item.trip_label : entry.trip_label) || ''); return; }
-    show('', '');
-    if (!entry.id || (await tripItemsStatus()) !== 'ready') return;
-    const { data, error } = await db.from('trip_items').select('trip_label').eq('product_id', entry.id);
-    if (error || productModalEntry !== entry || !data || !data.length) return;
-    const labels = Array.from(new Set(data.map(r => r.trip_label)));
-    show(labels.length === 1 ? 'On trip:' : 'On trips:', labels.join(', ') + ' (each keeps its own prices)');
+    show('');
+    const rows = [];
+    if (item && item.trip_label) rows.push({ trip_label: item.trip_label, created_at: item.created_at });
+    const pid = item ? item.product_id : entry.id;
+    if (pid && db && (await tripItemsStatus()) === 'ready') {
+      const { data, error } = await db.from('trip_items').select('trip_label, created_at').eq('product_id', pid);
+      if (productModalEntry !== entry) return;
+      if (error) console.error('last purchase', error);
+      else rows.push(...(data || []));
+    } else if (!item && entry.trip_label) {
+      rows.push({ trip_label: entry.trip_label, created_at: entry.created_at });   // trips read the old way
+    }
+    const trips = rows.filter(r => r.trip_label);
+    if (!trips.length) return;
+    const meta = await loadTripMeta();
+    if (productModalEntry !== entry) return;
+    show(pmLastPurchase(trips, meta));
+  }
+  // The latest of a product's trips, by the trip's start date, else the month in its name
+  // ("PARIS JAN 2025"), else when the row was added; shown as its name plus the date if known.
+  function pmLastPurchase(trips, meta) {
+    const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    const when = t => {
+      const m = meta[t.trip_label];
+      if (m && m.start_date) return m.start_date;
+      const words = String(t.trip_label).toLowerCase().split(/\s+/);
+      const year = words.find(w => /^\d{4}$/.test(w));
+      const mon = words.map(w => MONTHS.indexOf(w.slice(0, 3))).find(i => i >= 0);
+      if (year && mon != null) return year + '-' + String(mon + 1).padStart(2, '0') + '-01';
+      return String(t.created_at || '').slice(0, 10);
+    };
+    const last = trips.slice().sort((a, b) => when(b).localeCompare(when(a)))[0];
+    const m = meta[last.trip_label];
+    const date = m && m.start_date
+      ? new Date(m.start_date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+      : '';
+    return last.trip_label + (date ? ', ' + date : '');
   }
   // ---- market price (rare stock) ----
   // What a client would really pay a reseller for an item they can't buy at RRP (classic flaps,
@@ -8574,6 +8627,7 @@
     el('tripDetailView').classList.remove('active');
     el('planTripView').classList.remove('active');
     el('lookbookView').classList.remove('active');
+    el('lookbooksView').classList.remove('active');
     lbLeave();
     el('clientDetailView').classList.add('active');
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'clients'));
@@ -8922,6 +8976,7 @@
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
     el('lookbookView').classList.remove('active');
+    el('lookbooksView').classList.remove('active');
     lbLeave();
     // Settings, Marketplace and Content have no tab of their own (they're tiles on Home), so Home
     // stays highlighted there. Leaving the Content review saves what's waiting.
@@ -8997,7 +9052,7 @@
   // 'new' or 'classic' in localStorage, nothing saved = the classic look. The #slickBoot script
   // right after <body> puts the class on before the first paint; this adds the moving parts: the
   // tab bar's sliding pill, screens and lists coming in, ripples, the Home tiles' tilt, sliding
-  // segmented controls, the frosted top bar and the greeting. Looks only: a figure that changes is
+  // segmented controls and the frosted top bar. Looks only: a figure that changes is
   // faded in where it is, never rewritten. Wrapped so that nothing in it can stop the app starting.
   (function slickInit() {
     try {
@@ -9007,20 +9062,6 @@
       const reduce = () => mq('(prefers-reduced-motion: reduce)');
       let on = false, mo = null, raf = 0, ind = null, prevActive = new Set(), entering = null, sawList = false;
       const lastText = new WeakMap(), pendingText = new Set();
-
-      // "Good evening · Saturday 26 December" above the Home heading (London time, like the trips).
-      const greet = document.createElement('div');
-      greet.className = 'sl-greet';
-      greet.innerHTML = '<i></i><span></span>';
-      function slGreet() {
-        try {
-          const now = new Date();
-          const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', hourCycle: 'h23' }).format(now);
-          const part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
-          const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-          greet.lastChild.textContent = part + ' · ' + day;
-        } catch (e) { greet.lastChild.textContent = ''; }
-      }
 
       // The pill behind the chosen tab (the exact screen in the computer layout's sidebar).
       function slPlaceInd(instant) {
@@ -9057,7 +9098,7 @@
       }
 
       // A screen coming in: its first 16 visible items rise one after another (CSS .sl-st).
-      const ENTER = ':scope > :is(.sl-greet, h1, .sub, .view-header, .list-row, .img-search, .catalog-search, .client-filter-row, .lb-sec, .mp-head), '
+      const ENTER = ':scope > :is(h1, .sub, .view-header, .list-row, .img-search, .catalog-search, .client-filter-row, .lb-entry, .mp-head), '
         + '.trip-widget, .home-tile, .catalog-item, .plan-trip-result, .mp-card, .ct-card, .lb-book';
       function slMark(view) {
         let i = 0;
@@ -9083,7 +9124,6 @@
         active.forEach(v => {
           if (prevActive.has(v)) return;
           entering = { view: v, until: performance.now() + 1600 };
-          if (v.id === 'homeView') slGreet();
           slMark(v);
         });
         prevActive = active;
@@ -9143,15 +9183,12 @@
       const slScroll = () => { if (on) body.classList.toggle('sl-scrolled', window.scrollY > 6); };
       window.addEventListener('scroll', slScroll, { passive: true });
       window.addEventListener('resize', () => { if (on) { slPlaceInd(true); slSegs(); } });
-      document.addEventListener('visibilitychange', () => { if (on && !document.hidden) slGreet(); });
 
       function slApply(v) {
         on = v;
         body.classList.toggle('slick', v);
         el('setSlick').checked = v;
         if (v) {
-          if (!greet.isConnected) el('homeView').querySelector(':scope > h1').before(greet);
-          slGreet();
           if (!ind) {
             ind = document.createElement('span');
             ind.className = 'sl-tab-ind';
@@ -10073,7 +10110,6 @@
     el('ukLink').classList.toggle('stub-missing', !ukUrl);
     el('frPrice').value = frPrice != null ? frPrice : '';
     el('ukPrice').value = ukPrice != null ? ukPrice : '';
-    el('rateVal').textContent = rate ? ('1 € = £' + rate.toFixed(4)) : '—';
     el('footnote').textContent = notes || '';
     current.rate = rate;
     current.imageUrl = imageUrl || null;
@@ -11413,7 +11449,6 @@
 
     fetchRate().then(rate => {
       current.rate = rate;
-      el('rateVal').textContent = '1 € = £' + rate.toFixed(4);
       recalc();
     }).catch(() => setStatus('Rate lookup failed — try "refresh rate" on the card.', true));
 
@@ -13214,7 +13249,6 @@
     try {
       const rate = await fetchRate();
       current.rate = rate;
-      el('rateVal').textContent = '1 € = £' + rate.toFixed(4);
       setStatus('');
       recalc();
     } catch(e) {
@@ -17940,7 +17974,6 @@
   var lbCur = null;          // the lookbook open in the editor
   var lbSaveTimer = null;
   var lbSavingP = null;
-  var lbShowAll = false;
   var lbPdf = null;          // { blob, url, name } the PDF last made for lbCur
   var lbMakeRun = 0;
   var lbMaking = false;
@@ -18143,8 +18176,10 @@
     try { await lbLoad(); } catch (e) { console.error('lookbooks', e); lbBooks = lbBooks || []; }
     wrap.innerHTML = '';
     const list = lbBooks || [];
-    const shown = lbShowAll ? list : list.slice(0, 3);
-    shown.forEach(b => {
+    el('lbEntrySub').textContent = !list.length ? 'A PDF of products and your prices, for clients'
+      : (list.length === 1 ? '1 lookbook' : list.length + ' lookbooks') + ' · last edited ' + lbWhen(list[0].updated_at);
+    el('lbEmpty').hidden = list.length > 0;
+    list.forEach(b => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'lb-book';
@@ -18171,21 +18206,27 @@
       btn.addEventListener('click', () => lbOpen(b));
       wrap.appendChild(btn);
     });
-    el('lbMore').hidden = list.length <= 3;
-    el('lbMore').textContent = lbShowAll ? 'Show fewer' : 'Show all ' + list.length;
   }
 
-  function lbShowView() {
+  // The lookbooks page (from the Clients tab's Lookbooks row) and the editor are screens of their
+  // own, like a client's page: not in `views`, with the Clients tab kept highlighted.
+  function lbShowView(id = 'lookbookView') {
     Object.keys(views).forEach(k => views[k].classList.remove('active'));
     el('tripDetailView').classList.remove('active');
     el('planTripView').classList.remove('active');
     el('clientDetailView').classList.remove('active');
-    el('lookbookView').classList.add('active');
+    el('lookbooksView').classList.toggle('active', id === 'lookbooksView');
+    el('lookbookView').classList.toggle('active', id === 'lookbookView');
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === 'clients'));
     document.body.dataset.tab = 'clients';
     filterPanel.classList.remove('open');
     el('tripsDock').classList.remove('show');
     window.scrollTo(0, 0);
+  }
+  function lbOpenList() {
+    if (lbSaveTimer && lbCur) lbSaveNow(lbCur);
+    lbShowView('lookbooksView');
+    lbRenderBooks();
   }
   function lbOpen(book) {
     if (lbCur && lbCur !== book) lbLeave();
@@ -19204,17 +19245,15 @@
         lbBooks = (lbBooks || []).filter(b => b.id !== book.id);
         lbCur = null;
         lbPdfClear();
-        switchTab('clients');
+        lbOpenList();
       }
     });
   }
 
   el('lbNewBtn').addEventListener('click', lbNew);
-  el('lbMore').addEventListener('click', () => { lbShowAll = !lbShowAll; lbRenderBooks(); });
-  el('lbBack').addEventListener('click', async () => {
-    if (lbSaveTimer && lbCur) lbSaveNow(lbCur);
-    switchTab('clients');
-  });
+  el('lbEntry').addEventListener('click', lbOpenList);
+  el('lbListBack').addEventListener('click', () => switchTab('clients'));
+  el('lbBack').addEventListener('click', lbOpenList);
   [['lbTitle', 'title'], ['lbSubtitle', 'subtitle'], ['lbFooter', 'footer']].forEach(([id, key]) => {
     el(id).addEventListener('input', () => { if (!lbCur) return; lbCur[key] = el(id).value; lbQueueSave(); });
   });

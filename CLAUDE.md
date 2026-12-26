@@ -62,6 +62,11 @@ still works (the "add your token" prompts use it), but `switchTab` highlights Ho
 and `#settingsBack` returns there. The Marketplace tile works the same way (`#mpBack`). So does Content
 (`#ctBack`; see "Content"). Prices keeps its own "Prices" heading and pitch copy.
 
+The top bar (`.topbar`) is only there on Catalog (the ☰ brand filter) and on Prices once a check
+has a result ("New product"). Everywhere else it's `display:none` and `.app` gets 12px of top
+padding instead, keyed off `data-tab` and `result-active` in CSS (user, 2026-12-26: too much space
+above KICKBROS HUB, worst on an iPhone). The PC layout keeps it as the space above its pages.
+
 ### PC layout (computers; on by itself since 2026-12-26)
 
 First built as an opt-in preview (user, 2026-12-26: "i dont want this to be permanent but i want
@@ -109,8 +114,7 @@ changed figure on a price card fades in where it is (Web Animations on opacity/t
   (`.sl-st` + `--sl-i`), spring presses and ripples (`.sl-rip`), Home tiles that tilt and light
   up under a mouse, segmented controls whose thumb slides (the container's `::before`, placed by
   `--sx/--sy/--sw/--sh`), bottom sheets that glide up (pop in on a computer), a frosted top bar
-  once scrolled, a greeting above the Home heading (London time), a spinner in the check button
-  while a check runs, shimmer on a price still being looked up, and a new splash.
+  once scrolled, a spinner in the check button while a check runs, shimmer on a price still being looked up, and a new splash.
 - The JS (`slickInit`, after `pcInit`) is one try/catch, so it can't stop the app starting. One
   `MutationObserver` on `body` (class/aria-checked/hidden, child lists) runs one flush a frame;
   every class change inside it is `classList.toggle(x, force)`, because `add`/`remove` record a
@@ -791,7 +795,7 @@ itself doesn't track which one opened it.
 **It must look like the Prices card** (user instruction, 2026-12-04: a product looked different
 from the catalog than on Prices). Same classes (`.card-top`, `.ledger`, `.card-footnote`,
 `.status-row`), same rows, labels and order as `#card`, with `pm`-prefixed ids: FR/UK price,
-Exchange rate (`#pmRateVal`), the "12% détaxe" stamp on Cost after refund, "Your sale price"
+the "12% détaxe" stamp on Cost after refund, "Your sale price"
 (`#pmSale`), vs UK RRP with the tier-cap badge (`#pmDiscountVal`/`#pmCapBadge`), Reseller,
 Quantity, Profit at sale price / at reseller price, Total profit / spend (plus profit as a % of
 spend, `profitPctText`, `#pmTotalPctVal`/`#totalPctVal` on the card), then the footnote with
@@ -823,8 +827,14 @@ and the item's `product_name`, and photo/market price stay the product's. Otherw
 product and everything saves to `products` as before. **Nothing is saved just by opening it**
 (`pmDirtyFigures`/`pmDirtyName`): it used to recompute profit at today's rate (and save the
 suggested sale price when there was none) the moment the rate loaded, so just looking at an old
-trip's item changed that trip's totals. The trip row says "Part of trip: X"; a catalog product says
-which trips it's on ("each keeps its own prices").
+trip's item changed that trip's totals. **No "Part of trip"** (user, 2026-12-26: a product isn't
+part of a trip, the same product can be bought on any of them): the sheet says "Last purchase:
+<trip>" (`renderPmTrips`/`pmLastPurchase`), the latest trip the product is on (its `trip_items`
+rows, or `products.trip_label` before that SQL), by the trip's start date, else the month in its
+name, else when the row was added, with the start date after the name when the trip has one.
+Opened from a trip's row it's still the product's latest trip. Nothing at all with no trips.
+**No exchange rate row** either (same day, on the card and the sheet): the rate is still fetched
+and used, just not shown.
 
 ### Search by image (Prices screen, `#imgSearch`)
 
@@ -1202,10 +1212,13 @@ profit coloring apply there for free. The trip label a row belongs to isn't part
 A PDF of products and our prices to send clients who aren't sure what they want (user request
 2026-12-18: instead of bulk WhatsApp messages; no client needs to be picked; reference was an LV
 lookbook). Code: the `lb*` functions just before the `#setup=` handling at the end of the script.
-- **Where**: a "Lookbooks" section at the top of the Clients tab (`#lbSection`, newest 3, "Show
-  all N"; `renderClients` calls `lbRenderBooks`). A lookbook opens in `#lookbookView`, a view like
-  `#clientDetailView` (not in `views`; `switchTab`, `openTripDetail`, `openPlanTrip` and
-  `openClientDetail` remove its `active` and call `lbLeave()`, which saves anything waiting).
+- **Where**: one "Lookbooks" row at the top of the Clients tab (`#lbEntry`, saying how many and
+  when the last was edited; `renderClients` calls `lbRenderBooks`). It opens the lookbooks page,
+  `#lookbooksView` (`lbOpenList`: every lookbook, newest first, and "+ New"; user, 2026-12-26: the
+  recent ones were shown on the Clients tab before). A lookbook opens in `#lookbookView`, whose
+  "← Lookbooks" (and Delete) go back to that page. Both are views like `#clientDetailView` (not in
+  `views`, shown by `lbShowView(id)`; `switchTab`, `openTripDetail`, `openPlanTrip` and
+  `openClientDetail` remove their `active` and call `lbLeave()`, which saves anything waiting).
 - **The PDF**: A4 portrait, each page drawn on a 1240x1754 canvas (150 dpi), saved as JPEG 88% and
   written into a PDF by hand (`lbBuildPdf`: one DCTDecode image per page, xref with byte offsets;
   checked by parsing the output). White pages, the black vector logo-with-text (`MP_LOGO_PATH`, the
