@@ -1451,6 +1451,24 @@
   .sql-setup-row .btn-secondary{flex:1 1 140px;text-align:center;text-decoration:none;font-size:13px;}
   .sql-setup-err{margin:0;font-size:13px;color:var(--danger);}
   .td-add-btn:disabled{opacity:.45;}
+  /* Trip history (Trip Detail → History) and the trip's Excel download */
+  .td-dl-msg{font-size:12px;color:var(--muted);margin:6px 2px 0;line-height:1.45;}
+  .td-dl-msg[hidden]{display:none;}
+  .th-intro{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 6px;}
+  .th-day{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 2px;}
+  .th-row{padding:10px 0;border-bottom:1px solid var(--line);}
+  .th-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .th-what{font-size:14px;font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere;}
+  .th-tag{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:999px;margin-right:7px;vertical-align:1px;background:var(--surface);color:var(--muted);}
+  .th-tag.add{color:var(--profit);}
+  .th-tag.remove{color:var(--danger);}
+  .th-time{font-size:12px;color:var(--muted);white-space:nowrap;flex:none;}
+  .th-line{font-size:13px;line-height:1.5;margin-top:3px;}
+  .th-line s{color:var(--muted);}
+  .th-act{margin-top:8px;height:34px;padding:0 14px;border:none;border-radius:999px;background:var(--ink);color:var(--on-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+  .th-act:disabled{opacity:.5;cursor:default;}
+  .th-done{font-size:12px;color:var(--muted);margin-top:6px;}
+  .th-start{font-size:12px;color:var(--muted);margin:16px 0 4px;line-height:1.5;}
   /* Perfect conditions (Trip Detail) */
   #missedOverlay{z-index:41;}
   .pc-modal{max-height:92vh;}
@@ -3333,6 +3351,15 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
       Perfect conditions
     </button>
+    <button type="button" class="td-edit-btn" id="tripHistoryBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15.5 14"/></svg>
+      History
+    </button>
+    <button type="button" class="td-edit-btn" id="tripDownloadBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download this trip (Excel)
+    </button>
+    <p class="td-dl-msg" id="tripDownloadMsg" hidden></p>
 
     <h2 class="td-section-title">Products <span class="td-count" id="tripDetailCount"></span></h2>
     <div class="td-add">
@@ -3464,6 +3491,18 @@
         </div>
       </div>
       <div id="pcBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="tripHistoryOverlay">
+    <!-- History: every change to this trip's items (trip_items_history, kept by a database
+         trigger), with "Put it back" for a removed item and "Change back" for an edit. -->
+    <div class="modal pc-modal">
+      <div class="modal-header">
+        <div><h3>History</h3><div class="pc-trip" id="thTitle"></div></div>
+        <button type="button" class="modal-close" id="thClose" aria-label="Close">×</button>
+      </div>
+      <div id="thBody"></div>
     </div>
   </div>
 
@@ -4482,7 +4521,7 @@
   // same server-side into the private `backups` bucket; keep the two table lists the same.
   // [table, column to page in order of] (null: no known key column, read in the table's order).
   const BACKUP_TABLES = [
-    ['products', 'id'], ['trip_items', 'id'], ['trip_missed_orders', 'id'], ['trips', 'trip_label'],
+    ['products', 'id'], ['trip_items', 'id'], ['trip_items_history', 'id'], ['trip_missed_orders', 'id'], ['trips', 'trip_label'],
     ['clients', 'id'], ['client_requests', 'id'], ['brand_profiles', 'domain'], ['tracked_hotels', null],
     ['flight_prices', 'id'], ['hotel_prices', 'id'], ['scan_progress', 'id'],
     ['marketplace_posts', 'id'], ['marketplace_messages', 'hash'], ['marketplace_group_links', 'code'],
@@ -5303,10 +5342,13 @@
     if (error) console.error('updateTripItem', error);
     return !error;
   }
-  async function deleteTripItem(id) {
+  // `row` (the item as it was) is also kept on this device, so it can be put back from History
+  // even before migration/trip_history.sql is run.
+  async function deleteTripItem(id, row) {
     if (!db || !id) return false;
     const { error } = await db.from('trip_items').delete().eq('id', id);
     if (error) { console.error('deleteTripItem', error); return false; }
+    if (row) rememberRemovedItem(row);
     return true;
   }
   // "From catalog": the catalog's current prices are this trip's starting point, quantity 1.
@@ -7151,6 +7193,340 @@
   el('perfectClose').addEventListener('click', closePerfect);
   el('perfectOverlay').addEventListener('click', e => { if (e.target === el('perfectOverlay')) closePerfect(); });
 
+  // ---- Trip history (Trip Detail → History) ----
+  // Every add, edit and removal of a trip item is written to trip_items_history by a database
+  // trigger (migration/trip_history.sql), so nothing changes on a trip without a record, and the
+  // app can only read that record, never edit or delete it. This sheet lists a trip's changes,
+  // puts a removed item back and changes an edit back. Until the SQL is run it says so, and an
+  // item removed on this device is still kept here (REMOVED_LOCAL_KEY) so it can be put back.
+  // Why (user, 2026-12-26): items had gone missing from trips with no record of what they were.
+  const TRIP_HISTORY_SQL_URLS = ['migration/trip_history.sql',
+    'https://raw.githubusercontent.com/td169/kickbros-product-search/main/migration/trip_history.sql'];
+  const REMOVED_LOCAL_KEY = 'kickbros_removed_trip_items';
+  const TH_FIELDS = [
+    ['product_name', 'Name'], ['brand', 'Brand'], ['fr_price', 'FR price'], ['uk_price', 'UK price'],
+    ['sale_price', 'Sale price'], ['quantity', 'Quantity'], ['status', 'Status'], ['profit', 'Profit each'],
+    ['total_profit', 'Total profit'], ['client_id', 'Client'], ['notes', 'Notes'], ['trip_label', 'Trip'],
+    ['product_id', 'Catalog product']
+  ];
+  const TH_MONEY = ['fr_price', 'uk_price', 'sale_price', 'profit', 'total_profit'];
+  let thLabel = null;
+  let thRun = 0;
+
+  // The trip item as the product sheet shows it now (its latest figures), as a trip_items row.
+  function tripRowFromEntry(entry) {
+    const t = entry.tripItem || {};
+    return Object.assign({}, t, {
+      product_name: entry.product_name != null ? entry.product_name : t.product_name,
+      fr_price: entry.eu_retail, uk_price: entry.uk_retail, sale_price: entry.sale_price,
+      quantity: entry.quantity, status: entry.status, client_id: entry.client_id, notes: entry.notes,
+      profit: entry.profit, total_profit: entry.total_profit
+    });
+  }
+  function localRemovedItems() {
+    try { const a = JSON.parse(localStorage.getItem(REMOVED_LOCAL_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function rememberRemovedItem(row) {
+    if (!row || !row.id) return;
+    const list = localRemovedItems().filter(x => x && x.row && x.row.id !== row.id);
+    list.unshift({ at: new Date().toISOString(), row });
+    try { localStorage.setItem(REMOVED_LOCAL_KEY, JSON.stringify(list.slice(0, 200))); }
+    catch (e) { /* storage full: the database history still has it, once set up */ }
+  }
+  function forgetRemovedItem(id) {
+    try { localStorage.setItem(REMOVED_LOCAL_KEY, JSON.stringify(localRemovedItems().filter(x => !x.row || x.row.id !== id))); }
+    catch (e) { /* fine */ }
+  }
+  async function loadTripHistory(label) {
+    if (!db) return { state: 'error', rows: [] };
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from('trip_items_history').select('*').eq('trip_label', label)
+        .order('id', { ascending: false }).range(from, from + 999);
+      if (error) return { state: isMissingTableError(error) ? 'missing' : 'error', rows: [], error };
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) return { state: 'ready', rows };
+    }
+  }
+  async function loadTripItemIdSet(label) {
+    const out = new Set();
+    try { (await mpFetchAll('trip_items', 'id', q => q.eq('trip_label', label))).forEach(r => out.add(r.id)); }
+    catch (e) { console.error('history: trip items', e); return null; }
+    return out;
+  }
+  const thBlank = v => v == null || v === '';
+  function thSame(a, b) {
+    if (thBlank(a) && thBlank(b)) return true;
+    if (thBlank(a) || thBlank(b)) return false;
+    if (typeof a === 'number' || typeof b === 'number') {
+      const x = Number(a), y = Number(b);
+      if (!isNaN(x) && !isNaN(y)) return Math.abs(x - y) < 0.005;
+    }
+    return String(a) === String(b);
+  }
+  function thValue(f, v) {
+    if (thBlank(v)) return 'none';
+    if (f === 'fr_price') return '€' + Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+    if (TH_MONEY.includes(f)) return fmtGBP(Number(v));
+    if (f === 'status') return STATUS_LABEL[v] || String(v);
+    if (f === 'client_id') { const c = clientsCache.find(x => x.id === v); return c ? c.name : 'a client'; }
+    if (f === 'product_id') return 'linked';
+    return String(v);
+  }
+  // A figures line for an added or removed item: sale × quantity, profit, status.
+  function thSummaryLine(r) {
+    if (!r) return '';
+    const q = r.quantity || 1;
+    const total = r.total_profit != null ? Number(r.total_profit) : (r.profit != null ? Number(r.profit) * q : null);
+    return [
+      r.sale_price != null ? 'Sale ' + fmtGBP(Number(r.sale_price)) + (q > 1 ? ' × ' + q : '') : (q > 1 ? '× ' + q : null),
+      total != null ? 'profit ' + fmtGBP(total) : null,
+      r.fr_price != null ? 'FR ' + thValue('fr_price', r.fr_price) : null,
+      r.status ? (STATUS_LABEL[r.status] || r.status) : null
+    ].filter(Boolean).join(' · ');
+  }
+  // What one history row says: { tag, cls, name, lines: [{ text, money, from, to }] }.
+  function thDescribe(h) {
+    const row = h.new_row || h.old_row || {};
+    const name = row.product_name || 'An item';
+    if (h.action === 'add') return { tag: 'Added', cls: 'add', name, lines: [{ text: thSummaryLine(h.new_row), money: true }] };
+    if (h.action === 'remove') return { tag: 'Removed', cls: 'remove', name, lines: [{ text: thSummaryLine(h.old_row), money: true }] };
+    if (h.action === 'edit') {
+      const o = h.old_row || {}, n = h.new_row || {};
+      const lines = TH_FIELDS.filter(([f]) => !thSame(o[f], n[f])).map(([f, label]) => ({
+        text: label + ': ' + thValue(f, o[f]) + ' → ' + thValue(f, n[f]), money: TH_MONEY.includes(f),
+        from: label + ': ' + thValue(f, o[f]), to: thValue(f, n[f]), f
+      }));
+      return { tag: 'Changed', cls: 'edit', name: n.product_name || o.product_name || 'An item', lines };
+    }
+    return { tag: 'Recorded', cls: '', name, lines: [{ text: thSummaryLine(h.new_row), money: true }] };
+  }
+  const thDay = iso => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const thTime = iso => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' });
+
+  function openTripHistory(label) {
+    if (!label) return;
+    thLabel = label;
+    el('thTitle').textContent = label;
+    el('thBody').innerHTML = '<p class="pc-none">Loading…</p>';
+    el('tripHistoryOverlay').classList.add('open');
+    el('tripHistoryOverlay').querySelector('.modal').scrollTop = 0;
+    renderTripHistory();
+  }
+  function closeTripHistory() {
+    el('tripHistoryOverlay').classList.remove('open');
+    thLabel = null;
+    thRun++;
+  }
+  // Puts a removed item back exactly as it was (same id, figures, client, notes). If its catalog
+  // product or client was deleted since, it goes back without that link.
+  async function thPutBack(row, btn) {
+    if (!db || !row) return;
+    btn.disabled = true;
+    btn.textContent = 'Putting it back…';
+    const fields = Object.assign({}, row);
+    let { error } = await db.from('trip_items').insert(fields);
+    for (const k of ['product_id', 'client_id']) {
+      if (error && error.code === '23503' && fields[k]) { fields[k] = null; ({ error } = await db.from('trip_items').insert(fields)); }
+    }
+    if (error && error.code === '23505') error = null;   // already back on the trip
+    if (error) {
+      console.error('history: put back', error);
+      btn.disabled = false;
+      btn.textContent = 'Couldn’t put it back. Try again';
+      return;
+    }
+    forgetRemovedItem(row.id);
+    refreshAfterProductChange();
+    renderTripHistory();
+  }
+  async function thChangeBack(h, btn) {
+    const o = h.old_row || {}, n = h.new_row || {};
+    const patch = {};
+    TH_FIELDS.forEach(([f]) => { if (!thSame(o[f], n[f])) patch[f] = thBlank(o[f]) ? null : o[f]; });
+    if (!Object.keys(patch).length) return;
+    btn.disabled = true;
+    btn.textContent = 'Changing it back…';
+    if (!(await updateTripItem(h.item_id, patch))) {
+      btn.disabled = false;
+      btn.textContent = 'Couldn’t change it back. Try again';
+      return;
+    }
+    refreshAfterProductChange();
+    renderTripHistory();
+  }
+  function thEntryNode(d, when, button) {
+    const row = document.createElement('div');
+    row.className = 'th-row';
+    const top = document.createElement('div');
+    top.className = 'th-top';
+    const what = document.createElement('div');
+    what.className = 'th-what';
+    const tag = document.createElement('span');
+    tag.className = 'th-tag ' + d.cls;
+    tag.textContent = d.tag;
+    what.append(tag, document.createTextNode(d.name));
+    const time = document.createElement('div');
+    time.className = 'th-time';
+    time.textContent = when;
+    top.append(what, time);
+    row.appendChild(top);
+    d.lines.filter(l => l.text).forEach(l => {
+      const line = document.createElement('div');
+      line.className = 'th-line' + (l.money ? ' trip-figure' : '');
+      if (l.from != null) {
+        const s = document.createElement('s');
+        s.textContent = l.from;
+        line.append(s, document.createTextNode(' → ' + l.to));
+      } else line.textContent = l.text;
+      row.appendChild(line);
+    });
+    if (button) row.appendChild(button);
+    return row;
+  }
+  function thButton(text, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'th-act';
+    b.textContent = text;
+    b.addEventListener('click', () => onClick(b));
+    return b;
+  }
+  function thNote(cls, text) {
+    const p = document.createElement('p');
+    p.className = cls;
+    p.textContent = text;
+    return p;
+  }
+  async function renderTripHistory() {
+    const label = thLabel, run = ++thRun;
+    if (!label) return;
+    const [hist, current] = await Promise.all([loadTripHistory(label), loadTripItemIdSet(label)]);
+    await ensureClientsCache().catch(() => {});
+    if (run !== thRun || label !== thLabel) return;
+    const body = el('thBody');
+    body.innerHTML = '';
+    const onTrip = id => !!(current && current.has(id));
+    const local = localRemovedItems().filter(x => x.row && x.row.trip_label === label);
+
+    if (hist.state !== 'ready') {
+      if (hist.state === 'missing') {
+        body.appendChild(buildSqlSetupNote(
+          'One-time setup: keep a permanent record of this and every other trip. Once it’s on, every item added, changed or removed is saved by Supabase itself (the app can’t skip or delete it), and a removed item can be put back from here. ' +
+          'Run migration/trip_history.sql in Supabase’s SQL editor.',
+          TRIP_HISTORY_SQL_URLS, /create table if not exists trip_items_history/, 'migration/trip_history.sql'));
+      } else body.appendChild(thNote('sql-setup-err', 'Couldn’t load the history. Check your connection, then open it again.'));
+      if (local.length) {
+        body.appendChild(thNote('th-day', 'Removed on this device'));
+        local.forEach(x => {
+          const back = onTrip(x.row.id);
+          const btn = back ? null : thButton('Put it back', b => thPutBack(x.row, b));
+          const node = thEntryNode({ tag: 'Removed', cls: 'remove', name: x.row.product_name || 'An item', lines: [{ text: thSummaryLine(x.row), money: true }] },
+            thDay(x.at) + ', ' + thTime(x.at), btn);
+          if (back) node.appendChild(thNote('th-done', 'Back on the trip.'));
+          body.appendChild(node);
+        });
+      }
+      return;
+    }
+
+    const rows = hist.rows;
+    const changes = rows.filter(h => h.action !== 'snapshot');
+    const snaps = rows.filter(h => h.action === 'snapshot');
+    body.appendChild(thNote('th-intro', 'Every item added, changed or removed on this trip, newest first. Supabase keeps this record itself, and it can’t be edited or deleted.'));
+    if (!changes.length) body.appendChild(thNote('pc-none', 'No changes since the record started.'));
+    const latestFor = new Set();   // only an item's most recent change can be undone
+    let day = '';
+    changes.forEach(h => {
+      const d = thDescribe(h);
+      const dayText = thDay(h.at);
+      if (dayText !== day) { day = dayText; body.appendChild(thNote('th-day', dayText)); }
+      const first = !latestFor.has(h.item_id);
+      latestFor.add(h.item_id);
+      let btn = null, done = null;
+      if (h.action === 'remove') {
+        if (onTrip(h.item_id)) done = 'Back on the trip.';
+        else if (first) btn = thButton('Put it back', b => thPutBack(h.old_row, b));
+      } else if (h.action === 'edit' && first && onTrip(h.item_id) && d.lines.length) {
+        btn = thButton('Change back', b => thChangeBack(h, b));
+      }
+      const node = thEntryNode(d, thTime(h.at), btn);
+      if (done) node.appendChild(thNote('th-done', done));
+      body.appendChild(node);
+    });
+    const start = snaps.length ? snaps[snaps.length - 1].at : (rows.length ? rows[rows.length - 1].at : null);
+    if (start) {
+      body.appendChild(thNote('th-start', 'The record starts on ' + new Date(start).toLocaleDateString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', year: 'numeric' }) + (snaps.length
+        ? ', when this trip had ' + snaps.length + (snaps.length === 1 ? ' item' : ' items') + '.'
+        : '.')));
+    }
+  }
+  el('tripHistoryBtn').addEventListener('click', () => openTripHistory(currentTripDetailLabel));
+  el('thClose').addEventListener('click', closeTripHistory);
+  el('tripHistoryOverlay').addEventListener('click', e => { if (e.target === el('tripHistoryOverlay')) closeTripHistory(); });
+
+  // ---- Download this trip (Excel) ----
+  // The trip as it stands, for keeping: one row per item with this trip's own figures (like the
+  // old Personal Shopping sheets), a summary with the totals Trip Detail shows, and the trip's
+  // history once it's set up. Built on the device from what's on screen; nothing is sent anywhere.
+  async function downloadTripXlsx(label) {
+    if (!label) return;
+    const btn = el('tripDownloadBtn'), msg = el('tripDownloadMsg');
+    btn.disabled = true;
+    msg.hidden = false;
+    msg.textContent = 'Making the Excel file…';
+    try {
+      const items = tripDetailEntries.slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+      await ensureClientsCache().catch(() => {});
+      const meta = (await loadTripMeta())[label] || {};
+      const num = v => (v == null || v === '' || isNaN(v)) ? null : Math.round(Number(v) * 100) / 100;
+      const qtyOf = e => e.quantity || 1;
+      const totalOf = e => e.total_profit != null ? Number(e.total_profit) : (e.profit != null ? Number(e.profit) * qtyOf(e) : null);
+      const clientName = id => { const c = id ? clientsCache.find(x => x.id === id) : null; return c ? c.name : ''; };
+      const rows = items.map(e => ({
+        Item: e.product_name || '', Brand: e.brand || '', Status: STATUS_LABEL[e.status] || e.status || '',
+        'FR price (€)': num(e.eu_retail), 'UK price (£)': num(e.uk_retail), 'Sale price (£)': num(e.sale_price),
+        Quantity: qtyOf(e), 'Profit each (£)': num(e.profit), 'Total profit (£)': num(totalOf(e)),
+        Client: clientName(e.client_id), Notes: e.notes || '', 'FR link': e.url_fr || '', 'UK link': e.url_uk || ''
+      }));
+      const sold = items.filter(e => e.status === 'sold');
+      const revenue = sold.reduce((s, e) => s + (e.sale_price != null ? Number(e.sale_price) * qtyOf(e) : 0), 0);
+      const profit = sold.reduce((s, e) => s + (totalOf(e) || 0), 0);
+      const flight = Number(meta.flight_cost) || 0, hotel = Number(meta.hotel_cost) || 0;
+      const dates = [meta.start_date, meta.end_date].filter(Boolean).join(' to ');
+      const summary = [
+        { What: 'Trip', Value: label }, { What: 'Dates', Value: dates || 'not set' },
+        { What: 'Items', Value: items.length }, { What: 'Sold', Value: sold.length },
+        { What: 'Revenue, sold items (£)', Value: num(revenue) }, { What: 'Profit, sold items (£)', Value: num(profit) },
+        { What: 'Flight (£)', Value: num(flight) }, { What: 'Hotel (£)', Value: num(hotel) },
+        { What: 'Net profit (£)', Value: num(profit - flight - hotel) },
+        { What: 'Downloaded', Value: new Date().toLocaleString('en-GB', { timeZone: 'Europe/London' }) }
+      ];
+      const tables = { Items: rows, Summary: summary };
+      const hist = await loadTripHistory(label).catch(() => ({ state: 'error', rows: [] }));
+      if (hist.state === 'ready' && hist.rows.length) {
+        tables.History = hist.rows.map(h => {
+          const d = thDescribe(h);
+          return {
+            When: new Date(h.at).toLocaleString('en-GB', { timeZone: 'Europe/London' }),
+            What: h.action === 'snapshot' ? 'On the trip when the record started' : d.tag,
+            Item: d.name, Details: d.lines.map(l => l.text).filter(Boolean).join('; ')
+          };
+        });
+      }
+      const blob = await backupXlsxBlob({ tables });
+      const name = 'KickBros trip - ' + label.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + ' - ' + londonToday() + '.xlsx';
+      downloadBlob(blob, name);
+      msg.textContent = 'Downloaded “' + name + '”: ' + items.length + (items.length === 1 ? ' item' : ' items') + (tables.History ? ' and its history.' : '.');
+    } catch (e) {
+      console.error('downloadTripXlsx', e);
+      msg.textContent = 'Couldn’t make the file: ' + ((e && e.message) || e) + '. Try again.';
+    }
+    btn.disabled = false;
+  }
+  el('tripDownloadBtn').addEventListener('click', () => downloadTripXlsx(currentTripDetailLabel));
+
   // ---- the missed-order form ----
   let missedEditing = null;    // the row being edited, or null for a new one
   let missedProductId = null;  // a catalog product it's for (picked, or its link matched one)
@@ -8202,10 +8578,10 @@
     askConfirm({
       title: 'Remove from this trip?',
       text: 'Takes ' + (entry.product_name ? '“' + entry.product_name + '”' : 'this item') + ' off ' + item.trip_label +
-        ', with the prices, sale price and status recorded for this trip. It stays in the catalog and on any other trip.',
+        ', with the prices, sale price and status recorded for this trip. It stays in the catalog and on any other trip, and you can put it back from the trip’s History.',
       button: 'Remove',
       onConfirm: async () => {
-        const ok = await deleteTripItem(item.id);
+        const ok = await deleteTripItem(item.id, tripRowFromEntry(entry));
         if (!ok) { alert('Couldn’t remove it from the trip — try again.'); return; }
         clearTimeout(productModalSyncTimer);
         clearTimeout(pmNotesTimer);

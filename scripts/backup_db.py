@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Nightly backup of every app table to the private Supabase Storage bucket `backups`, as one
-gzipped JSON file per day (db/YYYY-MM-DD.json.gz). Keeps the last 30 days, deletes older ones.
+gzipped JSON file per day (db/YYYY-MM-DD.json.gz). Keeps the last 30 days, plus the first
+backup of every month for good (since 2026-12-26: the business's own records, so a problem
+noticed months later can still be checked against what the data was then); deletes the rest.
 Run by .github/workflows/backup.yml; stdlib only.
 
 Env:
@@ -27,7 +29,7 @@ import urllib.request
 
 # Same list as BACKUP_TABLES in index.html. [table, column to page in order of]
 TABLES = [
-    ('products', 'id'), ('trip_items', 'id'), ('trip_missed_orders', 'id'), ('trips', 'trip_label'),
+    ('products', 'id'), ('trip_items', 'id'), ('trip_items_history', 'id'), ('trip_missed_orders', 'id'), ('trips', 'trip_label'),
     ('clients', 'id'), ('client_requests', 'id'), ('brand_profiles', 'domain'), ('tracked_hotels', None),
     ('flight_prices', 'id'), ('hotel_prices', 'id'), ('scan_progress', 'id'),
     ('marketplace_posts', 'id'), ('marketplace_messages', 'hash'), ('marketplace_group_links', 'code'),
@@ -126,16 +128,21 @@ def main():
         sys.exit(1)
     print(f'Uploaded {name}: {sum(len(r) for r in tables.values())} rows, {len(blob) / 1048576:.2f} MB')
 
-    # Keep the last KEEP_DAYS days.
+    # Keep the last KEEP_DAYS days, and the first backup of each month for good.
     cutoff = (now.date() - datetime.timedelta(days=KEEP_DAYS)).isoformat()
     try:
         listed = call('POST', f'{base}/storage/v1/object/list/{BUCKET}', key,
                       {'prefix': FOLDER, 'limit': 1000, 'offset': 0, 'sortBy': {'column': 'name', 'order': 'asc'}}) or []
-        old = [f'{FOLDER}/{o["name"]}' for o in listed
-               if o.get('name', '').endswith('.json.gz') and o['name'][:10] < cutoff]
+        names = sorted(o.get('name', '') for o in listed if o.get('name', '').endswith('.json.gz'))
+        first_of_month = {}
+        for n in names:
+            first_of_month.setdefault(n[:7], n)   # 'YYYY-MM' -> that month's earliest file
+        keep_monthly = set(first_of_month.values())
+        old = [f'{FOLDER}/{n}' for n in names if n[:10] < cutoff and n not in keep_monthly]
         if old:
             call('DELETE', f'{base}/storage/v1/object/{BUCKET}', key, {'prefixes': old})
-        print(f'Kept {len(listed) - len(old)} daily backups, deleted {len(old)} older than {KEEP_DAYS} days.')
+        print(f'Kept {len(names) - len(old)} backups ({len(keep_monthly)} monthly kept for good), '
+              f'deleted {len(old)} older than {KEEP_DAYS} days.')
     except HttpError as e:
         print(f'Clearing old backups FAILED: HTTP {e.code} (today\'s backup is saved)')
         sys.exit(1)

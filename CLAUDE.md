@@ -1344,15 +1344,77 @@ can be on several trips, each with its own figures. Code: the block after `findE
   Toiletry Bag") are paired identical-figures first. Tested against the real Excel file with a
   made-up Supabase (one item moved, one deleted, one repriced, one untagged: all four found, restore
   makes the trip match Excel). Not run against the live database: no keys on the machine that built it.
-- Excel totals per trip (from that dry run): JAN 2025 25 items £28,823 / £1,875.45 profit; FEB 2026
-  11 (6 sold) £11,181.22 / £925.96; JUNE 2025 12 £11,685 / £744.47; JULY 2025 10 £12,871.10 /
-  £1,156.23; DECEMBER 2025 12 £13,248 / £1,400.55; JANUARY 2026 6 £11,161.22 / £905.96; "1st time"
-  4 £4,170 / £223.13; "SALES MISSED PARIS MID JULY 202" 14 missed sales.
+- **Excel totals per trip (the real tables, corrected 2026-12-26)**: JAN 2025 10 items £11,835 /
+  £578.21 profit; MAY 2025 4 £2,946 / £254.63; FEB 2026 11 (6 sold) £11,181.22 / £925.96; JUNE 2025
+  12 £11,685 / £744.47; JULY 2025 10 £12,871.10 / £1,156.23; DECEMBER 2025 12 £13,248 / £1,400.55;
+  JANUARY 2026 6 £11,161.22 / £905.96; "1st time" 4 £4,170 / £223.13; "SALES MISSED PARIS MID JULY
+  202" 12 missed sales. The figures written here before (JAN 2025 25 items £28,823 / £1,875.45, 14
+  missed sales) counted what-if tables: see below.
+- **What was actually wrong (found 2026-12-26 against the live database**, user: "items randomly
+  got removed, my profit looks way less, I only used this software so there's no backing"):
+  - **`import_trips.py` imported a what-if table as sales.** It looked only three rows above a
+    table for its heading, and PARIS JAN 2025's "What I could've gotten" is ten rows up, above an
+    expenses block; the missed-sales sheet's second table says "REALISTIC" in its header row. So
+    JAN 2025 got 25 rows (10 real + 15 what-if). Later 12 of them were deleted from the catalog
+    (one of each name was kept, so it looks like a duplicate clean-up, possibly the old "remove
+    from trip", which deleted the product until 2026-11-11), leaving 13: a mix that showed £947
+    profit for a £578 trip. The parser now reads every text cell from the previous table down to
+    the header (`SKIP_MARKERS` has "realistic" too).
+  - **PARIS MAY 2025 was never imported**: it wasn't in `TRIP_SHEETS`. Added.
+  - **The old "From catalog" moved sold items off their trip**: FEB 2026's sold Navy Cisalpin
+    (£2,920, £352.86 profit) is the product now on PARIS 1ST DEC (edited to £2,840 for that sale);
+    SALES MISSED's St Louis and Capetein went to 14TH DEC and PARIS NOVEMBER 2026 the same way.
+  - DEC 2025 lost its Loro Piana Weekend Walk ×2 and one Prada Cups Grey; "1st time" had its
+    Chanel sale price and Dior B30 quantity overwritten by a re-check; many Excel rows had profit
+    re-saved at a later exchange rate by the old open-the-sheet bug (all higher than Excel).
+  - `trip_items` was filled on 2026-12-18 at 22:41 (every row's `updated_at`), so it copied all of
+    the above as it was. Nothing has gone missing since: `trip_items` matched `products.trip_label`
+    row for row on 2026-12-26, and no trip item had been added, changed or removed after the copy.
+  - **`migration/fix_excel_trips.py`** makes each Excel trip match its real table, matching by
+    figures (FR, UK, sale, quantity) so renamed rows match (`M44875` → "Pochette Métis Monogram"),
+    taking off only rows that match a what-if table, leaving anything else alone, and noting on
+    each restored row where it came from. Dry run by default; `--apply` saves every trip item and an
+    undo file in `~/.kickbros-restore` first. On 2026-12-26 it found 12 to add, 17 to fix, 5 to take
+    off. `compare_trips.py` now matches by figures too (renamed rows aren't "missing").
+  - App-only trips (from PARIS NOVEMBER 2026) have no Excel to check against. Leads from the data,
+    for the user to confirm: a Loro Piana Week End Walk sneaker checked 17 Nov and marked sold but
+    on no trip; Hermès Bouncing (H242212Zv02, first checked 16 Nov) and Berluti Shadow (S6738-001,
+    18 Nov) now on 14TH DEC; a Hermès Bouncing (H2710QGZvAB, 1 Dec) on Paris December 2026; and two
+    PARIS 1ST DEC items still "Stock" (not counted in profit).
 - Tested headless (2026-12-17) with a fake Supabase: 350 products with the old trip past the 300
   newest (all 20 shown, both modes), per-trip edits leaving the other trip and the catalog alone,
   no writes on open, status/notes/client per trip, remove with confirm, From catalog, the savings
   card, a deleted product still on its trip by name, client history, and paste-a-link for two
   trips (the first keeps its prices).
+
+### Trip history (`trip_items_history`; Trip Detail → History) and Download this trip
+
+**Why** (user, 2026-12-26): items had gone missing from trips with nothing to check them against.
+- **`migration/trip_history.sql`** (run once, re-runnable): a trigger on `trip_items` writes every
+  insert, real update (a save that only touched `updated_at` isn't one) and delete to
+  `trip_items_history` (`action` add/edit/remove, `old_row`/`new_row` as jsonb, `at`), plus a
+  one-time `snapshot` of every item when it's run. The table only has a read policy: the trigger
+  (security definer) is the only writer, so the app can't skip, change or delete the record.
+  Tested on PGlite as the anon role: re-run, snapshot once, add/edit/remove logged, an
+  `updated_at`-only save not logged, anon insert refused, update/delete change nothing, a removed
+  row re-inserted from `old_row`.
+- **History sheet** (`#tripHistoryOverlay`, `openTripHistory`/`renderTripHistory`, the `th*`
+  functions after Perfect conditions): the trip's changes newest first, by day, each with what
+  changed (`Sale price: £999.93 → £1,050.00`, figures `.trip-figure` so the eye blurs them).
+  "Put it back" on a removal re-inserts the old row (same id; a deleted product or client link is
+  dropped and retried); "Change back" on an item's latest edit patches the old values back. Both
+  are themselves recorded. The footer says when the record starts and how many items the trip had.
+- **Before the SQL is run** the sheet shows it (`buildSqlSetupNote`), and "Remove from trip" still
+  keeps the removed row on the device (`localStorage` `kickbros_removed_trip_items`, last 200,
+  `rememberRemovedItem`), listed as "Removed on this device" with "Put it back".
+- **Download this trip (Excel)** (`#tripDownloadBtn`, `downloadTripXlsx`): Items (each item with
+  this trip's own figures, client, notes, links), Summary (the totals Trip Detail shows, expenses,
+  net) and History (once set up), built with `backupXlsxBlob` on the device.
+- `trip_items_history` is in `BACKUP_TABLES` and the nightly backup.
+- Tested headless (2026-12-26, fake Supabase with a fake trigger, 33 checks): the setup note,
+  remove → device copy → Put it back (same id, figures and product), the download's sheets and
+  totals against Trip Detail; with the table: an edit and a removal recorded and listed, another
+  trip's rows left out, Change back, Put it back, "Back on the trip.", the blur, the PC layout.
 
 ### Backups
 
@@ -1360,7 +1422,8 @@ can be on several trips, each with its own figures. Code: the block after `findE
   `scripts/backup_db.py` (stdlib Python) reads every table in `TABLES` (same list as the app's
   `BACKUP_TABLES`; a table that isn't set up is skipped and listed) with the **service key**, and
   uploads one gzipped JSON, `db/YYYY-MM-DD.json.gz`, to the **private** Storage bucket `backups`
-  (no policies, so the anon key can't see it), then deletes files older than 30 days. **The repo is
+  (no policies, so the anon key can't see it), then deletes files older than 30 days except the
+  first of each month, which is kept for good (since 2026-12-26). **The repo is
   public, and so are its Actions logs**: the script prints table names, row counts and the size,
   never a row, key or URL, and nothing is a workflow artifact or a repo file. A failed table or
   upload fails the run (GitHub emails the owner). Tested against a fake Supabase (2,500-row paging,

@@ -32,6 +32,7 @@ import openpyxl
 #   - "Marketing": unrelated (networking contacts), not shopping data at all.
 TRIP_SHEETS = [
     'PARIS JAN 2025',
+    'PARIS MAY 2025',   # was missing from this list until 2026-12-26, so that trip was never imported
     'PARIS FEB 2026',
     'PARIS JUNE 2025',
     'PARIS JULY 2025',
@@ -45,7 +46,7 @@ TRIP_SHEETS = [
 # header within the same sheet. STOCK_MARKERS flip status to 'stock' for the rows below them;
 # SKIP_MARKERS mark a hypothetical/what-if table (not real purchases) to skip entirely.
 STOCK_MARKERS = ['stock only']
-SKIP_MARKERS = ["what i could", "what i couldve", "what i could've"]
+SKIP_MARKERS = ["what i could", "what i couldve", "what i could've", "realistic"]
 
 BRAND_KEYWORDS = [
     (r'\bdior\b|\bcd\s+icon\b', 'Dior'),  # "CD Icon" is one of Dior's own product line names
@@ -97,28 +98,19 @@ def parse_sheet(ws, sheet_name):
     unmatched_brands = []
 
     i = 0
+    prev_end = 0   # where the previous table ended: its heading search stops there
     while i < len(rows):
         row = rows[i]
         if is_header_row(row):
-            # Look a few rows back for a section-label row (a single text cell, no numbers)
-            # to decide this table's status, or to skip it entirely if it's hypothetical.
-            status = default_status
-            skip_table = False
-            for back in range(1, 4):
-                idx = i - back
-                if idx < 0:
-                    break
-                label_row = rows[idx]
-                cells = [c for c in label_row if c is not None]
-                if len(cells) == 1 and isinstance(cells[0], str):
-                    label = cells[0].strip().lower()
-                    if any(m in label for m in STOCK_MARKERS):
-                        status = 'stock'
-                    if any(m in label for m in SKIP_MARKERS):
-                        skip_table = True
-                    break
-                elif cells:
-                    break  # hit a non-label (data/expenses) row — stop looking back
+            # A table's heading can sit well above it, with an expenses block in between ("What
+            # I could've gotten" is ten rows above its table in PARIS JAN 2025), or in the header
+            # row itself ("REALISTIC" on the missed-sales sheet). So every text cell from the end
+            # of the previous table down to this header row counts. Looking only three rows back
+            # (the first version) imported JAN 2025's what-if table as fifteen real sales.
+            texts = ' '.join(str(c).strip().lower() for k in range(prev_end, i + 1)
+                             for c in rows[k] if isinstance(c, str))
+            status = 'stock' if any(m in texts for m in STOCK_MARKERS) else default_status
+            skip_table = any(m in texts for m in SKIP_MARKERS)
 
             j = i + 1
             while j < len(rows):
@@ -162,6 +154,7 @@ def parse_sheet(ws, sheet_name):
                         'status': status,
                     })
                 j += 1
+            prev_end = j
             i = j
         else:
             i += 1

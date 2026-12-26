@@ -152,6 +152,15 @@ def match_rows(excel_rows, db_rows, db_name, same_figures):
         if hit:
             left.remove(hit)
             found[idx] = hit
+    # Every figure the same under another name: the item was renamed in the app (LV's "M44875"
+    # became "Pochette Métis Monogram" once checked), not lost.
+    for idx, er in enumerate(excel_rows):
+        if idx in found:
+            continue
+        hit = next((d for d in left if same_figures(er, d) == 0), None)
+        if hit:
+            left.remove(hit)
+            found[idx] = hit
     for idx, er in enumerate(excel_rows):
         if idx in found:
             continue
