@@ -1922,8 +1922,8 @@
   .ct-our-tagbar button{white-space:nowrap;}
   #ctOurOverlay.ct-drop .modal{outline:2px dashed var(--ink);outline-offset:-6px;}
 
-  /* ==== PC layout: a preview, switched on per device (Settings → Layout, or ?pc=1), and only on a
-     window at least 1000px wide, so a phone never sees it. Everything for it is in this block, the
+  /* ==== PC layout: on by itself on a computer, switched per device in Settings → Layout (or ?pc=1 /
+     ?pc=0), and only in a window at least 1000px wide, so a phone never sees it. Everything for it is in this block, the
      sidebar's extra buttons and pcApply(): delete those to remove it. ==== */
   .tab-btn.pc-only, .pc-side-head, .pc-side-foot, .pc-side-sep{display:none;}
   @media (min-width:1000px){
@@ -1937,7 +1937,6 @@
     body.pc .tabbar{top:0;bottom:0;left:0;right:auto;width:var(--pc-side);min-height:0;flex-direction:column;align-items:stretch;gap:2px;
       padding:22px 14px 18px;border-top:0;background:#111113;box-shadow:inset -1px 0 0 rgba(255,255,255,.06);overflow-y:auto;}
     body.pc .pc-side-head{display:block;padding:4px 12px 24px;color:#fff;font-size:15px;font-weight:800;letter-spacing:.14em;}
-    body.pc .pc-side-head span{display:block;margin-top:3px;font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#6e6e73;}
     body.pc .pc-side-sep{display:block;height:1px;margin:10px 12px;background:rgba(255,255,255,.08);}
     body.pc .tab-btn{flex:none;flex-direction:row;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;
       font-size:14px;font-weight:600;color:#a1a1a6;transition:background .12s, color .12s;}
@@ -1955,7 +1954,7 @@
     body.pc .tab-btn[data-tab="content"]{--nav-accent:#ffb38a;}
     body.pc .tab-btn[data-tab="settings"]{--nav-accent:#b9b9c3;}
     body.pc .pc-side-foot{display:block;margin-top:auto;padding:14px 12px 0;font-size:11.5px;line-height:1.45;color:#6e6e73;}
-    body.pc .pc-side-foot button{display:block;margin-top:4px;padding:0;border:0;background:none;font:inherit;font-weight:600;color:#a1a1a6;text-decoration:underline;cursor:pointer;}
+    body.pc .pc-side-foot button{display:block;padding:0;border:0;background:none;font:inherit;font-weight:600;color:#a1a1a6;text-decoration:underline;cursor:pointer;}
     body.pc .pc-side-foot button:hover{color:#fff;}
     /* the sidebar does the Home links' job */
     body.pc #mpBack, body.pc #ctBack, body.pc #settingsBack{display:none;}
@@ -3516,8 +3515,8 @@
 
       <h3>Layout</h3>
       <div class="field">
-        <label class="ct-check"><input type="checkbox" id="setPcLayout"><span>Computer layout (preview)</span></label>
-        <p class="settings-note">A wider layout with a sidebar, on this device only, and only in a window at least 1000px wide. Phones always get the normal layout. You can also open the site with <b>?pc=1</b> on the end of its address to switch it on (<b>?pc=0</b> to switch it off).</p>
+        <label class="ct-check"><input type="checkbox" id="setPcLayout"><span>Computer layout</span></label>
+        <p class="settings-note">A wider layout with a sidebar. It comes on by itself on a computer (a mouse or trackpad and a window at least 1000px wide); phones and tablets get the normal layout. Untick it to use the phone layout on this computer. You can also put <b>?pc=1</b> or <b>?pc=0</b> on the end of the site’s address.</p>
       </div>
 
       <h3>Another device</h3>
@@ -3561,7 +3560,7 @@
 </div>
 
 <nav class="tabbar">
-  <div class="pc-side-head">KICKBROS HUB<span>PC layout · preview</span></div>
+  <div class="pc-side-head">KICKBROS HUB</div>
   <button class="tab-btn active pc-cur" id="tabHome" data-tab="home">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
     <span>Home</span>
@@ -3596,7 +3595,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     <span>Settings</span>
   </button>
-  <div class="pc-side-foot">A preview of a computer layout. Your phone is unchanged.<button type="button" id="pcOffBtn">Back to the phone layout</button></div>
+  <div class="pc-side-foot"><button type="button" id="pcOffBtn">Use the phone layout</button></div>
 </nav>
 
 <script>
@@ -8523,7 +8522,10 @@
   el('settingsBack').addEventListener('click', () => switchTab('home'));
 
   // ---- PC layout (a preview, per device; the CSS block "PC layout" does the rest) ----
-  const PC_LAYOUT_KEY = 'kickbros_pc_layout';
+  // 'pc' or 'phone' once chosen on this device; nothing saved = on for a computer (a mouse or
+  // trackpad), off for a phone or tablet. The CSS also needs a window 1000px wide or more.
+  const PC_LAYOUT_KEY = 'kickbros_layout';
+  const pcIsComputer = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
   // The link box is fixed to the bottom of a phone's screen; on a computer it goes under the
   // Prices heading instead (moved there, and back when the layout is switched off).
   const pcDock = document.querySelector('.search-dock'), pcDockHome = el('tripsDock');
@@ -8534,7 +8536,7 @@
     else if (pcDock.nextElementSibling !== pcDockHome) pcDockHome.before(pcDock);
   }
   function pcSet(on) {
-    try { localStorage.setItem(PC_LAYOUT_KEY, on ? '1' : '0'); } catch (e) { /* private mode */ }
+    try { localStorage.setItem(PC_LAYOUT_KEY, on ? 'pc' : 'phone'); } catch (e) { /* private mode */ }
     pcApply(on);
   }
   (function pcInit() {
@@ -8542,14 +8544,17 @@
     try {
       const q = new URLSearchParams(location.search);
       if (q.has('pc')) {
-        localStorage.setItem(PC_LAYOUT_KEY, q.get('pc') === '0' ? '0' : '1');
+        localStorage.setItem(PC_LAYOUT_KEY, q.get('pc') === '0' ? 'phone' : 'pc');
         q.delete('pc');
         history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
       }
     } catch (e) { /* ignore */ }
-    let on = false;
-    try { on = localStorage.getItem(PC_LAYOUT_KEY) === '1'; } catch (e) { /* ignore */ }
-    pcApply(on);
+    let saved = null;
+    try {
+      localStorage.removeItem('kickbros_pc_layout');   // the preview's switch: a choice made then doesn't count
+      saved = localStorage.getItem(PC_LAYOUT_KEY);
+    } catch (e) { /* ignore */ }
+    pcApply(saved ? saved === 'pc' : pcIsComputer());
   })();
   el('setPcLayout').addEventListener('change', e => pcSet(e.target.checked));
   el('pcOffBtn').addEventListener('click', () => pcSet(false));
