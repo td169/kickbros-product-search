@@ -1375,7 +1375,9 @@ can be on several trips, each with its own figures. Code: the block after `findE
     taking off only rows that match a what-if table, leaving anything else alone, and noting on
     each restored row where it came from. Dry run by default; `--apply` saves every trip item and an
     undo file in `~/.kickbros-restore` first. On 2026-12-26 it found 12 to add, 17 to fix, 5 to take
-    off. `compare_trips.py` now matches by figures too (renamed rows aren't "missing").
+    off, and was applied the same day (user approved; undo file `trips-fix-2026-12-26-195824.json`).
+    Checked after: `compare_trips.py` gives 0 missing, 0 different, every Excel trip's items,
+    revenue and profit equal to its real table; `trip_items` went from 229 to 236 rows. `compare_trips.py` now matches by figures too (renamed rows aren't "missing").
   - App-only trips (from PARIS NOVEMBER 2026) have no Excel to check against. Leads from the data,
     for the user to confirm: a Loro Piana Week End Walk sneaker checked 17 Nov and marked sold but
     on no trip; Hermès Bouncing (H242212Zv02, first checked 16 Nov) and Berluti Shadow (S6738-001,
