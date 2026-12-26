@@ -62,6 +62,32 @@ still works (the "add your token" prompts use it), but `switchTab` highlights Ho
 and `#settingsBack` returns there. The Marketplace tile works the same way (`#mpBack`). So does Content
 (`#ctBack`; see "Content"). Prices keeps its own "Prices" heading and pitch copy.
 
+### PC layout (a preview, opt-in per device)
+
+User request 2026-12-26: "i dont want this to be permanent but i want to see what it would look
+like to have a pc version… keep the mobile as it is". So it's **off unless switched on**, per
+device (`localStorage` `kickbros_pc_layout`): Settings → Layout → "Computer layout (preview)",
+`?pc=1` / `?pc=0` on the address (taken off by `pcInit`), or "Back to the phone layout" at the
+bottom of the sidebar. It only applies in a window at least 1000px wide (`@media (min-width:1000px)`
+on `body.pc`), so a phone never sees it even when on; screenshots at 430px with it on and off are
+the same. **To remove it**: the CSS block headed "PC layout" at the end of `<style>`, the
+`pc-side-*` elements and the three `.tab-btn.pc-only` buttons in `<nav class="tabbar">`, the
+"Layout" section in Settings, the `pc-cur` line in `switchTab`, and the `pcApply`/`pcInit` block
+after it.
+- The bottom tab bar becomes a dark sidebar with every screen (Marketplace, Content and Settings
+  get buttons, `.pc-only`, hidden on a phone); `pc-cur` marks the exact screen (Home's `active`
+  stays as it is for the phone). The "‹ Home" links on Marketplace/Content/Settings are hidden.
+- Pages are centred up to 1120px (Settings, Lookbook, Plan next trip 820; Trips 860; Marketplace
+  1280). Home: widgets in a row, tiles three across. Prices: the link box is moved under the
+  heading (`pcApply` moves `.search-dock` into `#pricesView`, and back when switched off; on a
+  narrow window it's still `position:fixed` at the bottom), and the card is two columns (photo and
+  name left, the figures right). Catalog, Clients, trip items: two columns. Marketplace: more cards
+  across, filters in one row. Content: the day's three side by side; the review screen has each
+  slide beside its fields. Pop-up sheets are centred windows.
+- Tested headless (2026-12-26): every screen at 1440x900 with synthetic data, light and dark; the
+  switch (`?pc=1`, reload, Settings, sidebar buttons, narrow window, switching off); the phone at
+  430px identical with it on and off; the usual suites unchanged.
+
 ### Two independent data-acquisition paths, chosen per brand
 
 `BRANDS` (top of the script) maps each domain to a `build(url)` function that derives the

@@ -1921,6 +1921,121 @@
   .ct-our-tagbar input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--field-bg);color:var(--ink);}
   .ct-our-tagbar button{white-space:nowrap;}
   #ctOurOverlay.ct-drop .modal{outline:2px dashed var(--ink);outline-offset:-6px;}
+
+  /* ==== PC layout: a preview, switched on per device (Settings → Layout, or ?pc=1), and only on a
+     window at least 1000px wide, so a phone never sees it. Everything for it is in this block, the
+     sidebar's extra buttons and pcApply(): delete those to remove it. ==== */
+  .tab-btn.pc-only, .pc-side-head, .pc-side-foot, .pc-side-sep{display:none;}
+  @media (min-width:1000px){
+    body.pc{--pc-side:232px;--pc-max:1120px;padding-bottom:0;}
+    body.pc .app{max-width:none;margin:0 0 0 var(--pc-side);padding:0 48px 56px;}
+    body.pc .topbar, body.pc .view{max-width:var(--pc-max);margin-left:auto;margin-right:auto;}
+    body.pc .topbar{min-height:18px;padding-top:14px;}
+    body.pc .filter-panel{left:max(48px, calc((100% - var(--pc-max)) / 2));}
+    body.pc h1{font-size:30px;}
+    /* the bottom tab bar becomes a dark sidebar */
+    body.pc .tabbar{top:0;bottom:0;left:0;right:auto;width:var(--pc-side);min-height:0;flex-direction:column;align-items:stretch;gap:2px;
+      padding:22px 14px 18px;border-top:0;background:#111113;box-shadow:inset -1px 0 0 rgba(255,255,255,.06);overflow-y:auto;}
+    body.pc .pc-side-head{display:block;padding:4px 12px 24px;color:#fff;font-size:15px;font-weight:800;letter-spacing:.14em;}
+    body.pc .pc-side-head span{display:block;margin-top:3px;font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#6e6e73;}
+    body.pc .pc-side-sep{display:block;height:1px;margin:10px 12px;background:rgba(255,255,255,.08);}
+    body.pc .tab-btn{flex:none;flex-direction:row;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;
+      font-size:14px;font-weight:600;color:#a1a1a6;transition:background .12s, color .12s;}
+    body.pc .tab-btn.pc-only{display:flex;}
+    body.pc .tab-btn svg, body.pc .tab-btn.active svg{width:19px;height:19px;stroke:#8e8e93;}
+    body.pc .tab-btn.active{color:#a1a1a6;}
+    body.pc .tab-btn:hover{background:rgba(255,255,255,.05);color:#fff;}
+    body.pc .tab-btn.pc-cur{background:rgba(255,255,255,.09);color:#fff;}
+    body.pc .tab-btn.pc-cur svg{stroke:var(--nav-accent, #fff);}
+    body.pc .tab-btn[data-tab="prices"]{--nav-accent:#e2c275;}
+    body.pc .tab-btn[data-tab="catalog"]{--nav-accent:#8fb3ff;}
+    body.pc .tab-btn[data-tab="clients"]{--nav-accent:#f1a7b9;}
+    body.pc .tab-btn[data-tab="trips"]{--nav-accent:#7fd69b;}
+    body.pc .tab-btn[data-tab="marketplace"]{--nav-accent:#c9a7ff;}
+    body.pc .tab-btn[data-tab="content"]{--nav-accent:#ffb38a;}
+    body.pc .tab-btn[data-tab="settings"]{--nav-accent:#b9b9c3;}
+    body.pc .pc-side-foot{display:block;margin-top:auto;padding:14px 12px 0;font-size:11.5px;line-height:1.45;color:#6e6e73;}
+    body.pc .pc-side-foot button{display:block;margin-top:4px;padding:0;border:0;background:none;font:inherit;font-weight:600;color:#a1a1a6;text-decoration:underline;cursor:pointer;}
+    body.pc .pc-side-foot button:hover{color:#fff;}
+    /* the sidebar does the Home links' job */
+    body.pc #mpBack, body.pc #ctBack, body.pc #settingsBack{display:none;}
+    /* the link box sits under the Prices heading (pcApply moves it there), the trips row at the
+       bottom of the page area, not over the sidebar */
+    body.pc #pricesView .search-dock{position:static;padding:0;margin:0 0 16px;max-width:760px;background:none;}
+    body.pc #pricesView .search-dock-inner{max-width:none;}
+    body.pc.dock-open[data-tab="prices"]{padding-bottom:0;}
+    body.pc .trips-dock{left:var(--pc-side);bottom:0;padding:14px 48px 22px;}
+    body.pc[data-tab="trips"]{padding-bottom:120px;}
+    /* pop-up sheets become centred windows */
+    body.pc .modal-overlay{align-items:center;padding:32px;}
+    body.pc .modal{max-width:560px;max-height:calc(100vh - 64px);border-radius:var(--radius-lg);padding-bottom:22px;}
+    body.pc #productDetailOverlay .modal, body.pc #saveCardOverlay .modal, body.pc #perfectOverlay .modal,
+    body.pc #lbItemOverlay .modal{max-width:640px;}
+    body.pc #mpDetailOverlay .modal, body.pc #ctPoolOverlay .modal, body.pc #ctOurOverlay .modal{max-width:760px;}
+
+    /* Home: widgets side by side, tiles three across */
+    body.pc #homeView h1{margin:6px 0 20px;font-size:34px;}
+    body.pc .trip-widgets{flex-direction:row;}
+    body.pc .trip-widget{flex:0 1 480px;}
+    body.pc .home-tiles{grid-template-columns:repeat(3,1fr);gap:16px;}
+    body.pc .home-tile{aspect-ratio:auto;min-height:168px;padding:20px;}
+    body.pc .home-tile:hover{filter:brightness(1.18);}
+    body.pc .home-tile.wide{min-height:0;}
+    body.pc .home-tile-name{font-size:19px;}
+
+    /* Prices: the card in two columns, the photo big on the left */
+    body.pc #pricesView{max-width:1000px;}
+    body.pc #pricesView > .sub, body.pc #manualToggle, body.pc #manualPanel, body.pc #imgSearch{max-width:760px;}
+    body.pc #card.show{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:36px;align-items:start;padding:26px 30px 14px;
+      grid-template-areas:"banner banner" "warn warn" "top ledger" "top foot" "top status" "top trip";}
+    body.pc #card .manual-banner{grid-area:banner;}
+    body.pc #card .key-warn{grid-area:warn;}
+    body.pc #card .card-top{grid-area:top;flex-direction:column;gap:14px;margin:0;position:sticky;top:16px;}
+    body.pc #card .card-img-wrap{width:100%;height:300px;border-radius:var(--radius-md);}
+    body.pc #card .product-name{font-size:19px;}
+    body.pc #card .ledger{grid-area:ledger;border-top:0;padding-top:0;}
+    body.pc #card .card-footnote{grid-area:foot;}
+    body.pc #card .status-row{grid-area:status;}
+    body.pc #card .trip-add-row{grid-area:trip;}
+    body.pc #card .card-eye-btn{top:18px;right:18px;}
+    body.pc #card .manual-banner, body.pc #card .key-warn{margin-right:34px;}
+    body.pc .ledger-row.sub{max-width:none;}
+    body.pc .ledger-row .val input{width:110px;}
+
+    /* lists of products and clients: two columns */
+    body.pc .view .catalog-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;}
+    body.pc .view .catalog-item:last-child{border-bottom:1px solid var(--line);}
+    body.pc .view .catalog-avatar{width:50px;height:50px;}
+    body.pc .catalog-search{max-width:560px;}
+    body.pc #newClientBtn{width:auto !important;padding:0 26px;}
+    body.pc .lb-books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+
+    /* narrower screens: forms and single-column pages */
+    body.pc #settingsView, body.pc #lookbookView, body.pc #planTripView{max-width:820px;}
+    body.pc #clientDetailView, body.pc #tripDetailView{max-width:980px;}
+    body.pc #tripsView{max-width:860px;}
+    body.pc[data-tab="trips"] .trips-dock-inner{max-width:860px;}
+
+    /* Marketplace: more cards across, filters in one row */
+    body.pc #marketplaceView{max-width:1280px;}
+    body.pc .mp-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;}
+    body.pc .mp-filters{grid-template-columns:repeat(4,minmax(0,1fr));}
+
+    /* Content: the day's three side by side; the review screen with each slide beside its fields */
+    body.pc .ct-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+    body.pc .ct-our-grid{grid-template-columns:repeat(5,1fr);}
+    body.pc .cr-slide{display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:28px;align-items:start;padding:16px 18px;}
+    body.pc .cr-slide > *{grid-column:2;}
+    body.pc .cr-slide > .cr-slide-head{grid-column:1 / -1;}
+    body.pc .cr-slide > .cr-canvas{grid-column:1;grid-row:2 / span 30;margin:0;}
+    body.pc .cr-slide.cr-off{display:block;}
+    body.pc .cr-caption, body.pc .cr-actions{max-width:820px;}
+    /* buttons that stretch to fill a phone's width keep their own size here */
+    body.pc .view .ct-head .btn-secondary, body.pc .view .ct-actions > button, body.pc .view .cr-actions > button{flex:0 0 auto;padding:0 24px;}
+    body.pc .view .ct-head .btn-secondary{height:38px;}
+    body.pc .cr-actions{flex-direction:row;flex-wrap:wrap;}
+    body.pc .cr-actions button{width:auto;}
+  }
 </style>
 </head>
 <body class="dock-open" data-tab="home">
@@ -3399,6 +3514,12 @@
         <div class="settings-note mp-delete-out" id="mpDeleteOut"></div>
       </div>
 
+      <h3>Layout</h3>
+      <div class="field">
+        <label class="ct-check"><input type="checkbox" id="setPcLayout"><span>Computer layout (preview)</span></label>
+        <p class="settings-note">A wider layout with a sidebar, on this device only, and only in a window at least 1000px wide. Phones always get the normal layout. You can also open the site with <b>?pc=1</b> on the end of its address to switch it on (<b>?pc=0</b> to switch it off).</p>
+      </div>
+
       <h3>Another device</h3>
       <p class="settings-note" id="setupDone" hidden></p>
       <div class="setup-unlock" id="setupUnlock" hidden>
@@ -3440,7 +3561,8 @@
 </div>
 
 <nav class="tabbar">
-  <button class="tab-btn active" id="tabHome" data-tab="home">
+  <div class="pc-side-head">KICKBROS HUB<span>PC layout · preview</span></div>
+  <button class="tab-btn active pc-cur" id="tabHome" data-tab="home">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
     <span>Home</span>
   </button>
@@ -3460,6 +3582,21 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
     <span>Trips</span>
   </button>
+
+  <div class="pc-side-sep"></div>
+  <button class="tab-btn pc-only" data-tab="marketplace">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+    <span>Marketplace</span>
+  </button>
+  <button class="tab-btn pc-only" data-tab="content">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    <span>Content</span>
+  </button>
+  <button class="tab-btn pc-only" data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Settings</span>
+  </button>
+  <div class="pc-side-foot">A preview of a computer layout. Your phone is unchanged.<button type="button" id="pcOffBtn">Back to the phone layout</button></div>
 </nav>
 
 <script>
@@ -8358,6 +8495,8 @@
     const tabName = ['settings', 'marketplace', 'content', 'contentReview'].includes(name) ? 'home' : name;
     if (name !== 'contentReview' && ctCur) { ctLeave(); ctCur = null; }
     tabButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    // PC layout's sidebar has a button for every screen, so it marks the exact one.
+    tabButtons.forEach(b => b.classList.toggle('pc-cur', b.dataset.tab === (name === 'contentReview' ? 'content' : name)));
     document.body.dataset.tab = name;
     filterPanel.classList.remove('open');
     // Leaving Prices ends any in-progress "add a product to this trip" context — the Add-to-trip
@@ -8382,6 +8521,38 @@
   tabButtons.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   document.querySelectorAll('.home-tile').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.go)));
   el('settingsBack').addEventListener('click', () => switchTab('home'));
+
+  // ---- PC layout (a preview, per device; the CSS block "PC layout" does the rest) ----
+  const PC_LAYOUT_KEY = 'kickbros_pc_layout';
+  // The link box is fixed to the bottom of a phone's screen; on a computer it goes under the
+  // Prices heading instead (moved there, and back when the layout is switched off).
+  const pcDock = document.querySelector('.search-dock'), pcDockHome = el('tripsDock');
+  function pcApply(on) {
+    document.body.classList.toggle('pc', on);
+    el('setPcLayout').checked = on;
+    if (on) el('pricesView').querySelector(':scope > .sub').after(pcDock);
+    else if (pcDock.nextElementSibling !== pcDockHome) pcDockHome.before(pcDock);
+  }
+  function pcSet(on) {
+    try { localStorage.setItem(PC_LAYOUT_KEY, on ? '1' : '0'); } catch (e) { /* private mode */ }
+    pcApply(on);
+  }
+  (function pcInit() {
+    // ?pc=1 / ?pc / ?pc=0 on the address switches it, then is taken off the address.
+    try {
+      const q = new URLSearchParams(location.search);
+      if (q.has('pc')) {
+        localStorage.setItem(PC_LAYOUT_KEY, q.get('pc') === '0' ? '0' : '1');
+        q.delete('pc');
+        history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      }
+    } catch (e) { /* ignore */ }
+    let on = false;
+    try { on = localStorage.getItem(PC_LAYOUT_KEY) === '1'; } catch (e) { /* ignore */ }
+    pcApply(on);
+  })();
+  el('setPcLayout').addEventListener('change', e => pcSet(e.target.checked));
+  el('pcOffBtn').addEventListener('click', () => pcSet(false));
 
   // ---- home trip widget ----
   // Trip dates are plain calendar dates, so "today" is taken in Europe/London rather than from a
