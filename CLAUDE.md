@@ -1159,19 +1159,27 @@ lookbook). Code: the `lb*` functions just before the `#setup=` handling at the e
   the middle of the cell). `lbPages` groups them: a section page is still a page of its own, and
   the products after it start a new page. The page count in the editor and the PDF follow it.
 - **Client pricing** (same request, `book.client`, `#lbClient`): the PDF shows our price + 5%,
-  to the nearest £5 (`ctRound5`). **Goyard** (`LB_MARKET_BRANDS`; the brand, or the name when a
-  custom product has no brand) is **10% under its market price** instead, "like on the content":
+  to the nearest £5 (`ctRound5`). **Goyard, Chanel and Hermès** (`LB_MARKET_BRANDS`; the brand, or
+  the name when a custom product has no brand) are **10% under the market price** instead, "like
+  on the content". **Not Chanel or Hermès shoes** (user, 2026-12-26; `LB_MARKET_NO_SHOES`,
+  `lbIsShoe`): a whole word of the name in `LB_SHOE_WORDS` (shoe, sandal, slingback, pumps,
+  ballet, flats, escarpins, ballerines, baskets… plus Hermès' Oran, Oasis, Chypre, Izmir and
+  Bouncing) makes it our price + 5%; "flat" and "basket" alone don't (a flat card holder, a basket
+  bag). Goyard has no shoe exception. The market price is
   `market_price` on the page, refreshed from the catalog product's whenever the lookbook opens or
   the PDF is made; a page with none that was never looked up gets `mktLowestNew` (Google
   Shopping, lowest new from your sellers, one search at a time, `lbFillMarket`), saved to the page
   and to the catalog product when it has none (never replacing one). With no market price it's
   our price + 5% and the row and the PDF message say so; "Find … on Google Shopping" searches
-  again on purpose. The page sheet shows the market price (Goyard only, client pricing on) with
+  again on purpose. The page sheet shows the market price (market brands only, client pricing on) with
   where it came from (`market_from`) and a Google Shopping button; a typed one is saved to the
   catalog too ("Lookbook, <date>"). So the market price is the one thing a lookbook writes to
   `products`; everything else on a page is still a snapshot. Rows say "Client £1,350 · 10% under
-  market £1,500 · our £1,185", warn "under our price" and "no market price yet". Only Goyard: the
-  Content setting "Compare with market price" (Chanel, Goyard, Hermès) isn't used here.
+  market £1,500 · our £1,185", warn "under our price" and "no market price yet"; messages name the
+  brands ("Goyard and Chanel 10% under market", `lbMarketBrandsText`). The list is fixed in code:
+  the Content setting "Compare with market price" isn't used here. Tested (`lbshoe`, 17 checks:
+  bags, a ring and a card holder at market; ballet flats, slingback pumps, Oran, Oasis by name,
+  escarpins, a Bouncing sneaker at + 5%; the sheet's market field following the name).
 - **Settings are stored** in `lookbooks.settings` (jsonb `{ per, client }`, added to
   `migration/lookbooks.sql`, re-runnable). Until that column exists (`lbSettingsCol`, from a read
   or a PGRST204 on save, `lbUpsert` then saves without it) they're kept on the device

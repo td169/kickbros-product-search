@@ -2225,7 +2225,7 @@
     </div>
     <div class="field lb-client">
       <label class="ct-check"><input type="checkbox" id="lbClient"><span>Client pricing</span></label>
-      <p class="pc-hint">The PDF shows our price + 5%, rounded to £5. Goyard is 10% under its market price instead: the catalog’s, or the lowest new price on Google Shopping from your sellers (Settings → Pricing).</p>
+      <p class="pc-hint">The PDF shows our price + 5%, rounded to £5. Goyard, Chanel and Hermès (not their shoes) are 10% under their market price instead: the catalog’s, or the lowest new price on Google Shopping from your sellers (Settings → Pricing).</p>
       <p class="pc-hint" id="lbMarketMsg" aria-live="polite"></p>
       <button type="button" class="text-link" id="lbMarketBtn" hidden>Find them on Google Shopping</button>
     </div>
@@ -17136,11 +17136,22 @@
   // that column exists (lbSettingsCol false) they're kept on this device, by lookbook id.
   const LB_SETTINGS_KEY = 'kickbros_lookbook_settings';
   var lbSettingsCol = null;  // true / false once a read or a save has said
-  // Client pricing: our price + 5%; a market-price brand (Goyard, user 2026-12-24) is 10% under its
-  // market price instead. Both to the nearest £5, like Content.
+  // Client pricing: our price + 5%; a market-price brand (Goyard, user 2026-12-24; Chanel and Hermès
+  // but not their shoes, 2026-12-26) is 10% under its market price instead. Both to the nearest £5,
+  // like Content.
   const LB_CLIENT_UP = 0.05, LB_MARKET_OFF = 0.10;
-  const LB_MARKET_BRANDS = { goyard: 'Goyard' };
-  var lbFilling = false;     // a Goyard market price search is running
+  const LB_MARKET_BRANDS = { goyard: 'Goyard', chanel: 'Chanel', hermes: 'Hermès' };
+  const LB_MARKET_NO_SHOES = new Set(['chanel', 'hermes']);
+  // A word in the name that makes it a shoe (English and French; whole words, accents and case
+  // ignored). "flat" and "basket" alone aren't: a flat pouch, a basket bag. Plus Hermès' sandal and
+  // sneaker models, which are often named without the word.
+  const LB_SHOE_WORDS = new Set(('shoe shoes sneaker sneakers trainer trainers sandal sandals slide slides ' +
+    'loafer loafers boot boots bootie booties mule mules pump pumps heel heels slingback slingbacks ' +
+    'espadrille espadrilles moccasin moccasins mocassin mocassins derby derbies oxford oxfords clog clogs ' +
+    'slipper slippers ballet ballerina ballerinas ballerine ballerines flats escarpin escarpins chaussure ' +
+    'chaussures soulier souliers sandale sandales baskets botte bottes bottine bottines tongs sabot sabots flops ' +
+    'oran oasis chypre izmir bouncing').split(' '));
+  var lbFilling = false;     // a market price search is running
   var lbFillChain = Promise.resolve();
   var lbLastFill = null;     // { book, res } from the last search, for the message
   var lbEditMarketFrom = null;
@@ -17373,7 +17384,7 @@
     lbRenderSetup();
     lbRenderItems();
     lbSetSaved(lbState === 'ok' ? '' : (lbState === 'missing' || lbState === 'local' ? 'Saved on this device' : ''));
-    // Client pricing: bring in the catalog's Goyard market prices, and look up any never looked up.
+    // Client pricing: bring in the catalog's market prices, and look up any never looked up.
     if (book.client) lbAutoMarket(false);
   }
   function lbNew() {
@@ -17423,7 +17434,17 @@
     const brand = String(it.brand || '').trim();
     const hay = brand ? words(brand) : words(it.name);   // a custom product with no brand: its name
     const k = Object.keys(LB_MARKET_BRANDS).find(m => hay.includes(' ' + m + ' '));
-    return k ? LB_MARKET_BRANDS[k] : null;
+    if (!k || (LB_MARKET_NO_SHOES.has(k) && lbIsShoe(it.name))) return null;
+    return LB_MARKET_BRANDS[k];
+  }
+  function lbIsShoe(name) {
+    return normalizeBrandName(name || '').split(/[^a-z0-9]+/).some(w => LB_SHOE_WORDS.has(w));
+  }
+  // "Goyard", "Goyard and Chanel", "Goyard, Chanel and Hermès": the market brands of these pages.
+  function lbMarketBrandsText(items) {
+    const seen = [];
+    items.forEach(it => { const b = lbMarketBrandOf(it); if (b && !seen.includes(b)) seen.push(b); });
+    return seen.length <= 1 ? (seen[0] || '') : seen.slice(0, -1).join(', ') + ' and ' + seen[seen.length - 1];
   }
   function lbIsMarketItem(it) { return !!it && it.type !== 'section' && !!lbMarketBrandOf(it); }
   // { price (GBP, whole, or null), how: 'our' | 'plus' | 'market' | 'nomarket' }
@@ -17478,7 +17499,7 @@
     }
     return true;
   }
-  // Goyard pages: the catalog's market price when it has one, else the lowest new price on Google
+  // Market-price pages: the catalog's market price when it has one, else the lowest new price on Google
   // Shopping (mktLowestNew, one search at a time). force: also search pages already searched.
   function lbFillMarket(book, onProgress, force) {
     const p = lbFillChain.then(() => lbFillMarketNow(book, onProgress, force));
@@ -17528,7 +17549,7 @@
     lbFilling = true;
     lbRenderClient();
     const res = await lbFillMarket(book, (i, n) => {
-      if (book === lbCur) el('lbMarketMsg').textContent = 'Looking up Goyard market prices on Google Shopping (' + (i + 1) + ' of ' + n + ')…';
+      if (book === lbCur) el('lbMarketMsg').textContent = 'Looking up market prices on Google Shopping (' + (i + 1) + ' of ' + n + ')…';
     }, force);
     lbFilling = false;
     lbLastFill = { book, res };
@@ -17556,9 +17577,9 @@
       if (last.none) parts.push(last.none === 1 ? 'One isn’t listed new by your sellers.' : last.none + ' aren’t listed new by your sellers.');
       if (last.failed) parts.push('Couldn’t reach Google for ' + (last.failed === 1 ? 'one' : last.failed) + '. Try again.');
     }
-    if (missing.length) parts.push(missing.length === 1 ? '1 Goyard product has no market price, so it’s our price + 5%. Tap it to type one.'
-      : missing.length + ' Goyard products have no market price, so they’re our price + 5%. Tap one to type its price.');
-    else parts.push(mk.length === 1 ? 'The Goyard product is 10% under its market price.' : 'All ' + mk.length + ' Goyard products are 10% under their market price.');
+    if (missing.length) parts.push(missing.length === 1 ? '1 ' + lbMarketBrandsText(missing) + ' product has no market price, so it’s our price + 5%. Tap it to type one.'
+      : missing.length + ' ' + lbMarketBrandsText(missing) + ' products have no market price, so they’re our price + 5%. Tap one to type its price.');
+    else parts.push(mk.length === 1 ? 'The ' + lbMarketBrandsText(mk) + ' product is 10% under its market price.' : 'All ' + mk.length + ' ' + lbMarketBrandsText(mk) + ' products are 10% under their market price.');
     el('lbMarketMsg').textContent = parts.join(' ');
   }
   function lbSetCurrency(cur) {
@@ -17737,7 +17758,7 @@
         price = Math.round(n);
       }
       const fields = { name, brand: el('lbItemBrand').value.trim(), price, image_url: lbEditPhoto || '' };
-      // Market price: only asked for (and only used) for Goyard with client pricing on.
+      // Market price: only asked for (and only used) for a market brand with client pricing on.
       let market;   // undefined = not shown, leave it as it was
       if (!el('lbItemMarketWrap').hidden) {
         const mraw = String(el('lbItemMarket').value).trim();
@@ -18227,13 +18248,13 @@
     el('lbMakeBtn').disabled = true;
     lbMaking = run;
     try {
-      // Client pricing: Goyard needs its market price first (the catalog's, or Google Shopping's
+      // Client pricing: a market brand needs its market price first (the catalog's, or Google Shopping's
       // lowest new for one never looked up).
       if (book.client && book.items.some(lbIsMarketItem)) {
-        msg('Getting the Goyard market prices…');
+        msg('Getting the market prices…');
         lbFilling = true;
         lbRenderClient();
-        const res = await lbFillMarket(book, (i, n) => msg('Looking up Goyard market prices on Google Shopping (' + (i + 1) + ' of ' + n + ')…'), false);
+        const res = await lbFillMarket(book, (i, n) => msg('Looking up market prices on Google Shopping (' + (i + 1) + ' of ' + n + ')…'), false);
         lbFilling = false;
         lbLastFill = { book, res };
         if (res.changed) {
@@ -18309,9 +18330,10 @@
       let text = pages.length + ' pages, ' + (mb < 1 ? Math.max(1, Math.round(pdf.size / 1024)) + ' KB' : mb.toFixed(1) + ' MB') + '.';
       if (book.currency !== 'GBP') text += ' Prices in ' + book.currency + ' at today’s rate.';
       if (book.client) {
-        const noMk = lbProducts(book).filter(it => lbClientPrice(it, book).how === 'nomarket').length;
-        text += ' Client prices: our price + 5%' + (book.items.some(lbIsMarketItem) ? ', Goyard 10% under market' : '') + '.';
-        if (noMk) text += ' ' + (noMk === 1 ? 'One Goyard product has' : noMk + ' Goyard products have') + ' no market price, so ' + (noMk === 1 ? 'it’s' : 'they’re') + ' at our price + 5%.';
+        const noMkItems = lbProducts(book).filter(it => lbClientPrice(it, book).how === 'nomarket'), noMk = noMkItems.length;
+        const mkItems = book.items.filter(lbIsMarketItem);
+        text += ' Client prices: our price + 5%' + (mkItems.length ? ', ' + lbMarketBrandsText(mkItems) + ' 10% under market' : '') + '.';
+        if (noMk) text += ' ' + (noMk === 1 ? 'One ' + lbMarketBrandsText(noMkItems) + ' product has' : noMk + ' ' + lbMarketBrandsText(noMkItems) + ' products have') + ' no market price, so ' + (noMk === 1 ? 'it’s' : 'they’re') + ' at our price + 5%.';
       }
       if (failed.length) text += ' ' + (failed.length === 1 ? 'The photo for “' + failed[0] + '” couldn’t be loaded, so it' : failed.length + ' photos couldn’t be loaded, so those products') + ' show just the name and price. Tap it to add another photo.';
       msg(text, false);
