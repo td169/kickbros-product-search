@@ -703,8 +703,11 @@ where the £2,001–£3,000 band's cap (£230) is lower than the £1,501–£2,0
 with the client pricing we done"). It's the lookbooks' rule, one function for all three places
 (`clientPriceFor(brand, name, our, market)`, with `marketBrandFor`, `lbIsShoe` and the `LB_*`
 constants, defined right after `settings` so the card can use them at start-up): the sale price in
-the field (typed or suggested), to the whole pound, + 5%; Goyard, and Chanel/Hermès except shoes,
-10% under the market price instead when there is one; both to the nearest £5. The card reads the
+the field (typed or suggested), to the whole pound, + 5%; **10% under the market price instead
+whenever the product has one, whatever the brand** (user, same day: "regardless of brand if it has a
+market value do the market value instead"; Chanel/Hermès shoes included); both to the nearest £5.
+Goyard, and Chanel/Hermès except shoes, are only the brands that say "no market price yet" without
+one (and that a lookbook searches Google Shopping for). The card reads the
 market price from its catalog row (`catalogRows`, so a product not saved yet has none), the product
 sheet from its own Market price field (it follows typing there). Beside the label it says how
 (`showClientPrice`: "sale price + 5%", "10% under market £2,000", "+ 5%, no market price yet").
@@ -712,7 +715,9 @@ sheet from its own Market price field (it follows typing there). Beside the labe
 written (old rows keep theirs; nothing reads it), and the Settings field "Reseller discount" is
 gone. Tested headless (2026-12-27, 27 checks: card and sheet for LV, Dior capped, Goyard with and
 without a market price, Chanel shoes, Hermès with none, typed sale and market prices, no write on
-opening, no `reseller_price` in any write, the blur, a lookbook's prices unchanged).
+opening, no `reseller_price` in any write, the blur, a lookbook's prices; then 32 with Chanel shoes and
+an LV bag that have a market price at 10% under it, a cleared one back to + 5%, the lookbook's
+message and its market field for an LV page).
 
 ### Catalog (Supabase `products` table — shared across devices)
 
@@ -1251,24 +1256,27 @@ lookbook). Code: the `lb*` functions just before the `#setup=` handling at the e
   the products after it start a new page. The page count in the editor and the PDF follow it.
 - **Client pricing** (same request, `book.client`, `#lbClient`; since 2026-12-27 also the card's and
   the product sheet's "Client price", one function, `clientPriceFor`): the PDF shows our price + 5%,
-  to the nearest £5 (`ctRound5`). **Goyard, Chanel and Hermès** (`LB_MARKET_BRANDS`; the brand, or
-  the name when a custom product has no brand) are **10% under the market price** instead, "like
-  on the content". **Not Chanel or Hermès shoes** (user, 2026-12-26; `LB_MARKET_NO_SHOES`,
+  to the nearest £5 (`ctRound5`). **Any product with a market price is 10% under it instead**
+  (user, 2026-12-27: "regardless of brand"; before that only the market brands below). **Goyard,
+  Chanel and Hermès** (`LB_MARKET_BRANDS`; the brand, or the name when a custom product has no
+  brand) are the market brands: the ones whose market price is looked up on Google Shopping and
+  that say "no market price yet" without one, "like on the content". **Not Chanel or Hermès shoes** (user, 2026-12-26; `LB_MARKET_NO_SHOES`,
   `lbIsShoe`): a whole word of the name in `LB_SHOE_WORDS` (shoe, sandal, slingback, pumps,
   ballet, flats, escarpins, ballerines, baskets… plus Hermès' Oran, Oasis, Chypre, Izmir and
   Bouncing) makes it our price + 5%; "flat" and "basket" alone don't (a flat card holder, a basket
   bag). Goyard has no shoe exception. The market price is
-  `market_price` on the page, refreshed from the catalog product's whenever the lookbook opens or
-  the PDF is made; a page with none that was never looked up gets `mktLowestNew` (Google
+  `market_price` on the page, refreshed from the catalog product's (every page, any brand) whenever
+  the lookbook opens or the PDF is made; a market-brand page with none that was never looked up gets `mktLowestNew` (Google
   Shopping, lowest new from your sellers, one search at a time, `lbFillMarket`), saved to the page
   and to the catalog product when it has none (never replacing one). With no market price it's
   our price + 5% and the row and the PDF message say so; "Find … on Google Shopping" searches
-  again on purpose. The page sheet shows the market price (market brands only, client pricing on) with
+  again on purpose. The page sheet shows the market price (any product, client pricing on) with
   where it came from (`market_from`) and a Google Shopping button; a typed one is saved to the
   catalog too ("Lookbook, <date>"). So the market price is the one thing a lookbook writes to
   `products`; everything else on a page is still a snapshot. Rows say "Client £1,350 · 10% under
-  market £1,500 · our £1,185", warn "under our price" and "no market price yet"; messages name the
-  brands ("Goyard and Chanel 10% under market", `lbMarketBrandsText`). The list is fixed in code:
+  market £1,500 · our £1,185", warn "under our price" and "no market price yet"; messages count the
+  products at market ("3 products have a market price, so they're 10% under it") and name the
+  brands of those missing one (`lbMarketBrandsText`). The list is fixed in code:
   the Content setting "Compare with market price" isn't used here. Tested (`lbshoe`, 17 checks:
   bags, a ring and a card holder at market; ballet flats, slingback pumps, Oran, Oasis by name,
   escarpins, a Bouncing sneaker at + 5%; the sheet's market field following the name).

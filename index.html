@@ -2679,7 +2679,7 @@
           <div class="val mp-margin" id="mpMarginVal">—</div>
         </div>
 
-        <div class="ledger-row" title="The lookbooks' client pricing: your sale price + 5%, or for Goyard, Chanel and Hermès (not their shoes) 10% under the market price; to the nearest £5.">
+        <div class="ledger-row" title="The lookbooks' client pricing: 10% under the market price when the product has one, else your sale price + 5%; to the nearest £5.">
           <div class="label client-label"><span>Client price</span><span class="client-how" id="clientHow"></span></div>
           <div class="val" id="clientVal">—</div>
         </div>
@@ -3230,7 +3230,7 @@
           <div class="val"><span class="discount-tag good" id="pmDiscountVal">—</span><span class="cap-badge" id="pmCapBadge">tier cap</span></div>
         </div>
 
-        <div class="ledger-row" title="The lookbooks' client pricing: your sale price + 5%, or for Goyard, Chanel and Hermès (not their shoes) 10% under the market price; to the nearest £5.">
+        <div class="ledger-row" title="The lookbooks' client pricing: 10% under the market price when the product has one, else your sale price + 5%; to the nearest £5.">
           <div class="label client-label"><span>Client price</span><span class="client-how" id="pmClientHow"></span></div>
           <div class="val" id="pmClientVal">—</div>
         </div>
@@ -4311,9 +4311,11 @@
 
   let settings = { refund: 12, margin: 8.81 };
   // Client pricing (user, 2026-12-27: it replaced the reseller/B2B price on the card and the
-  // product sheet; first made for lookbooks): our price + 5%; a market-price brand (Goyard, user
-  // 2026-12-24; Chanel and Hermès but not their shoes, 2026-12-26) is 10% under its market price
-  // instead. Both to the nearest £5, like Content. Up here so the card can use it at start-up.
+  // product sheet; first made for lookbooks): 10% under the market price whenever the product has
+  // one, whatever the brand (user, 2026-12-27), else our price + 5%. Both to the nearest £5, like
+  // Content. The market-price brands (Goyard, user 2026-12-24; Chanel and Hermès but not their
+  // shoes, 2026-12-26) are the ones a lookbook looks a market price up for, and say "no market
+  // price yet" without one. Up here so the card can use it at start-up.
   const LB_CLIENT_UP = 0.05, LB_MARKET_OFF = 0.10;
   const LB_MARKET_BRANDS = { goyard: 'Goyard', chanel: 'Chanel', hermes: 'Hermès' };
   const LB_MARKET_NO_SHOES = new Set(['chanel', 'hermes']);
@@ -4326,8 +4328,8 @@
     'slipper slippers ballet ballerina ballerinas ballerine ballerines flats escarpin escarpins chaussure ' +
     'chaussures soulier souliers sandale sandales baskets botte bottes bottine bottines tongs sabot sabots flops ' +
     'oran oasis chypre izmir bouncing').split(' '));
-  // 'Goyard' / 'Chanel' / 'Hermès' when this item is priced against its market price, else null.
-  // The brand decides; a product with no brand (a lookbook's custom one) goes by its name.
+  // 'Goyard' / 'Chanel' / 'Hermès' when this item should have a market price, else null. The brand
+  // decides; a product with no brand (a lookbook's custom one) goes by its name.
   function marketBrandFor(brand, name) {
     const words = t => ' ' + normalizeBrandName(t || '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
     const b = String(brand || '').trim();
@@ -4343,9 +4345,8 @@
   // price (the sale price), taken to the whole pound first, as a lookbook stores it.
   function clientPriceFor(brand, name, our, market) {
     const ours = our > 0 ? Math.round(our) : null;
-    const mk = !!marketBrandFor(brand, name);
-    if (mk && market > 0) return { price: ctRound5(market * (1 - LB_MARKET_OFF)), how: 'market' };
-    return { price: ours ? ctRound5(ours * (1 + LB_CLIENT_UP)) : null, how: mk ? 'nomarket' : 'plus' };
+    if (market > 0) return { price: ctRound5(market * (1 - LB_MARKET_OFF)), how: 'market' };
+    return { price: ours ? ctRound5(ours * (1 + LB_CLIENT_UP)) : null, how: marketBrandFor(brand, name) ? 'nomarket' : 'plus' };
   }
   // The card's and the sheet's "Client price" row: the figure and, beside the label, how it was made.
   function showClientPrice(valId, howId, c, market) {
@@ -10407,8 +10408,8 @@
     const typedSalePrice = parseFloat(el('saleVal').value);
     const salePrice = isNaN(typedSalePrice) ? suggestedSalePrice : typedSalePrice;
 
-    // Client price: the sale price in the field + 5%, or 10% under the catalog row's market price
-    // for Goyard/Chanel/Hermès (a product not saved yet has none).
+    // Client price: 10% under the catalog row's market price (a product not saved yet has none),
+    // else the sale price in the field + 5%.
     const cardRow = current.catalogId ? catalogRows.find(r => r.id === current.catalogId) : null;
     const cardMarket = cardRow && Number(cardRow.market_price) > 0 ? Number(cardRow.market_price) : null;
     const client = clientPriceFor(el('brandName').textContent, el('prodName').value, salePrice, cardMarket);
@@ -18709,6 +18710,7 @@
     return seen.length <= 1 ? (seen[0] || '') : seen.slice(0, -1).join(', ') + ' and ' + seen[seen.length - 1];
   }
   function lbIsMarketItem(it) { return !!it && it.type !== 'section' && !!lbMarketBrandOf(it); }
+  function lbIsProductItem(it) { return !!it && it.type !== 'section'; }
   // { price (GBP, whole, or null), how: 'our' | 'plus' | 'market' | 'nomarket' }
   function lbClientPrice(it, book) {
     const our = it.price > 0 ? Math.round(it.price) : null;
@@ -18760,8 +18762,9 @@
     }
     return true;
   }
-  // Market-price pages: the catalog's market price when it has one, else the lowest new price on Google
-  // Shopping (mktLowestNew, one search at a time). force: also search pages already searched.
+  // Every product page takes the catalog's market price when it has one (any brand counts, user
+  // 2026-12-27); a market-brand page without one gets the lowest new price on Google Shopping
+  // (mktLowestNew, one search at a time). force: also search pages already searched.
   function lbFillMarket(book, onProgress, force) {
     const p = lbFillChain.then(() => lbFillMarketNow(book, onProgress, force));
     lbFillChain = p.catch(() => {});
@@ -18769,12 +18772,13 @@
   }
   async function lbFillMarketNow(book, onProgress, force) {
     const res = { changed: false, found: 0, none: 0, failed: 0, nokey: false, missing: 0 };
-    const want = book.items.filter(lbIsMarketItem);
-    if (!want.length) return res;
-    if (want.some(it => it.product_id) && !catalogRows.length && db) {
+    const prods = book.items.filter(lbIsProductItem);
+    const want = prods.filter(lbIsMarketItem);
+    if (!prods.length) return res;
+    if (prods.some(it => it.product_id) && !catalogRows.length && db) {
       try { catalogRows = await loadCatalog(); } catch (e) { console.error('lookbook catalog', e); }
     }
-    want.forEach(it => {
+    prods.forEach(it => {
       const row = it.product_id && catalogRows.find(r => r.id === it.product_id);
       const m = row ? Math.round(Number(row.market_price)) : 0;
       if (m > 0 && m !== it.market_price) {
@@ -18806,7 +18810,7 @@
   }
   async function lbAutoMarket(force) {
     const book = lbCur;
-    if (!book || !book.client || !book.items.some(lbIsMarketItem)) { lbRenderClient(); return; }
+    if (!book || !book.client || !book.items.some(lbIsProductItem)) { lbRenderClient(); return; }
     lbFilling = true;
     lbRenderClient();
     const res = await lbFillMarket(book, (i, n) => {
@@ -18824,12 +18828,14 @@
     const book = lbCur;
     const on = !!(book && book.client);
     el('lbClient').checked = on;
-    const mk = book ? book.items.filter(lbIsMarketItem) : [];
+    const prods = book ? book.items.filter(lbIsProductItem) : [];
+    const mk = prods.filter(lbIsMarketItem);
     const missing = mk.filter(it => !(it.market_price > 0));
+    const atMarket = prods.filter(it => it.market_price > 0);
     el('lbMarketBtn').hidden = !on || !missing.length || lbFilling;
     el('lbMarketBtn').textContent = missing.length === 1 ? 'Find its market price on Google Shopping' : 'Find their market prices on Google Shopping';
     if (lbFilling) return;
-    if (!on || !mk.length) { el('lbMarketMsg').textContent = ''; return; }
+    if (!on || (!mk.length && !atMarket.length)) { el('lbMarketMsg').textContent = ''; return; }
     const parts = [];
     const last = lbLastFill && lbLastFill.book === book ? lbLastFill.res : null;
     if (last) {
@@ -18838,9 +18844,9 @@
       if (last.none) parts.push(last.none === 1 ? 'One isn’t listed new by your sellers.' : last.none + ' aren’t listed new by your sellers.');
       if (last.failed) parts.push('Couldn’t reach Google for ' + (last.failed === 1 ? 'one' : last.failed) + '. Try again.');
     }
+    if (atMarket.length) parts.push(atMarket.length === 1 ? 'One product has a market price, so it’s 10% under it.' : atMarket.length + ' products have a market price, so they’re 10% under it.');
     if (missing.length) parts.push(missing.length === 1 ? '1 ' + lbMarketBrandsText(missing) + ' product has no market price, so it’s our price + 5%. Tap it to type one.'
       : missing.length + ' ' + lbMarketBrandsText(missing) + ' products have no market price, so they’re our price + 5%. Tap one to type its price.');
-    else parts.push(mk.length === 1 ? 'The ' + lbMarketBrandsText(mk) + ' product is 10% under its market price.' : 'All ' + mk.length + ' ' + lbMarketBrandsText(mk) + ' products are 10% under their market price.');
     el('lbMarketMsg').textContent = parts.join(' ');
   }
   function lbSetCurrency(cur) {
@@ -19019,7 +19025,7 @@
         price = Math.round(n);
       }
       const fields = { name, brand: el('lbItemBrand').value.trim(), price, image_url: lbEditPhoto || '' };
-      // Market price: only asked for (and only used) for a market brand with client pricing on.
+      // Market price: asked for (and used) for any product with client pricing on.
       let market;   // undefined = not shown, leave it as it was
       if (!el('lbItemMarketWrap').hidden) {
         const mraw = String(el('lbItemMarket').value).trim();
@@ -19052,8 +19058,7 @@
     if (lbCur.client && lbEditKind !== 'section') lbAutoMarket(false);
   }
   function lbItemMarketShow() {
-    el('lbItemMarketWrap').hidden = !lbCur || !lbCur.client || lbEditKind === 'section' ||
-      !lbIsMarketItem({ type: 'product', brand: el('lbItemBrand').value, name: el('lbItemName').value });
+    el('lbItemMarketWrap').hidden = !lbCur || !lbCur.client || lbEditKind === 'section';
   }
   async function lbItemMarketSearch() {
     const b = el('lbItemMarketBtn'), note = t => { el('lbItemMarketNote').textContent = t; };
@@ -19509,9 +19514,9 @@
     el('lbMakeBtn').disabled = true;
     lbMaking = run;
     try {
-      // Client pricing: a market brand needs its market price first (the catalog's, or Google Shopping's
-      // lowest new for one never looked up).
-      if (book.client && book.items.some(lbIsMarketItem)) {
+      // Client pricing: every page takes the catalog's market price first, and a market brand with
+      // none Google Shopping's lowest new (if never looked up).
+      if (book.client && book.items.some(lbIsProductItem)) {
         msg('Getting the market prices…');
         lbFilling = true;
         lbRenderClient();
@@ -19592,8 +19597,8 @@
       if (book.currency !== 'GBP') text += ' Prices in ' + book.currency + ' at today’s rate.';
       if (book.client) {
         const noMkItems = lbProducts(book).filter(it => lbClientPrice(it, book).how === 'nomarket'), noMk = noMkItems.length;
-        const mkItems = book.items.filter(lbIsMarketItem);
-        text += ' Client prices: our price + 5%' + (mkItems.length ? ', ' + lbMarketBrandsText(mkItems) + ' 10% under market' : '') + '.';
+        const atMk = lbProducts(book).filter(it => lbClientPrice(it, book).how === 'market').length;
+        text += ' Client prices: our price + 5%' + (atMk ? ', ' + (atMk === 1 ? 'one product' : atMk + ' products') + ' 10% under the market price' : '') + '.';
         if (noMk) text += ' ' + (noMk === 1 ? 'One ' + lbMarketBrandsText(noMkItems) + ' product has' : noMk + ' ' + lbMarketBrandsText(noMkItems) + ' products have') + ' no market price, so ' + (noMk === 1 ? 'it’s' : 'they’re') + ' at our price + 5%.';
       }
       if (failed.length) text += ' ' + (failed.length === 1 ? 'The photo for “' + failed[0] + '” couldn’t be loaded, so it' : failed.length + ' photos couldn’t be loaded, so those products') + ' show just the name and price. Tap it to add another photo.';
