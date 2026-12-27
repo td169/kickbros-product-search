@@ -20501,26 +20501,40 @@
     const s = scSuggestedPrice(r, rate);
     return s > 0 ? Math.round(s) : null;
   }
-  // Content's own "Our price" (user, 2026-12-24): an item shown against a market price (the
-  // brands in Settings, In store only, Archive) is the Hub's sale price + 10%; an item shown
-  // against retail is 5.3% off UK retail. Always to the nearest £5, so it ends in 0 or 5. Only
-  // the post's price: the catalog's sale price is never changed. A price typed on the review
-  // screen stays as typed.
+  // Content's own "Our price": an item shown against a market price (the brands in Settings, In
+  // store only, Archive) is the client price, 10% under that market price (user, 2026-12-27; it
+  // was the Hub's sale price + 10% from 2026-12-24); with no market price yet (download waits for
+  // one anyway) it's the Hub's sale price + 10% until there is one. An item shown against retail
+  // is 5.3% off UK retail. Always to the nearest £5, so it ends in 0 or 5. Only the post's price:
+  // the catalog's sale price is never changed. A price typed on the review screen stays as typed.
   const CT_MARKET_UP = 0.10, CT_RETAIL_OFF = 0.053;
   function ctRound5(v) { return v > 0 ? Math.round(v / 5) * 5 : null; }
   function ctRulePrice(it) {
-    if (ctNeedsMarket(it)) return it.hub_price > 0 ? ctRound5(it.hub_price * (1 + CT_MARKET_UP)) : null;
+    if (ctNeedsMarket(it)) {
+      if (it.market_price > 0) return ctRound5(it.market_price * (1 - LB_MARKET_OFF));
+      return it.hub_price > 0 ? ctRound5(it.hub_price * (1 + CT_MARKET_UP)) : null;
+    }
     return it.uk_price > 0 ? ctRound5(it.uk_price * (1 - CT_RETAIL_OFF)) : null;
   }
   function ctRuleText(it) {
-    if (ctNeedsMarket(it)) return it.hub_price > 0 ? 'The Hub’s sale price ' + ctGbp(it.hub_price) + ' + 10%, to the nearest £5.' : '';
+    if (ctNeedsMarket(it)) {
+      if (it.market_price > 0) return '10% under the market price ' + ctGbp(it.market_price) + ', to the nearest £5.';
+      return it.hub_price > 0 ? 'No market price yet: the Hub’s sale price ' + ctGbp(it.hub_price) + ' + 10% until there is one.' : '';
+    }
     return it.uk_price > 0 ? '5.3% off UK retail ' + ctGbp(it.uk_price) + ', to the nearest £5.' : '';
   }
-  // The same for a "We can also get" product, by its brand: a market-price brand's Hub price
-  // + 10%, else 5.3% off its UK retail (the Hub price to the nearest £5 when it has none).
-  function ctAlsoPrice(r, rate) {
+  // The same for a "We can also get" product, by its brand: a market-price brand's is 10% under
+  // its market price (`market` when given, e.g. typed on the review screen, else the catalog's),
+  // or its Hub price + 10% with none; else 5.3% off its UK retail (the Hub price to the nearest
+  // £5 when it has none).
+  function ctAlsoPrice(r, rate, market) {
     if (!r) return null;
-    if (ctIsMarketBrand(r.brand)) { const h = ctRowPrice(r, rate); return h > 0 ? ctRound5(h * (1 + CT_MARKET_UP)) : null; }
+    if (ctIsMarketBrand(r.brand)) {
+      const m = market !== undefined ? market : (Number(r.market_price) > 0 ? Number(r.market_price) : null);
+      if (m > 0) return ctRound5(m * (1 - LB_MARKET_OFF));
+      const h = ctRowPrice(r, rate);
+      return h > 0 ? ctRound5(h * (1 + CT_MARKET_UP)) : null;
+    }
     if (Number(r.uk_retail) > 0) return ctRound5(Number(r.uk_retail) * (1 - CT_RETAIL_OFF));
     const h = ctRowPrice(r, rate);
     return h > 0 ? ctRound5(h) : null;
@@ -21798,7 +21812,7 @@
         out.push('Items ' + ctPad(i + 1) + ' and ' + ctPad(j + 1) + ' show the same crop of the same photo: move one so each slide crops in on its own item.');
       }
     }
-    // The +10% on a market-price item can pass the price it's shown against.
+    // A price typed, or worked out from retail or the Hub's price, can pass the price it's shown against.
     items.forEach((it, i) => {
       const vs = ctNeedsMarket(it) ? it.market_price : it.uk_price;
       if (it.our_price > 0 && vs > 0 && it.our_price >= vs) {
@@ -22219,7 +22233,16 @@
       }, { inputmode: 'decimal', placeholder: 'To confirm' }));
     }
     if (ctNeedsMarket(it)) {
-      const f = ctField('Market price £ (saved to the catalog)', it.market_price > 0 ? it.market_price : '', v => { it.market_price = ctNum(v); ctQueueMarketSave(it); ctEdited(); },
+      const f = ctField('Market price £ (saved to the catalog)', it.market_price > 0 ? it.market_price : '', v => {
+        it.market_price = ctNum(v);
+        ctQueueMarketSave(it);
+        if (!it.our_typed) {   // our price is 10% under it
+          it.our_price = ctRulePrice(it);
+          if (ui.ourInput) ui.ourInput.value = it.our_price > 0 ? it.our_price : '';
+          ctFillOurNote(it);
+        }
+        ctEdited();
+      },
         { inputmode: 'decimal', placeholder: 'To confirm' });
       box.appendChild(f);
       if (!(it.market_price > 0)) box.appendChild(ctEl('p', 'ct-warn wide', 'Market price: to confirm. Download waits for it.'));
@@ -22259,7 +22282,7 @@
       n.appendChild(b);
     } else if (!it.our_typed && rule > 0) n.textContent = ctRuleText(it);
     else if (!(it.our_price > 0)) n.textContent = ctNeedsMarket(it)
-      ? (it.product_id ? 'No FR price in the catalog to work it out from: type it, or open it in the catalog.' : 'Not priced yet.')
+      ? 'Worked out from the market price (10% under it): add the market price, or type our price.'
       : 'Worked out from UK retail (5.3% off): add the UK retail price, or type our price.';
   }
   function ctFillAlso(it) {
@@ -22281,7 +22304,7 @@
       wrap.appendChild(row);
       const grid = ctEl('div', 'cr-prices');
       const r = catalogRows.find(c => c.id === a.product_id);
-      const rule = r ? ctAlsoPrice(r, pcRate) : null;
+      let rule = r ? ctAlsoPrice(r, pcRate, a.market_price > 0 ? a.market_price : null) : null;
       const note = ctEl('p', 'ct-note wide');
       const fillNote = () => {
         note.textContent = '';
@@ -22293,13 +22316,20 @@
           note.appendChild(b);
         } else if (!(a.price > 0)) note.textContent = 'No price: type one, or it’s left off the strip.';
       };
-      grid.appendChild(ctField('Our price £ (this post only)', a.price > 0 ? a.price : '', v => { a.price = ctNum(v); a.price_typed = true; fillNote(); ctEdited(); },
-        { inputmode: 'decimal', placeholder: 'To confirm' }));
+      const ourF = ctField('Our price £ (this post only)', a.price > 0 ? a.price : '', v => { a.price = ctNum(v); a.price_typed = true; fillNote(); ctEdited(); },
+        { inputmode: 'decimal', placeholder: 'To confirm' });
+      grid.appendChild(ourF);
       const cmp = ctAlsoCompare(a, it.brand);
       if (cmp.market) {
         grid.appendChild(ctField('Market price £ (saved to the catalog)', a.market_price > 0 ? a.market_price : '', v => {
           a.market_price = ctNum(v);
           ctQueueMarketSave(a);
+          rule = r ? ctAlsoPrice(r, pcRate, a.market_price > 0 ? a.market_price : null) : null;
+          if (!a.price_typed && rule > 0) {   // our price is 10% under it
+            a.price = rule;
+            ourF.querySelector('input').value = rule;
+          }
+          fillNote();
           ctEdited();
         }, { inputmode: 'decimal', placeholder: 'None yet' }));
       } else {

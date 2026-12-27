@@ -2198,14 +2198,21 @@ parallel, so Serper stays one request at a time):
   (`lookupLinkPrices`, the same as Perfect conditions) for whatever is missing, and saved with the
   card's figures (`ctFigures`: détaxe, sale, profit).
 - **Our price** (user rule, 2026-12-24; `ctRulePrice`): an item shown against a market price
-  (`ctNeedsMarket`: a market brand, In store only, Archive) is the Hub price (`hub_price` = the
-  product's `sale_price`, else `scSuggestedPrice` at today's rate, `ctRowPrice`) **+ 10%**; an item
-  shown against retail is **5.3% off UK retail**; both to the nearest £5 (`ctRound5`, ends in 0 or
-  5). "We can also get" products by their brand the same way (`ctAlsoPrice`; no UK retail: the Hub
-  price to the nearest £5). A typed price stays ("Use it" goes back to the rule); a new UK retail
-  typed on the review screen moves an untyped price with it. Opening a pitch puts it on the rule
-  (`ctApplyRule`, not a posted pitch). The catalog's sale price is never changed. A warning when
-  the +10% isn't below the market price it's shown against.
+  (`ctNeedsMarket`: a market brand, In store only, Archive) is the client price, **10% under its
+  market price** (user, 2026-12-27, the same `LB_MARKET_OFF` as the card and lookbooks; it was the
+  Hub price + 10% before). With no market price yet (download waits for one anyway) it's the Hub
+  price (`hub_price` = the product's `sale_price`, else `scSuggestedPrice` at today's rate,
+  `ctRowPrice`) + 10% until there is one. An item shown against retail is **5.3% off UK retail**,
+  unchanged (its market price isn't used: it's not on the slide and could be above retail). All to
+  the nearest £5 (`ctRound5`, ends in 0 or 5). "We can also get" products by their brand the same
+  way (`ctAlsoPrice(r, rate, market)`; no UK retail: the Hub price to the nearest £5). A typed price
+  stays ("Use it" goes back to the rule); a new UK retail or market price typed on the review
+  screen (an item's or an "also" product's) moves an untyped price with it. Opening a pitch puts it
+  on the rule (`ctApplyRule`, not a posted pitch). The catalog's sale price is never changed. A
+  warning when our price isn't below the price it's shown against (a typed one, or the Hub + 10%
+  fallback). Tested headless 2026-12-27 (11 checks: Goyard with and without a market price, LV
+  against retail, In store only, a typed price, both "also" rules, the notes, typing a market price
+  for an item and an "also" product).
   **Comparison** = UK retail, except brands in Settings → Pricing → "Compare with market price"
   (`#setMarketBrands`, `localStorage` `kickbros_content_market_brands`, default "Chanel, Goyard,
   Hermès"), which use the product's `market_price`. In store only / Archive show that word as Retail
