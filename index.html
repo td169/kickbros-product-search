@@ -1897,6 +1897,18 @@
   .ct-sheet.err{color:var(--danger);}
   .ct-sheet:empty{display:none;}
   .ct-pool-list{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;}
+  /* Preview before picking: the slides side by side, swiped through */
+  .ct-card-img.pv{cursor:pointer;}
+  #ctPvThemeSeg{margin:2px 0 12px;}
+  .ct-pv-slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 8px;-webkit-overflow-scrolling:touch;}
+  .ct-pv-slide{flex:none;width:min(64vw,250px);margin:0;scroll-snap-align:start;scroll-margin-left:20px;}
+  .ct-pv-slide canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.18);}
+  .ct-pv-slide figcaption{font-size:11.5px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ct-pv-items{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .ct-pv-items li{display:flex;gap:10px;align-items:baseline;}
+  .ct-pv-num{flex:none;width:20px;font-weight:800;font-size:12px;color:var(--muted);}
+  .ct-pv-name{font-weight:700;font-size:14px;}
+  #ctPvOff:empty, #ctPvNote:empty{display:none;}
   #ctPoolSeg{margin-bottom:10px;}
   .cr-head h1{margin:6px 0 2px;}
   .cr-looks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
@@ -2063,6 +2075,8 @@
 
     /* Content: the day's three side by side; the review screen with each slide beside its fields */
     body.pc .ct-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+    body.pc #ctPreviewOverlay .modal{max-width:900px;}
+    body.pc .ct-pv-slide{width:280px;}
     body.pc .ct-our-grid{grid-template-columns:repeat(5,1fr);}
     body.pc .cr-slide{display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:28px;align-items:start;padding:16px 18px;}
     body.pc .cr-slide > *{grid-column:2;}
@@ -3005,6 +3019,26 @@
         <button type="button" class="btn-secondary" id="ctUnpin">Unpin</button>
         <button type="button" class="btn-primary" id="ctPinSave">Pin</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="ctPreviewOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="ctPvTitle">Preview</h3>
+        <button type="button" class="modal-close" id="ctPvClose" aria-label="Close">×</button>
+      </div>
+      <p class="ct-card-meta" id="ctPvMeta"></p>
+      <p class="ct-card-hook" id="ctPvHook"></p>
+      <div class="seg" id="ctPvThemeSeg" role="radiogroup" aria-label="Slide colours">
+        <button type="button" data-v="dark" role="radio">Dark</button>
+        <button type="button" data-v="light" role="radio">Light</button>
+      </div>
+      <div class="ct-pv-slides" id="ctPvSlides"></div>
+      <p class="pc-hint" id="ctPvNote"></p>
+      <ul class="ct-pv-items" id="ctPvItems"></ul>
+      <p class="pc-hint" id="ctPvOff"></p>
+      <div class="modal-actions" id="ctPvActions"></div>
     </div>
   </div>
 
@@ -20268,6 +20302,11 @@
     const img = ctEl('img', 'ct-card-img');
     img.alt = '';
     ctThumb(p, img);
+    if (p.status === 'available' || p.status === 'archived') {
+      img.classList.add('pv');
+      img.title = 'Preview';
+      img.addEventListener('click', () => ctOpenPreview(p.id));
+    }
     card.appendChild(img);
     const b = ctEl('div', 'ct-card-body');
     b.appendChild(ctEl('div', 'ct-card-title', p.player));
@@ -20322,7 +20361,7 @@
       return;
     }
     sub.textContent = 'Pick one. The others go back to the pool.';
-    opts.forEach(p => box.appendChild(ctPitchCard(p, [['Pick this one', () => ctPick(p.id), true], ['Pin to a date', () => ctOpenPin(p.id)]])));
+    opts.forEach(p => box.appendChild(ctPitchCard(p, [['Preview', () => ctOpenPreview(p.id)], ['Pick this one', () => ctPick(p.id), true], ['Pin to a date', () => ctOpenPin(p.id)]])));
     btn('Skip today', () => ctSkip(true));
   }
   function ctRenderLists() {
@@ -20339,7 +20378,7 @@
       rows.forEach(p => list.appendChild(mk(p)));
     };
     fill('ctProgHead', 'ctProg', inProg, p => ctPitchCard(p, [['Review & download', () => ctOpenReview(p), true], ['Put it back', () => ctUnpick(p.id)]]));
-    fill('ctPinnedHead', 'ctPinned', pinned, p => ctPitchCard(p, [['Change date', () => ctOpenPin(p.id)], ['Pick it now', () => ctPick(p.id)]]));
+    fill('ctPinnedHead', 'ctPinned', pinned, p => ctPitchCard(p, [['Preview', () => ctOpenPreview(p.id)], ['Change date', () => ctOpenPin(p.id)], ['Pick it now', () => ctPick(p.id)]]));
     fill('ctPostedHead', 'ctPosted', posted, p => ctPitchCard(p, [['Open', () => ctOpenReview(p)]]));
     const avail = ctPitches.filter(p => p.status === 'available').length;
     el('ctPoolBtn').textContent = 'Pool (' + avail + ')';
@@ -20451,6 +20490,7 @@
     rows.slice(0, 200).forEach(p => {
       const acts = [];
       if (p.status === 'available') {
+        acts.push(['Preview', () => ctOpenPreview(p.id)]);
         if (!pickedToday) acts.push(['Use today', () => ctPick(p.id), true]);
         acts.push(['Pin to a date', () => ctOpenPin(p.id)]);
         if (!ctInPool(p, today) && !asDateStr(p.pinned_date)) acts.push(['Over 4 weeks: archived on the next run', null]);
@@ -20459,13 +20499,119 @@
       } else if (p.status === 'posted') {
         acts.push(['Open', () => { el('ctPoolOverlay').classList.remove('open'); ctOpenReview(p); }]);
       } else if (p.status === 'archived') {
-        acts.push(['Pin to a date', () => ctOpenPin(p.id)]);
+        acts.push(['Preview', () => ctOpenPreview(p.id)], ['Pin to a date', () => ctOpenPin(p.id)]);
       }
       const card = ctPitchCard(p, acts.filter(a => a[1]));
       acts.filter(a => !a[1]).forEach(a => card.querySelector('.ct-card-body').appendChild(ctEl('div', 'ct-card-meta', a[0])));
       list.appendChild(card);
     });
     if (rows.length > 200) list.appendChild(ctEl('p', 'ct-sub', 'Showing 200 of ' + rows.length + ': search to narrow it down.'));
+  }
+
+  // ---- preview, before picking ----
+  // User, 2026-12-27: "make sure when it gives me options on content it lets me preview before i
+  // pick". The slides as they'd be drawn now, from the pitch as it is: nothing is priced, searched or
+  // saved (picking is what prices it), so a pitch never picked shows empty price boxes.
+  let ctPvId = null, ctPvRun = 0;
+  const CT_KIND_WORD = { built: '', store: 'In store only', archive: 'Archive', nolink: 'Can’t link', needs: 'Needs photo', skip: 'Skipped' };
+  function ctPvSlideName(s) {
+    if (s.kind === 'cover') return 'Cover';
+    if (s.kind === 'closing') return 'Sourced & similar';
+    if (s.kind === 'group') return s.title || 'Shared slide';
+    return ctItemName(s.it);
+  }
+  function ctPvFree() {
+    // Let iOS have the canvases' memory back straight away.
+    el('ctPvSlides').querySelectorAll('canvas').forEach(cv => { cv.width = cv.height = 1; });
+  }
+  function ctClosePreview() {
+    ctPvRun++;
+    ctPvId = null;
+    el('ctPreviewOverlay').classList.remove('open');
+    ctPvFree();
+    el('ctPvSlides').textContent = '';
+  }
+  function ctOpenPreview(id) {
+    const p = ctById(id);
+    if (!p) return;
+    ctPvFree();
+    ctPvId = id;
+    el('ctPvTitle').textContent = p.player;
+    el('ctPvMeta').textContent = [p.club, p.format, CT_PRIORITY[p.priority] ? CT_PRIORITY[p.priority] + ' priority' : null,
+      asDateStr(p.spotted_on) ? 'seen ' + ctDateLabel(p.spotted_on) : null].filter(Boolean).join(' · ');
+    el('ctPvHook').textContent = p.hook || '';
+    el('ctPvHook').hidden = !p.hook;
+    scSetSeg('ctPvThemeSeg', ctTheme);
+    const wrap = el('ctPvSlides');
+    wrap.textContent = '';
+    wrap.scrollLeft = 0;
+    const fh = ctFrameH(ctFormat);
+    ctSlides(p).forEach((s, i) => {
+      const fig = ctEl('figure', 'ct-pv-slide');
+      const cv = document.createElement('canvas');
+      cv.width = CT_W / 2;
+      cv.height = fh / 2;
+      fig.appendChild(cv);
+      fig.appendChild(ctEl('figcaption', null, (i + 1) + ' · ' + ctPvSlideName(s)));
+      wrap.appendChild(fig);
+    });
+    const list = el('ctPvItems');
+    list.textContent = '';
+    ctSlideItems(p).forEach((it, i) => {
+      const li = ctEl('li');
+      li.appendChild(ctEl('span', 'ct-pv-num', ctPad(i + 1)));
+      const t = ctEl('div');
+      t.appendChild(ctEl('div', 'ct-pv-name', ctItemName(it)));
+      const sub = [it.detail, CT_KIND_WORD[ctKind(it)]].filter(Boolean).join(' · ');
+      if (sub) t.appendChild(ctEl('div', 'ct-card-meta', sub));
+      li.appendChild(t);
+      list.appendChild(li);
+    });
+    const off = p.items.filter(it => !ctOnSlides(it));
+    el('ctPvOff').textContent = off.length ? 'Not on the slides: ' + off.map(it => ctItemName(it) + ' (' +
+      (it.off ? 'left off' : (CT_KIND_WORD[ctKind(it)] || '').toLowerCase()) + ')').join(', ') + '.' : '';
+    const acts = el('ctPvActions');
+    acts.textContent = '';
+    const add = (label, fn, primary) => {
+      const b = ctEl('button', primary ? 'btn-primary' : 'btn-secondary', label);
+      b.type = 'button';
+      b.addEventListener('click', fn);
+      acts.appendChild(b);
+    };
+    if (p.status === 'available' || p.status === 'archived') add('Pin to a date', () => { ctClosePreview(); ctOpenPin(id); });
+    if (p.status === 'available' && !(ctDay && ctDay.picked_id)) add('Pick this one', () => { ctClosePreview(); ctPick(id); }, true);
+    acts.hidden = !acts.children.length;
+    el('ctPreviewOverlay').classList.add('open');
+    el('ctPreviewOverlay').querySelector('.modal').scrollTop = 0;
+    ctRenderPv(p);
+  }
+  async function ctRenderPv(p) {
+    const run = ++ctPvRun;
+    const note = el('ctPvNote');
+    note.textContent = 'Drawing the slides…';
+    await ctLoadFonts().catch(() => false);
+    let A;
+    try { A = await ctPrepare(p); } catch (e) {
+      console.error('content preview', e);
+      if (run === ctPvRun) note.textContent = 'Couldn’t load the photos: ' + ((e && e.message) || e);
+      return;
+    }
+    if (run !== ctPvRun || ctPvId !== p.id) return;
+    const slides = ctSlides(p), fmt = ctFormat, fh = ctFrameH(fmt);
+    el('ctPvSlides').querySelectorAll('canvas').forEach((cv, i) => {
+      if (!slides[i]) return;
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.setTransform(cv.width / CT_W, 0, 0, cv.height / fh, 0, 0);
+      try { ctDrawSlide(ctx, slides[i], p, ctTheme, A, fmt); } catch (e) { console.error('content preview slide', e); }
+    });
+    const priced = ctSlideItems(p).some(it => it.our_price > 0);
+    note.textContent = [
+      A.errors.length ? A.errors.join('. ') + '.' : '',
+      ctFontsOk ? '' : 'The slide fonts haven’t loaded, so the lettering is a stand-in.',
+      p.status === 'posted' ? '' : priced ? 'Prices as last worked out; picking it checks them again.' : 'Prices are looked up when you pick it, so the price boxes are empty here.',
+    ].filter(Boolean).join(' ');
   }
 
   // ---- pricing (on pick): the Hub's own price check, nothing new ----
@@ -22882,6 +23028,16 @@
   el('crBack').addEventListener('click', () => { ctLeave(); switchTab('content'); });
   el('ctPoolBtn').addEventListener('click', ctOpenPool);
   el('ctPoolClose').addEventListener('click', () => el('ctPoolOverlay').classList.remove('open'));
+  el('ctPvClose').addEventListener('click', ctClosePreview);
+  el('ctPreviewOverlay').addEventListener('click', e => { if (e.target === el('ctPreviewOverlay')) ctClosePreview(); });
+  el('ctPvThemeSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    ctTheme = b.dataset.v === 'light' ? 'light' : 'dark';
+    try { localStorage.setItem(CT_THEME_KEY, ctTheme); } catch (e) { /* fine */ }
+    scSetSeg('ctPvThemeSeg', ctTheme);
+    scSetSeg('crThemeSeg', ctTheme);
+    const p = ctPvId ? ctById(ctPvId) : null;
+    if (p) ctRenderPv(p);
+  }));
   el('ctPoolOverlay').addEventListener('click', e => { if (e.target === el('ctPoolOverlay')) el('ctPoolOverlay').classList.remove('open'); });
   el('ctPoolSeg').querySelectorAll('button').forEach(b => {
     b.dataset.label = b.textContent;

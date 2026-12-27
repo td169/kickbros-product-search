@@ -2149,6 +2149,20 @@ later day it leaves the options until then), and the **pool** (`#ctPoolOverlay`:
 archived / posted, search; picking an archived pitch brings it back). "Pinned" and "Posted" lists
 under the options; the last scout run's card (`ctRenderRunCard`) shows its figures and summary.
 
+**Preview before picking** (user, 2026-12-27: "make sure when it gives me options on content it lets
+me preview before i pick"; `ctOpenPreview`/`ctRenderPv`, `#ctPreviewOverlay`). "Preview" on each of
+today's options, a pinned pitch and the pool's available and archived pitches (tapping the card's
+photo does the same) opens a sheet with the slides as they'd be drawn now, side by side to swipe
+through (`ctPrepare` + `ctDrawSlide` at 540px wide, in the size chosen on the review screen, with a
+Dark/Light switch shared with it), the items on the slides, the ones that aren't ("needs photo",
+left off), and Pin to a date / Pick this one (Pick only while today has no pick, like "Use today").
+**Nothing is priced, searched or saved by a preview**: picking is what prices a pitch, so one never
+picked shows "TO CONFIRM" and "£ –" in its price boxes, and the sheet says so. Tested headless
+(2026-12-27, fake Supabase, synthetic pitches; 32 checks: the buttons, slides drawn and named, a Needs
+photo item listed, no database writes, Light, close, the photo, Pin and Pick from the sheet, no Pick
+once today's picked, above the pool, archived, 9:16 and the computer layout) and read-only against
+the live pool.
+
 **Item kinds** (`ctKind`, from the scout's `status`): built, "In store only", "Archive"
 (discontinued), "Can't link", "Needs photo" and "Skip". Needs photo and Skip are never on slides
 (spec: "never guess": an item that can't be identified exactly is left off); any item can also be
