@@ -527,17 +527,17 @@
   /* Privacy toggle — blurs figures someone glancing at the screen shouldn't read,
      without hiding the fields entirely (values are still there, just obscured). */
   body.hide-sensitive #saleVal,
-  body.hide-sensitive #resellerVal,
+  body.hide-sensitive #clientVal,
   body.hide-sensitive #profitSaleVal,
-  body.hide-sensitive #profitResellerVal,
+  body.hide-sensitive #profitClientVal,
   body.hide-sensitive #discountVal,
   body.hide-sensitive #totalProfitVal,
   body.hide-sensitive #totalSpendVal,
   body.hide-sensitive #totalPctVal,
   body.hide-sensitive #pmSale,
-  body.hide-sensitive #pmResellerVal,
+  body.hide-sensitive #pmClientVal,
   body.hide-sensitive #pmProfitSaleVal,
-  body.hide-sensitive #pmProfitResellerVal,
+  body.hide-sensitive #pmProfitClientVal,
   body.hide-sensitive #pmDiscountVal,
   body.hide-sensitive #pmTotalProfitVal,
   body.hide-sensitive #pmTotalSpendVal,
@@ -643,6 +643,10 @@
     color:var(--ink);
     display:flex;align-items:center;gap:6px;
   }
+  /* Client price: how it was worked out, on its own line under the label. */
+  .ledger-row .label.client-label{flex-direction:column;align-items:flex-start;gap:1px;}
+  .client-how{color:var(--muted-2);font-size:11px;font-weight:400;}
+  .client-how:empty{display:none;}
   .ledger-row .val{
     font-weight:600;
     font-variant-numeric:tabular-nums;
@@ -2617,7 +2621,7 @@
     </section>
 
     <div class="card" id="card">
-      <button type="button" class="eye-btn card-eye-btn" id="pricesEyeBtn" aria-label="Hide sale price, reseller price and profit" aria-pressed="false"></button>
+      <button type="button" class="eye-btn card-eye-btn" id="pricesEyeBtn" aria-label="Hide sale price, client price and profit" aria-pressed="false"></button>
       <div class="manual-banner" id="manualBanner">
         <span class="manual-banner-icon">✎</span>
         <span id="manualBannerText"></span>
@@ -2675,9 +2679,9 @@
           <div class="val mp-margin" id="mpMarginVal">—</div>
         </div>
 
-        <div class="ledger-row">
-          <div class="label">Reseller / B2B price</div>
-          <div class="val" id="resellerVal">—</div>
+        <div class="ledger-row" title="The lookbooks' client pricing: your sale price + 5%, or for Goyard, Chanel and Hermès (not their shoes) 10% under the market price; to the nearest £5.">
+          <div class="label client-label"><span>Client price</span><span class="client-how" id="clientHow"></span></div>
+          <div class="val" id="clientVal">—</div>
         </div>
         <div class="ledger-row">
           <div class="label">Quantity</div>
@@ -2689,8 +2693,8 @@
           <div class="val" id="profitSaleVal">—</div>
         </div>
         <div class="ledger-row profit">
-          <div class="label">Profit at reseller price</div>
-          <div class="val" id="profitResellerVal">—</div>
+          <div class="label">Profit at client price</div>
+          <div class="val" id="profitClientVal">—</div>
         </div>
         <div class="ledger-row sub" id="totalsRow">
           <div class="label">Total profit / spend</div>
@@ -3184,7 +3188,7 @@
         <h3>Product</h3>
         <div class="pm-head-btns">
           <a class="eye-btn pm-google-btn" id="pmGoogleBtn" href="#" target="_blank" rel="noopener" aria-label="Search Google for this product" title="Search Google for this product"></a>
-          <button type="button" class="eye-btn" id="pmEyeBtn" aria-label="Hide sale price, reseller price and profit" aria-pressed="false"></button>
+          <button type="button" class="eye-btn" id="pmEyeBtn" aria-label="Hide sale price, client price and profit" aria-pressed="false"></button>
           <button type="button" class="modal-close" id="productDetailClose" aria-label="Close">×</button>
         </div>
       </div>
@@ -3226,9 +3230,9 @@
           <div class="val"><span class="discount-tag good" id="pmDiscountVal">—</span><span class="cap-badge" id="pmCapBadge">tier cap</span></div>
         </div>
 
-        <div class="ledger-row">
-          <div class="label">Reseller / B2B price</div>
-          <div class="val" id="pmResellerVal">—</div>
+        <div class="ledger-row" title="The lookbooks' client pricing: your sale price + 5%, or for Goyard, Chanel and Hermès (not their shoes) 10% under the market price; to the nearest £5.">
+          <div class="label client-label"><span>Client price</span><span class="client-how" id="pmClientHow"></span></div>
+          <div class="val" id="pmClientVal">—</div>
         </div>
         <div class="ledger-row">
           <div class="label">Quantity</div>
@@ -3240,8 +3244,8 @@
           <div class="val" id="pmProfitSaleVal">—</div>
         </div>
         <div class="ledger-row profit">
-          <div class="label">Profit at reseller price</div>
-          <div class="val" id="pmProfitResellerVal">—</div>
+          <div class="label">Profit at client price</div>
+          <div class="val" id="pmProfitClientVal">—</div>
         </div>
         <div class="ledger-row sub">
           <div class="label">Total profit / spend</div>
@@ -3976,10 +3980,6 @@
         <input type="number" id="setMargin" step="0.01" value="8.81">
       </div>
       <div class="field">
-        <label>Reseller discount <span class="hint">off sale price</span></label>
-        <input type="number" id="setReseller" step="0.01" value="3.04">
-      </div>
-      <div class="field">
         <label for="setMarketBrands">Content slides: market price for <span class="hint">brands, comma-separated</span></label>
         <input type="text" id="setMarketBrands" placeholder="Chanel, Goyard, Hermès" autocomplete="off">
         <div class="settings-note">These brands are compared with the market price on the slides, not UK retail.</div>
@@ -4309,7 +4309,51 @@
   const statusEl = el('status');
   const card = el('card');
 
-  let settings = { refund: 12, margin: 8.81, reseller: 3.04 };
+  let settings = { refund: 12, margin: 8.81 };
+  // Client pricing (user, 2026-12-27: it replaced the reseller/B2B price on the card and the
+  // product sheet; first made for lookbooks): our price + 5%; a market-price brand (Goyard, user
+  // 2026-12-24; Chanel and Hermès but not their shoes, 2026-12-26) is 10% under its market price
+  // instead. Both to the nearest £5, like Content. Up here so the card can use it at start-up.
+  const LB_CLIENT_UP = 0.05, LB_MARKET_OFF = 0.10;
+  const LB_MARKET_BRANDS = { goyard: 'Goyard', chanel: 'Chanel', hermes: 'Hermès' };
+  const LB_MARKET_NO_SHOES = new Set(['chanel', 'hermes']);
+  // A word in the name that makes it a shoe (English and French; whole words, accents and case
+  // ignored). "flat" and "basket" alone aren't: a flat pouch, a basket bag. Plus Hermès' sandal and
+  // sneaker models, which are often named without the word.
+  const LB_SHOE_WORDS = new Set(('shoe shoes sneaker sneakers trainer trainers sandal sandals slide slides ' +
+    'loafer loafers boot boots bootie booties mule mules pump pumps heel heels slingback slingbacks ' +
+    'espadrille espadrilles moccasin moccasins mocassin mocassins derby derbies oxford oxfords clog clogs ' +
+    'slipper slippers ballet ballerina ballerinas ballerine ballerines flats escarpin escarpins chaussure ' +
+    'chaussures soulier souliers sandale sandales baskets botte bottes bottine bottines tongs sabot sabots flops ' +
+    'oran oasis chypre izmir bouncing').split(' '));
+  // 'Goyard' / 'Chanel' / 'Hermès' when this item is priced against its market price, else null.
+  // The brand decides; a product with no brand (a lookbook's custom one) goes by its name.
+  function marketBrandFor(brand, name) {
+    const words = t => ' ' + normalizeBrandName(t || '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    const b = String(brand || '').trim();
+    const hay = b ? words(b) : words(name);
+    const k = Object.keys(LB_MARKET_BRANDS).find(m => hay.includes(' ' + m + ' '));
+    if (!k || (LB_MARKET_NO_SHOES.has(k) && lbIsShoe(name))) return null;
+    return LB_MARKET_BRANDS[k];
+  }
+  function lbIsShoe(name) {
+    return normalizeBrandName(name || '').split(/[^a-z0-9]+/).some(w => LB_SHOE_WORDS.has(w));
+  }
+  // { price (GBP, a multiple of £5, or null), how: 'plus' | 'market' | 'nomarket' }. `our` is our
+  // price (the sale price), taken to the whole pound first, as a lookbook stores it.
+  function clientPriceFor(brand, name, our, market) {
+    const ours = our > 0 ? Math.round(our) : null;
+    const mk = !!marketBrandFor(brand, name);
+    if (mk && market > 0) return { price: ctRound5(market * (1 - LB_MARKET_OFF)), how: 'market' };
+    return { price: ours ? ctRound5(ours * (1 + LB_CLIENT_UP)) : null, how: mk ? 'nomarket' : 'plus' };
+  }
+  // The card's and the sheet's "Client price" row: the figure and, beside the label, how it was made.
+  function showClientPrice(valId, howId, c, market) {
+    el(valId).textContent = c.price == null ? '—' : fmtGBP(c.price);
+    el(howId).textContent = c.price == null ? '' : c.how === 'market'
+      ? '10% under market ' + fmtGBP(market).replace(/\.00$/, '')
+      : c.how === 'nomarket' ? '+ 5%, no market price yet' : 'sale price + 5%';
+  }
   // Catalog ids whose photo the user picked by hand this session. A Google image search still in
   // flight for that product must not replace it when it finishes.
   const userPhotoIds = new Set();
@@ -4878,11 +4922,10 @@
       filterPanel.classList.remove('open');
     }
   });
-  ['setRefund','setMargin','setReseller'].forEach(id => {
+  ['setRefund','setMargin'].forEach(id => {
     el(id).addEventListener('input', () => {
       settings.refund = parseFloat(el('setRefund').value) || 0;
       settings.margin = parseFloat(el('setMargin').value) || 0;
-      settings.reseller = parseFloat(el('setReseller').value) || 0;
       document.querySelectorAll('.stamp').forEach(s => { s.textContent = settings.refund + '% détaxe'; });
       recalc();
     });
@@ -5619,7 +5662,7 @@
 
   el('catalogSearch').addEventListener('input', applyCatalogFilters);
 
-  // Privacy toggle: blurs sale price / reseller price / profit figures (Prices card and
+  // Privacy toggle: blurs sale price / client price / profit figures (Prices card and
   // Catalog rows) without hiding the fields, so someone glancing at the screen can't read
   // them. Shared across both views via a single body class + localStorage flag.
   const HIDE_SENSITIVE_KEY = 'kickbros_hide_sensitive';
@@ -7942,7 +7985,6 @@
       patch.uk_after_tax = productModalComputed.costGBP;
       patch.sale_price = productModalComputed.salePrice;
       patch.profit = productModalComputed.profitSale;
-      patch.reseller_price = productModalComputed.resellerPrice;
       patch.total_profit = productModalComputed.totalProfit;
       patch.total_spend = productModalComputed.totalSpend;
     } else {
@@ -7971,12 +8013,13 @@
     productModalEntry.notes = notes;
   }
 
-  // Mirrors recalc() on the Prices-tab card (same détaxe/margin/cap/reseller rules, same rows),
+  // Mirrors recalc() on the Prices-tab card (same détaxe/margin/cap/client-price rules, same rows),
   // but scoped to the modal's own fields and without the "auto-fill the sale price until the user
   // overrides it" behaviour: this is always an already-priced existing item, not a fresh
   // suggestion. An empty sale price shows the suggestion as the field's placeholder instead.
   function clearProductModalFigures() {
-    ['pmCostVal','pmResellerVal','pmProfitSaleVal','pmProfitResellerVal','pmTotalProfitVal','pmTotalSpendVal'].forEach(id => el(id).textContent = '—');
+    ['pmCostVal','pmClientVal','pmProfitSaleVal','pmProfitClientVal','pmTotalProfitVal','pmTotalSpendVal'].forEach(id => el(id).textContent = '—');
+    el('pmClientHow').textContent = '';
     el('pmTotalPctVal').textContent = '';
     el('pmDiscountVal').textContent = '—';
     el('pmCapBadge').classList.remove('show');
@@ -8010,27 +8053,30 @@
       }
     }
     el('pmSale').placeholder = suggestedSalePrice.toFixed(2);
-    const resellerPrice = suggestedSalePrice * (1 - settings.reseller/100);
     const typedSale = parseFloat(el('pmSale').value);
     const salePrice = isNaN(typedSale) ? suggestedSalePrice : typedSale;
+    // Client price, against the market price in the sheet's own field (it follows typing there).
+    const pmMarket = parseFloat(el('pmMarketPrice').value) > 0 ? parseFloat(el('pmMarketPrice').value) : null;
+    const client = clientPriceFor(productModalEntry && productModalEntry.brand, el('pmName').value, salePrice, pmMarket);
+    const clientPrice = client.price;
     const profitSale = salePrice - costGBP;
-    const profitReseller = resellerPrice - costGBP;
+    const profitClient = clientPrice == null ? null : clientPrice - costGBP;
     const discount = (!isNaN(ukPrice) && ukPrice > 0) ? (1 - salePrice/ukPrice) : null;
     const saveAmount = (!isNaN(ukPrice) && ukPrice > 0) ? (ukPrice - salePrice) : null;
     const totalProfit = profitSale * qty;
     const totalSpend = costGBP * qty;
 
     el('pmCostVal').textContent = fmtGBP(costGBP);
-    el('pmResellerVal').textContent = fmtGBP(resellerPrice);
+    showClientPrice('pmClientVal', 'pmClientHow', client, pmMarket);
     el('pmProfitSaleVal').textContent = fmtGBP(profitSale);
-    el('pmProfitResellerVal').textContent = fmtGBP(profitReseller);
+    el('pmProfitClientVal').textContent = fmtGBP(profitClient);
     el('pmTotalProfitVal').textContent = fmtGBP(totalProfit);
     el('pmTotalSpendVal').textContent = fmtGBP(totalSpend);
     el('pmTotalPctVal').textContent = profitPctText(totalProfit, totalSpend);
     el('pmDiscountVal').textContent = discount == null ? '—' : (discount*100).toFixed(1) + '% below RRP · ' + fmtGBP(saveAmount) + ' saved';
     el('pmCapBadge').classList.toggle('show', capApplied);
 
-    productModalComputed = { costEUR, costGBP, salePrice, resellerPrice, profitSale, quantity: qty, totalProfit, totalSpend };
+    productModalComputed = { costEUR, costGBP, salePrice, clientPrice, profitSale, quantity: qty, totalProfit, totalSpend };
     scheduleProductModalSync();
   }
   async function loadProductModalRate() {
@@ -8192,7 +8238,7 @@
     pmMarketTimer = null;
     saveMarketPrice(productModalEntry, pmMarketPatch());
   }
-  ['pmMarketPrice', 'pmMarketSource'].forEach(id => el(id).addEventListener('input', () => { setPmMarketMsg(''); scheduleMarketSave(); }));
+  ['pmMarketPrice', 'pmMarketSource'].forEach(id => el(id).addEventListener('input', () => { setPmMarketMsg(''); scheduleMarketSave(); if (id === 'pmMarketPrice') recalcProductModal(); }));
 
   // "Suggest": ONE Google Shopping search (mktLowestNew) for the item's name. The lowest new price
   // from the sellers in Settings comes first, then the other listings, each saying why it doesn't
@@ -10311,7 +10357,6 @@
       patch.uk_after_tax = current.computed.costGBP;
       patch.sale_price = current.computed.salePrice;
       patch.profit = current.computed.profitSale;
-      patch.reseller_price = current.computed.resellerPrice;
       patch.total_profit = current.computed.totalProfit;
       patch.total_spend = current.computed.totalSpend;
     }
@@ -10325,7 +10370,8 @@
     const rate = current.rate;
 
     if (isNaN(frPrice) || !rate) {
-      ['costVal','resellerVal','profitSaleVal','profitResellerVal','totalProfitVal','totalSpendVal'].forEach(id => el(id).textContent = '—');
+      ['costVal','clientVal','profitSaleVal','profitClientVal','totalProfitVal','totalSpendVal'].forEach(id => el(id).textContent = '—');
+      el('clientHow').textContent = '';
       el('totalPctVal').textContent = '';
       if (!saleOverridden) el('saleVal').value = '';
       el('discountVal').textContent = '—';
@@ -10361,18 +10407,23 @@
     const typedSalePrice = parseFloat(el('saleVal').value);
     const salePrice = isNaN(typedSalePrice) ? suggestedSalePrice : typedSalePrice;
 
-    const resellerPrice = suggestedSalePrice * (1 - settings.reseller/100);
+    // Client price: the sale price in the field + 5%, or 10% under the catalog row's market price
+    // for Goyard/Chanel/Hermès (a product not saved yet has none).
+    const cardRow = current.catalogId ? catalogRows.find(r => r.id === current.catalogId) : null;
+    const cardMarket = cardRow && Number(cardRow.market_price) > 0 ? Number(cardRow.market_price) : null;
+    const client = clientPriceFor(el('brandName').textContent, el('prodName').value, salePrice, cardMarket);
+    const clientPrice = client.price;
     const profitSale = salePrice - costGBP;
-    const profitReseller = resellerPrice - costGBP;
+    const profitClient = clientPrice == null ? null : clientPrice - costGBP;
     const discount = (!isNaN(ukPrice) && ukPrice > 0) ? (1 - salePrice/ukPrice) : null;
     const saveAmount = (!isNaN(ukPrice) && ukPrice > 0) ? (ukPrice - salePrice) : null;
     const totalProfit = profitSale * qty;
     const totalSpend = costGBP * qty;
 
     el('costVal').textContent = fmtGBP(costGBP);
-    el('resellerVal').textContent = fmtGBP(resellerPrice);
+    showClientPrice('clientVal', 'clientHow', client, cardMarket);
     el('profitSaleVal').textContent = fmtGBP(profitSale);
-    el('profitResellerVal').textContent = fmtGBP(profitReseller);
+    el('profitClientVal').textContent = fmtGBP(profitClient);
     el('totalProfitVal').textContent = fmtGBP(totalProfit);
     el('totalSpendVal').textContent = fmtGBP(totalSpend);
     el('totalPctVal').textContent = profitPctText(totalProfit, totalSpend);
@@ -10385,7 +10436,7 @@
     el('mpMarginVal').classList.toggle('pos', mpMargin != null && mpMargin > 0);
     el('mpMarginVal').classList.toggle('neg', mpMargin != null && mpMargin < 0);
 
-    current.computed = { costEUR, costGBP, salePrice, resellerPrice, profitSale, quantity: qty, totalProfit, totalSpend };
+    current.computed = { costEUR, costGBP, salePrice, clientPrice, profitSale, quantity: qty, totalProfit, totalSpend };
     scheduleCatalogSync();
   }
   el('saleVal').addEventListener('input', () => { saleOverridden = true; recalc(); });
@@ -18362,21 +18413,8 @@
   // that column exists (lbSettingsCol false) they're kept on this device, by lookbook id.
   const LB_SETTINGS_KEY = 'kickbros_lookbook_settings';
   var lbSettingsCol = null;  // true / false once a read or a save has said
-  // Client pricing: our price + 5%; a market-price brand (Goyard, user 2026-12-24; Chanel and Hermès
-  // but not their shoes, 2026-12-26) is 10% under its market price instead. Both to the nearest £5,
-  // like Content.
-  const LB_CLIENT_UP = 0.05, LB_MARKET_OFF = 0.10;
-  const LB_MARKET_BRANDS = { goyard: 'Goyard', chanel: 'Chanel', hermes: 'Hermès' };
-  const LB_MARKET_NO_SHOES = new Set(['chanel', 'hermes']);
-  // A word in the name that makes it a shoe (English and French; whole words, accents and case
-  // ignored). "flat" and "basket" alone aren't: a flat pouch, a basket bag. Plus Hermès' sandal and
-  // sneaker models, which are often named without the word.
-  const LB_SHOE_WORDS = new Set(('shoe shoes sneaker sneakers trainer trainers sandal sandals slide slides ' +
-    'loafer loafers boot boots bootie booties mule mules pump pumps heel heels slingback slingbacks ' +
-    'espadrille espadrilles moccasin moccasins mocassin mocassins derby derbies oxford oxfords clog clogs ' +
-    'slipper slippers ballet ballerina ballerinas ballerine ballerines flats escarpin escarpins chaussure ' +
-    'chaussures soulier souliers sandale sandales baskets botte bottes bottine bottines tongs sabot sabots flops ' +
-    'oran oasis chypre izmir bouncing').split(' '));
+  // Client pricing (LB_CLIENT_UP, LB_MARKET_BRANDS, clientPriceFor...) is next to `settings`: the
+  // card and the product sheet use it too.
   var lbFilling = false;     // a market price search is running
   var lbFillChain = Promise.resolve();
   var lbLastFill = null;     // { book, res } from the last search, for the message
@@ -18663,17 +18701,7 @@
   }
   // ---- client pricing ----
   function lbGbp(v) { return '£' + Math.round(v).toLocaleString('en-GB'); }
-  function lbMarketBrandOf(it) {
-    const words = t => ' ' + normalizeBrandName(t || '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
-    const brand = String(it.brand || '').trim();
-    const hay = brand ? words(brand) : words(it.name);   // a custom product with no brand: its name
-    const k = Object.keys(LB_MARKET_BRANDS).find(m => hay.includes(' ' + m + ' '));
-    if (!k || (LB_MARKET_NO_SHOES.has(k) && lbIsShoe(it.name))) return null;
-    return LB_MARKET_BRANDS[k];
-  }
-  function lbIsShoe(name) {
-    return normalizeBrandName(name || '').split(/[^a-z0-9]+/).some(w => LB_SHOE_WORDS.has(w));
-  }
+  function lbMarketBrandOf(it) { return marketBrandFor(it.brand, it.name); }
   // "Goyard", "Goyard and Chanel", "Goyard, Chanel and Hermès": the market brands of these pages.
   function lbMarketBrandsText(items) {
     const seen = [];
@@ -18685,9 +18713,8 @@
   function lbClientPrice(it, book) {
     const our = it.price > 0 ? Math.round(it.price) : null;
     if (!book || !book.client) return { price: our, how: 'our' };
-    const mk = lbIsMarketItem(it);
-    if (mk && it.market_price > 0) return { price: ctRound5(it.market_price * (1 - LB_MARKET_OFF)), how: 'market' };
-    return { price: our ? ctRound5(our * (1 + LB_CLIENT_UP)) : null, how: mk ? 'nomarket' : 'plus' };
+    if (it.type === 'section') return { price: null, how: 'plus' };
+    return clientPriceFor(it.brand, it.name, our, it.market_price);
   }
   function lbShownPrice(it, book) { return lbClientPrice(it, book).price; }
   function lbPriceParts(it, book) {
@@ -20461,7 +20488,7 @@
     if (!n) return {};
     const r2 = v => Math.round(v * 100) / 100;
     return { eu_after_tax: r2(fr * (1 - settings.refund / 100)), uk_after_tax: n.cost, sale_price: n.sale, profit: n.profit,
-      reseller_price: r2(n.sale * (1 - settings.reseller / 100)), total_profit: n.profit, total_spend: n.cost, quantity: 1 };
+      total_profit: n.profit, total_spend: n.cost, quantity: 1 };
   }
   function ctRowPrice(r, rate) {
     if (!r) return null;

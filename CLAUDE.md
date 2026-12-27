@@ -9,7 +9,7 @@ business. You paste a product link (Dior, Louis Vuitton, Gucci, Moncler, Balenci
 Hermès, Prada, Loro Piana, Chanel, Burberry, Christian Louboutin, tuned one by one in `BRANDS`; or
 any other designer brand's site, or a retailer's page, through the generic path in "Generic
 brands" below), and it finds the matching FR and UK listings, gets both prices, and works out
-what to charge after the French détaxe (tax) refund — cost, sale price, reseller price, and
+what to charge after the French détaxe (tax) refund — cost, sale price, client price, and
 profit.
 
 The entire app is `index.html` — no build step, no dependencies, no package.json. It's a static
@@ -694,10 +694,25 @@ response; read the log before changing lookup logic again.
 ### Pricing engine (`recalc`)
 
 FR price → cost after détaxe refund → sale price at target margin → **capped by `SAVE_CAPS`**, a
-table of max-allowed customer savings (in £) by UK RRP band → reseller price → profit at each.
+table of max-allowed customer savings (in £) by UK RRP band → client price → profit at each.
 `SAVE_CAPS` is a real business rule, not a smoothed curve — it has an intentional discontinuity
 where the £2,001–£3,000 band's cap (£230) is lower than the £1,501–£2,000 band's (£270). Don't
 "fix" this.
+
+**Client price replaced the reseller/B2B price** (user, 2026-12-27: "replace reseller/b2b price
+with the client pricing we done"). It's the lookbooks' rule, one function for all three places
+(`clientPriceFor(brand, name, our, market)`, with `marketBrandFor`, `lbIsShoe` and the `LB_*`
+constants, defined right after `settings` so the card can use them at start-up): the sale price in
+the field (typed or suggested), to the whole pound, + 5%; Goyard, and Chanel/Hermès except shoes,
+10% under the market price instead when there is one; both to the nearest £5. The card reads the
+market price from its catalog row (`catalogRows`, so a product not saved yet has none), the product
+sheet from its own Market price field (it follows typing there). Beside the label it says how
+(`showClientPrice`: "sale price + 5%", "10% under market £2,000", "+ 5%, no market price yet").
+"Profit at client price" is per item. It's display only: the `reseller_price` column is no longer
+written (old rows keep theirs; nothing reads it), and the Settings field "Reseller discount" is
+gone. Tested headless (2026-12-27, 27 checks: card and sheet for LV, Dior capped, Goyard with and
+without a market price, Chanel shoes, Hermès with none, typed sale and market prices, no write on
+opening, no `reseller_price` in any write, the blur, a lookbook's prices unchanged).
 
 ### Catalog (Supabase `products` table — shared across devices)
 
@@ -796,8 +811,8 @@ itself doesn't track which one opened it.
 from the catalog than on Prices). Same classes (`.card-top`, `.ledger`, `.card-footnote`,
 `.status-row`), same rows, labels and order as `#card`, with `pm`-prefixed ids: FR/UK price,
 the "12% détaxe" stamp on Cost after refund, "Your sale price"
-(`#pmSale`), vs UK RRP with the tier-cap badge (`#pmDiscountVal`/`#pmCapBadge`), Reseller,
-Quantity, Profit at sale price / at reseller price, Total profit / spend (plus profit as a % of
+(`#pmSale`), vs UK RRP with the tier-cap badge (`#pmDiscountVal`/`#pmCapBadge`), Client price,
+Quantity, Profit at sale price / at client price, Total profit / spend (plus profit as a % of
 spend, `profitPctText`, `#pmTotalPctVal`/`#totalPctVal` on the card), then the footnote with
 "refresh rate" (`#pmRefreshRate`, `loadProductModalRate`; a failed rate says so in
 `#pmFootnote`) and Status. A missing link says "FR link not found" like the card. An empty sale
@@ -1234,7 +1249,8 @@ lookbook). Code: the `lb*` functions just before the `#setup=` handling at the e
   its bottom so the words sit just under it; a short last row is centred; no photo = the words in
   the middle of the cell). `lbPages` groups them: a section page is still a page of its own, and
   the products after it start a new page. The page count in the editor and the PDF follow it.
-- **Client pricing** (same request, `book.client`, `#lbClient`): the PDF shows our price + 5%,
+- **Client pricing** (same request, `book.client`, `#lbClient`; since 2026-12-27 also the card's and
+  the product sheet's "Client price", one function, `clientPriceFor`): the PDF shows our price + 5%,
   to the nearest £5 (`ctRound5`). **Goyard, Chanel and Hermès** (`LB_MARKET_BRANDS`; the brand, or
   the name when a custom product has no brand) are **10% under the market price** instead, "like
   on the content". **Not Chanel or Hermès shoes** (user, 2026-12-26; `LB_MARKET_NO_SHOES`,
@@ -1532,9 +1548,8 @@ gets recorded, not just the calculator's suggestion. `recalc()` keeps writing th
 suggested price into it on every input change **until the user types into it themselves**
 (tracked by the module-level `saleOverridden` flag, reset to `false` on every fresh
 `renderCard()` call); once overridden, `profitSale`/`totalProfit`/the "vs UK RRP" discount all
-switch to using that typed figure instead of the theoretical one, but `resellerPrice` stays
-based on the un-overridden suggestion (reseller/B2B pricing is a separate business rule,
-unrelated to what one customer happened to pay). Reopening an existing entry via
+switch to using that typed figure instead of the theoretical one, and so does the client price
+(typed sale + 5%; see "Pricing engine"). Reopening an existing entry via
 `reopenCatalogEntry()` treats its stored `sale_price` the same way — pre-fills it and marks it
 overridden — so revisiting an item to fix its FR/UK RRP never silently nudges an
 already-recorded sale price.
