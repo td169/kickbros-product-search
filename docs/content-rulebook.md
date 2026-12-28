@@ -14,12 +14,12 @@ this one wins. How the code works is in CLAUDE.md, "Content".
 ## 1. The system at a glance
 
 ```
-Wednesday scout (Claude Code cloud task, 10:35 UK)
+Scout ("Run it" in the Hub, how many players; or a weekly schedule)
    │  Instagram (Apify) → Google Images (Serper, fallback) → style sites
    ▼
 Sightings + Items + pitches, in Supabase ──► mirrored to the KickBros Backlog sheet
    ▼
-Hub → Content: 3 options a day ──► pick one ──► prices filled in by the Hub's own check
+Hub → Content: 5 options a day ──► pick one ──► prices filled in by the Hub's own check
    ▼
 Review: edit prices, names, facts, cover lines, photo, zoom, order, dark/light
    ▼
@@ -43,6 +43,7 @@ copy of each tab from before every overwrite).
 | Needs | An environment with the Apify, Serper and Supabase keys, and network access to those APIs (see CLAUDE.md, "Content", for the setup list) |
 | Notification | Push notification with the summary, when available; the summary is always in the Hub |
 | Replaces | The old desktop "KickBros Wednesday scout" task: turn that off after the first good cloud run |
+| On demand | **"Run it"** in the Hub (Content): choose how many players (1 to 15), and the scout makes that many pitches, each a different player, however full the pool is. It runs as a GitHub Actions job, Claude Code on our Claude plan, and the Hub shows its progress, then its summary and every step it took |
 
 ### How many pitches
 
@@ -139,9 +140,9 @@ their face.
 
 ## 3. Every day in the Hub (Content)
 
-- The Content tile on Home shows **today's 3 options**, three different players where possible,
-  freshest and highest priority first.
-- Pick one: it becomes today's post. The other two go back into the pool for later days.
+- The Content tile on Home shows **today's 5 options**, five different players where possible,
+  freshest and highest priority first. Each can be previewed before picking.
+- Pick one: it becomes today's post. The others go back into the pool for later days.
 - We can also skip a day, pin a pitch to a date, or open the whole pool and pick any pitch.
 
 ---
@@ -184,7 +185,21 @@ Oblique page): the Hub does this by itself, keeping items from the same photo to
 item can be given its own slide (or the whole post set back to one item per slide) on the review
 screen. Different brands never share a slide.
 
-**Cover:**
+**Cover, in one of four styles** (chosen on the review screen or in the preview; the post keeps its
+own, and a new post starts with the last one chosen on that device):
+- **Classic** (the blueprint's, below).
+- **Matchday**, a football programme: a black title band with the KB crest and KICKBROS (the photo
+  starts under it, so the title is never on a head), a cream "Team sheet" listing the pieces with
+  "Every price inside →", the first name small and the surname as big as it fits.
+- **Gallery**, a print on paper (follows dark/light): the serif masthead, the photo framed with
+  nothing over it (its own crop), the name in serif and "Inside" with the pieces underneath.
+- **Spotted**: KICKBROS up the left edge, the cover line top right, and each piece (4 at most)
+  ringed on the photo with a line to its label. A ring sits on the piece's own circle spot when its
+  photo is the cover photo, or where it's tapped on the cover; a piece not in the cover photo gets a
+  label without a ring.
+
+Every style keeps the issue and season strap, the photo credit, SWIPE and the "pre-match fit of"
+line, and has its own 9:16 layout. **Classic:**
 - Serif **KICKBROS** masthead, always fully visible (drawn over the photo, never behind a head).
 - Top strap: the issue's name (e.g. "THE MATCHDAY ISSUE") and the season ("2026–27 SEASON"). No
   "Nº" or month.

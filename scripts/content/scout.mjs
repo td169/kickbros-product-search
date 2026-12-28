@@ -5,6 +5,10 @@
 // other people's photos). Node 18+, no npm packages.
 //
 //   node scripts/content/scout.mjs start [--limit N]     pool check, stale pitches archived, run row
+//   node scripts/content/scout.mjs start --players N --run ID
+//                                                         a run asked for from the Hub ("Run it"): N
+//                                                         pitches whatever the pool holds, into the
+//                                                         run row the GitHub job opened
 //   node scripts/content/scout.mjs fetch [--per-account N] [--clubs N] [--monthly]
 //                                                         Instagram, last 7 days, photos downloaded
 //   node scripts/content/scout.mjs fetch --reuse          rebuild posts.json from this run's Apify
@@ -152,9 +156,24 @@ function imageSize(b) {
   return { w: null, h: null };
 }
 
+// The stage the Hub's run card shows while a run is going ("Reading Instagram"…).
+async function setStage(s, stage) {
+  if (!s || !s.run_id) return;
+  s.details = Object.assign({}, s.details || {}, { stage, stage_at: new Date().toISOString() });
+  writeState(s);
+  try { await rest('PATCH', 'content_runs?id=eq.' + s.run_id, { details: s.details }, { Prefer: 'return=minimal' }); }
+  catch (e) { console.error('(the run card\'s stage wasn\'t updated: ' + e.message + ')'); }
+}
+
 // ---- start ----
 async function cmdStart() {
   const limit = opt('limit') ? Math.max(0, parseInt(opt('limit'), 10) || 0) : null;
+  // "Run it" in the Hub: this many pitches, whatever the pool holds (the pool target is for the
+  // weekly top-up).
+  const asked = opt('players') ? Math.min(15, Math.max(1, parseInt(opt('players'), 10) || 0)) : null;
+  const runOpt = opt('run');
+  const runId = typeof runOpt === 'string' && /^[0-9a-f-]{36}$/i.test(runOpt) ? runOpt : null;
+  if (runOpt && !runId) die('--run needs the run row\'s id.');
   const pulled = await sheetsFn('pull');
   const now = Date.now();
   const staleBefore = new Date(now - STALE_DAYS * 86400000).toISOString();
@@ -174,10 +193,22 @@ async function cmdStart() {
     await rest('PATCH', 'content_sightings?id=in.(' + oldSkipped.slice(i, i + 100).map(s => s.id).join(',') + ')', { archived: true, updated_at: new Date().toISOString() }, { Prefer: 'return=minimal' });
   }
   const available = await restAll('content_pitches', 'select=id,player,format,created_at,pinned_date&status=eq.available');
-  let need = Math.max(0, POOL_TARGET - available.length);
+  let need = asked != null ? asked : Math.max(0, POOL_TARGET - available.length);
   if (limit != null) need = Math.min(need, limit);
-  const run = (await rest('POST', 'content_runs', { status: 'running', limit_pitches: limit, pool_before: available.length, rolled_over: available.length, details: { archived_pitches: stale.length, archived_sightings: oldSkipped.length, sheet_pull: pulled } }, { Prefer: 'return=representation' }))[0];
-  writeState({ run_id: run.id, started_at: run.started_at || new Date().toISOString(), need, limit, pool_before: available.length, serper_searches: 0, apify_usd: 0, apify_posts: 0 });
+  const stage = { stage: 'Reading the players and sources', stage_at: new Date().toISOString() };
+  let run;
+  if (runId) {
+    // The GitHub job ("Run it") opened this row so the Hub could follow the run from the start.
+    const had = (await rest('GET', 'content_runs?select=id,started_at,details,status&id=eq.' + runId))[0];
+    if (!had) die('No run row ' + runId + '.');
+    const details = Object.assign({}, had.details || {}, { archived_pitches: stale.length, archived_sightings: oldSkipped.length, sheet_pull: pulled }, stage);
+    await rest('PATCH', 'content_runs?id=eq.' + runId, { status: 'running', limit_pitches: asked != null ? asked : limit, pool_before: available.length, rolled_over: available.length, details }, { Prefer: 'return=minimal' });
+    run = { id: runId, started_at: had.started_at, details };
+  } else {
+    const details = Object.assign({ archived_pitches: stale.length, archived_sightings: oldSkipped.length, sheet_pull: pulled }, asked != null ? { players: asked } : {}, stage);
+    run = (await rest('POST', 'content_runs', { status: 'running', limit_pitches: asked != null ? asked : limit, pool_before: available.length, rolled_over: available.length, details }, { Prefer: 'return=representation' }))[0];
+  }
+  writeState({ run_id: run.id, started_at: run.started_at || new Date().toISOString(), need, limit, players: asked, pool_before: available.length, serper_searches: 0, apify_usd: 0, apify_posts: 0, details: run.details || {} });
   runDir({ run_id: run.id });
 
   const players = await restAll('content_players', 'select=name,instagram,frequency,notes');
@@ -195,6 +226,7 @@ async function cmdStart() {
     run_id: run.id,
     pool_available: available.length,
     pitches_to_make: need,
+    asked_for: asked != null ? asked + ' players, from the Hub\'s "Run it" (make that many, each a different player, however full the pool is)' : null,
     note: need === 0 ? 'The pool already has ' + available.length + ' available pitches: scrape nothing new this week and say so.' : null,
     first_wednesday_of_month: weekday === 'Wednesday' && dom <= 7,
     sheet_pull: pulled && pulled.ok ? 'Players and Sources read from the sheet' : 'Couldn\'t read the sheet (' + (pulled.code || pulled.status || pulled.message || 'not set up') + '): using the copy in Supabase',
@@ -236,6 +268,7 @@ async function cmdFetch() {
   const extra = String(opt('accounts', '') || '').split(',').map(igHandle).filter(Boolean);
   const handles = [...new Set([...fit, ...weekly, ...club, ...extra])];
   if (!handles.length) die('No Instagram accounts to read: check Sources (fit-ID accounts) and Players (Weekly).');
+  await setStage(s, 'Reading Instagram');
   // Fit-ID accounts post more: they get twice the per-account limit.
   const groups = [{ handles: fit, limit: per * 2 }, { handles: handles.filter(h => !fit.includes(h)), limit: per }].filter(g => g.handles.length);
   const dir = runDir(s);
@@ -317,6 +350,7 @@ async function cmdFetch() {
   }
   kept.sort((a, b) => String(b.posted_at).localeCompare(String(a.posted_at)));
   fs.writeFileSync(path.join(dir, 'posts.json'), JSON.stringify(kept, null, 1));
+  await setStage(s, 'Looking at ' + images + ' photo' + (images === 1 ? '' : 's') + ' for designer pieces');
   const byAccount = {};
   kept.forEach(k => { byAccount[k.account] = (byAccount[k.account] || 0) + 1; });
   out({ accounts_read: handles.length, posts_returned: posts.length, new_posts: kept.length, already_seen: posts.length - kept.length, images_downloaded: images,
@@ -326,6 +360,7 @@ async function cmdFetch() {
 // ---- images: Google Images through Serper, fallback only ----
 async function cmdImages() {
   const s = needState();
+  await stageIdentify(s);
   const query = opt('query');
   if (!query || query === true) die('--query is required');
   const data = await serper('images', { q: query, gl: 'gb', hl: 'en', num: Math.min(20, parseInt(opt('num', '10'), 10) || 10) });
@@ -350,8 +385,12 @@ async function cmdImages() {
 }
 
 // ---- search: Google web results through Serper (product links, facts) ----
+// The first search, picture search or page read after the photos: identifying the pieces.
+async function stageIdentify(s) {
+  if (s && s.details && /^(Reading|Looking)/.test(s.details.stage || '')) await setStage(s, 'Identifying and linking the pieces');
+}
 async function cmdSearch() {
-  needState();
+  await stageIdentify(needState());
   const query = opt('query');
   if (!query || query === true) die('--query is required');
   const gl = opt('gl', 'gb') === 'fr' ? 'fr' : 'gb';
@@ -419,6 +458,7 @@ async function cmdSave() {
   if (s.need != null && pitches.length > s.need && !opt('allow-more')) die('This run may add ' + s.need + ' pitches, the file has ' + pitches.length + '.');
   if (dry) { out({ saved: false, dry_run: true, pitches: pitches.length, sightings: (data.sightings || []).length, celebrities: (data.celebrities || []).length, items: pitches.reduce((n, p) => n + (p.items || []).length, 0) }); return; }
 
+  await setStage(s, 'Saving ' + pitches.length + ' pitch' + (pitches.length === 1 ? '' : 'es'));
   const nowIso = new Date().toISOString();
   const logged = sheetDate(londonDay());
   const maxSort = async (table) => { const r = await rest('GET', table + '?select=sort&order=sort.desc.nullslast&limit=1'); return (r[0] && r[0].sort) || 0; };
@@ -507,7 +547,7 @@ async function cmdFinish() {
   const added = await restAll('content_pitches', 'select=id,player&run_id=eq.' + s.run_id);
   const failed = !!opt('failed');
   const pushed = failed ? null : await sheetsFn('push');
-  const details = { apify_posts: s.apify_posts || 0, sheet_push: pushed && (pushed.ok ? pushed : { error: pushed.code || pushed.status || pushed.message || 'failed' }) };
+  const details = Object.assign({}, s.details || {}, { stage: failed ? 'Failed' : 'Done', stage_at: new Date().toISOString(), apify_posts: s.apify_posts || 0, sheet_push: pushed && (pushed.ok ? pushed : { error: pushed.code || pushed.status || pushed.message || 'failed' }) });
   await rest('PATCH', 'content_runs?id=eq.' + s.run_id, {
     status: failed ? 'failed' : 'done', finished_at: new Date().toISOString(), pitches_added: added.length,
     players: new Set(added.map(a => a.player)).size, apify_usd: s.apify_usd || 0, serper_searches: s.serper_searches || 0,

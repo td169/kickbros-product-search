@@ -2117,9 +2117,9 @@ files only.
 
 Built 2026-12-22 from the user's spec (`kickbros-content-scout-and-slides.md`) and rulebook, now
 **`docs/content-rulebook.md`** (the rules: sources, how many pitches, style, credit, the sheet;
-where the old documents disagree, the rulebook wins). A weekly cloud scout finds designer pieces on
-footballers and saves **pitches** (one player's fit, its items and photos) to Supabase; every day
-the Hub offers 3, the user picks one, the Hub prices it with its own check, and the review screen
+where the old documents disagree, the rulebook wins). The scout (started by the Hub's "Run it" with
+how many players, see "Run it" below) finds designer pieces on footballers and saves **pitches**
+(one player's fit, its items and photos) to Supabase; every day the Hub offers 5, the user picks one, the Hub prices it with its own check, and the review screen
 makes the carousel (dark and light) as JPGs. A **tile on Home** right after Marketplace
 (`data-go="content"`), no tab of its own: like Settings/Marketplace it's in the `views` map and
 `switchTab` keeps Home highlighted. The review screen is a second view, `#contentReviewView`
@@ -2139,11 +2139,13 @@ already read), `content_our_photos`, `content_sheet_snapshots`; private buckets 
 **Daily options** (`ctEnsureDay`, `ctChoose`, `ctRank`, `ctInPool`): the pool is `available`
 pitches, created within 4 weeks (`CT_STALE_DAYS`; the scout archives older ones) or pinned to today
 or earlier. Ranked pinned first, then priority (1 High … 3 Low), then newest `spotted_on`, then
-newest; three **different players** where the pool allows, else repeats. Today's row is upserted
-with `ignoreDuplicates`, so two devices opening Content the same morning get the same three. If an
-option is picked elsewhere or archived (or the morning had no pitches), the empty places are
-refilled; once a pick is made or the day skipped, the row is left alone. **Pick** sets the pitch to
-`picked` and its post idea to "In production"; the other two simply stay in the pool. Also: put it
+newest; **five** (`CT_DAILY_OPTIONS`; user, 2026-12-28, was three) **different players** where the
+pool allows, else repeats. Today's row is upserted with `ignoreDuplicates`, so two devices opening
+Content the same morning get the same five. If an option is picked elsewhere or archived (or the
+morning had no pitches, or the day was made with three), the empty places are refilled; once a pick
+is made or the day skipped, the row is left alone. **Pick** sets the pitch to `picked` and its post
+idea to "In production"; the others simply stay in the pool (only one pitch a day is used, so the
+pool's 21 still last). Also: put it
 back (`ctUnpick`), skip the day (and undo), pin a pitch to a date (`#ctPinOverlay`; pinned to a
 later day it leaves the options until then), and the **pool** (`#ctPoolOverlay`: available /
 archived / posted, search; picking an archived pitch brings it back). "Pinned" and "Posted" lists
@@ -2320,7 +2322,28 @@ photos, never committed).
   prices) from Google Fonts, loaded only when Content opens (`ctLoadFonts`), plus Inter. Checked by
   finding a loaded `FontFace` (`ctFontFaceLoaded`), not `document.fonts.check`, which says true for
   a font that never loaded; not loaded = download blocked.
-- **Cover** (`ctDrawCover`): the photo full-bleed (cover photo and focus editable), the KICKBROS
+- **Cover styles** (user, 2026-12-28: "i want a choice of style", after three drafts): Classic
+  (`ctDrawCover`, below), **Matchday** (`ctDrawMatchday`: black title band with the crest and
+  KICKBROS in Anton, the photo under it, a cream "Team sheet" card of the pieces with "Every price
+  inside →", the surname as big as it fits), **Gallery** (`ctDrawGallery`: paper in the dark/light
+  theme, serif masthead, the photo framed with nothing on it, its own crop `cover.focus_print`, the
+  name and "Inside" list underneath) and **Spotted** (`ctDrawSpotted`: KICKBROS up the left edge,
+  up to 4 pieces ringed on the photo with a line to a label; `ctCoverSpot`: `it.cover_spot`
+  `{x, y, photo}` placed by tapping the cover (`ctTapCover`), else the piece's circle spot when its
+  photo is the cover photo, `false` = no ring; `ctSpottedItems` puts ringed pieces first). Matchday
+  and Spotted look the same in dark and light. `cover.style` is the pitch's; none = this device's
+  last choice (`kickbros_content_cover_style`, `ctCoverStyle`). The review screen's "Cover style"
+  switch (`#crCoverSeg`) saves it on the pitch and rebuilds the cover's editor, which shows only
+  that style's fields (Classic's cover lines and "Move the photo down", Gallery's Inside and crop,
+  Spotted's top-right line and its rings list: choose a piece, tap the cover; No ring / Automatic).
+  The preview sheet has the same switch (`#ctPvCoverSeg`): it draws with it (`ctCoverOverride`) and
+  saves only the device's choice; "Pick this one" from there gives the pitch that style. `ctDrawSlide`
+  draws the cover with `ctDrawCoverStyled`, which returns the photo's map for tapping. The three
+  were drafted outside the app first and the app's covers came out the same as the drafts, pixel
+  for pixel (Lamine and Thuram, 4:5 and 9:16). Tested headless (2026-12-28, 56 checks with "Run it"
+  and the five options): each style saved, its fields, four different covers, Gallery's own crop and
+  theme, rings tapped/none/automatic, 9:16, the preview's switch saving nothing until Pick.
+- **Cover** (`ctDrawCover`, Classic): the photo full-bleed (cover photo and focus editable), the KICKBROS
   masthead on top, issue name + season strap, left and right cover lines with a soft shadow
   ("INSIDE"), "The pre-match fit of" + the name (fitted to the width), club · age, credit, KB logo +
   SWIPE →. **"Move the photo down"** (`cover.drop`, 0–0.3 of the height, `CT_COVER_MAX_DROP`): a
@@ -2405,7 +2428,8 @@ are only Supabase function secrets** (`GOOGLE_SERVICE_ACCOUNT` = the whole JSON 
 `google_failed`, 500 `db_failed`.
 
 **The weekly scout** (`scripts/content/scout.mjs`, steps in `docs/content-scout-task.md`, the
-prompt for a Claude Code **cloud** scheduled task, Wednesdays 10:35 UK): Claude does the looking and
+prompt for a Claude Code **cloud** scheduled task, Wednesdays 10:35 UK, not created yet; "Run it"
+runs the same steps on GitHub): Claude does the looking and
 identifying; the script does the plumbing (`start [--limit N]`, `fetch` Instagram via Apify's
 `instagram-post-scraper`, `images` Google Images via Serper with agency/stock sources blocked
 (`AGENCY_RE`), `search`, `page`, `save`, `finish`, `status`). Working files are in
@@ -2416,6 +2440,54 @@ tags one player per slide; the first test run read the whole post's tags and cou
 on which slide), and `fetch --reuse` rebuilds `posts.json` from the run's Apify datasets
 (`apify_datasets` in the state file) for free. Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
 `APIFY_TOKEN`, `SERPER_API_KEY`.
+
+**"Run it"** (user, 2026-12-28: "a run it button that will look for more players and pictures…
+a how many players button"). `#ctRunBtn` next to Pool opens `#ctScoutOverlay`: how many players
+(1 to 15, − / +, the last choice remembered in `kickbros_scout_players`), the last run's time and
+cost (`ctScoutEstimate`), then "Find N players". It dispatches **`.github/workflows/content-scout.yml`**
+with the GitHub token from Settings (the one "Update now" uses; it needs "Actions: read and write")
+and inputs `players` and `request` (a UUID, kept in `kickbros_scout_request`). It never writes a run
+row itself.
+- **The job** (`scripts/content/scout-ci.mjs`): `open` checks the secrets and inserts the
+  `content_runs` row with `details.request`, `players`, `source`, `stage` (missing secrets: a failed
+  row saying which); Claude Code (`npm i -g @anthropic-ai/claude-code`, `claude -p`) runs the
+  scout from `docs/content-scout-task.md` with `start --players N --run <row id>`; `check` reads
+  Claude Code's stream-json and keeps **every step** (`details.trace`, up to 400 lines, inputs
+  shortened, token-looking text blanked) and `details.claude` (outcome, turns, minutes, steps,
+  refused); `close` (always) marks a row still `running` failed with the reason (cancelled / out of
+  time / Claude Code didn't run, its words, e.g. an invalid token).
+- **Claude Code's tools are limited** (`--allowedTools`): Bash only for `node
+  scripts/content/scout.mjs …`, Read of `./docs`, `./scripts` and `~/.kickbros-content`, Write/Edit
+  in `~/.kickbros-content` only, Glob, Grep; anything else is refused (and counted). Auto mode
+  refused an earlier version that switched permission checks off and kept no record of what Claude
+  did; don't go back to that.
+- **The repo's Actions logs are public**: the log gets counts only ("scout search ×20, Read ×80"),
+  never a key, player, post or query; the steps themselves are on the run row, which only the Hub
+  reads ("What the scout did (N steps)" on the run card, read from `details->trace` when opened).
+- `start --players N` makes N pitches whatever the pool holds (the 21 target is only for a plain
+  `start`), and `--run <id>` uses the job's row. The scout updates `details.stage` as it goes
+  (`setStage`: reading the players and sources, Reading Instagram, Looking at N photos, Identifying
+  and linking the pieces, Saving N pitches, Done/Failed); `finish` keeps the other details.
+- **The run card** (`ctRenderRunCard`, `ctScoutState`): "Starting the scout" until the job's row
+  appears (12 minutes, then "The scout hasn't started" with a link to the workflow and Dismiss),
+  "Scout running · started 20:15 · 5 players" with its stage and a moving bar, then the last run
+  (pitches added of asked, cost, summary, steps). Run it is off while one is starting or running
+  (another device's too: the newest run is read before dispatching). `ctScoutWatch` reads the
+  newest 6 runs every 15s while one is going (`CT_RUN_COLS`: no trace), and when it ends the pool
+  is read again (new pitches, today's options topped up). A row "running" for 3 hours is treated as
+  dead. One run at a time on GitHub (`concurrency`), 150-minute limit.
+- **Setup, once**: three repository secrets (GitHub → the repo → Settings → Secrets and variables →
+  Actions): `APIFY_TOKEN`, `SERPER_API_KEY` (the scout's own keys) and `CLAUDE_CODE_OAUTH_TOKEN`
+  (in a terminal on the laptop: `claude setup-token`, sign in, copy the token it prints; it lasts a
+  year and uses the Claude plan). `SUPABASE_URL` and `SUPABASE_ANON_KEY` are already there for
+  scan-trips. The GitHub token in Settings must allow Actions read and write (it does for Update
+  now).
+- **Tested** (2026-12-28): the app headless with GitHub and Supabase faked (no token, dispatch
+  body, starting/running/done with the pool re-read, the steps list, a 404, a run that never
+  started, another device's run, a failed run's reason); `scout-ci.mjs` and `start --players --run`
+  against a fake PostgREST (missing secrets, a bad number, the prompt, a stream with a refused
+  command and a key in a query, a cancelled job, a Claude Code that never ran). **Not run on GitHub
+  yet**: it needs the three secrets.
 
 **First real test run, 2026-12-22** (`--limit 3`): 45 posts read for $0.12 of Apify, 21 scout
 searches; 2 pitches (Lamine Yamal's LV Vagabond Hobo M14018, John Victor's LV Dopp Kit M46354), 19
@@ -2439,11 +2511,11 @@ both themes downloaded. Note: LV has two bags called "Vagabond Hobo" (£2,340 / 
    `node scripts/content/scout.mjs sheet` (says whether the function, key and sheet ID are there),
    `node scripts/content/scout.mjs sheet --import` (dry run: counts per tab, nothing written), then
    `... sheet --import --real`. The import fills only empty tables, so a second run changes nothing.
-5. Claude Code cloud environment for the scout: the four env vars above, network access to
-   api.apify.com, Instagram's CDNs (`*.cdninstagram.com`, `*.fbcdn.net`), google.serper.dev, the
-   Supabase host and image hosts. Do one test run (`--limit 3`) and look at the slides and the cost
-   **before** creating the Wednesday schedule; then turn off the old desktop "KickBros Wednesday
-   scout".
+5. For "Run it": the three GitHub secrets in "Run it" above. (A Claude Code cloud scheduled task
+   is the other way to run it, e.g. weekly: it needs the GitHub account connected to Claude, an
+   environment with the four env vars and network access to api.apify.com, Instagram's CDNs
+   (`*.cdninstagram.com`, `*.fbcdn.net`), google.serper.dev, the Supabase host and image hosts. None
+   exists yet: the runs so far were done by hand.)
 6. Upload our own photos to Our photos.
 
 **Tested** (2026-12-22, headless Chromium, fake Supabase/Storage, a stubbed content-sheets and

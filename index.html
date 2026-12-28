@@ -1867,7 +1867,20 @@
   .home-tile[data-go="content"]{--tile-accent:#ffb38a;}
   .ct-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 4px;}
   .ct-head h1{margin:0;}
-  .ct-head .btn-secondary{padding:9px 14px;font-size:13px;}
+  .ct-head .btn-secondary, .ct-head .btn-primary{padding:9px 14px;font-size:13px;}
+  .ct-head-btns{display:flex;gap:8px;}
+  .ct-head-btns button{white-space:nowrap;}
+  .ct-head .btn-primary:disabled{opacity:.55;cursor:default;}
+  .ct-run-bar{height:4px;border-radius:2px;background:var(--surface);overflow:hidden;margin-top:10px;}
+  .ct-run-bar i{display:block;height:100%;width:35%;background:var(--ink);border-radius:2px;animation:ctRunSlide 1.6s ease-in-out infinite;}
+  @keyframes ctRunSlide{0%{transform:translateX(-100%);}100%{transform:translateX(290%);}}
+  @media (prefers-reduced-motion: reduce){.ct-run-bar i{animation:none;width:100%;opacity:.35;}}
+  .ct-run a{color:inherit;}
+  .ct-scout-count{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 6px;font-weight:700;font-size:15px;}
+  .ct-stepper{display:flex;align-items:center;gap:6px;background:var(--surface);border-radius:var(--radius-pill);padding:4px;}
+  .ct-stepper button{width:40px;height:40px;border:none;border-radius:50%;background:var(--card-bg);color:var(--ink);font:inherit;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .ct-stepper button:disabled{opacity:.4;cursor:default;}
+  .ct-stepper output{min-width:34px;text-align:center;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;}
   .ct-h2{font-size:15px;font-weight:800;margin:22px 0 6px;}
   .ct-sub{font-size:13px;color:var(--muted);margin:2px 0 10px;line-height:1.45;}
   .ct-msg{font-size:13px;color:var(--muted);margin:8px 0;line-height:1.45;}
@@ -1880,6 +1893,7 @@
   .ct-run details{margin-top:8px;font-size:13px;}
   .ct-run summary{cursor:pointer;font-weight:600;}
   .ct-run pre{white-space:pre-wrap;font-family:inherit;margin:8px 0 0;line-height:1.5;}
+  .ct-run-trace{margin:8px 0 0;padding-left:22px;max-height:50vh;overflow-y:auto;font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;}
   .ct-cards{display:flex;flex-direction:column;gap:12px;}
   .ct-card{display:flex;gap:12px;background:var(--card-bg);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:12px;}
   .modal .ct-card{box-shadow:none;border:1px solid var(--line);}
@@ -1899,7 +1913,16 @@
   .ct-pool-list{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;}
   /* Preview before picking: the slides side by side, swiped through */
   .ct-card-img.pv{cursor:pointer;}
-  #ctPvThemeSeg{margin:2px 0 12px;}
+  #ctPvThemeSeg{margin:2px 0 8px;}
+  #ctPvCoverSeg{margin:0 0 12px;}
+  .cr-cover-pick{flex:1 1 100%;display:flex;flex-direction:column;gap:4px;}
+  .cr-looks-label{font-size:12px;font-weight:600;color:var(--muted);}
+  .cr-canvas.tap{cursor:crosshair;}
+  .cr-spots{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
+  .cr-spot-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:10px;border:1px solid var(--line);}
+  .cr-spot-row.on{border-color:var(--ink);}
+  .cr-spot-pick{flex:1 1 160px;min-width:0;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:4px 0;}
+  .cr-spot-row .ct-card-meta{flex:1 1 120px;}
   .ct-pv-slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:2px 20px 8px;-webkit-overflow-scrolling:touch;}
   .ct-pv-slide{flex:none;width:min(64vw,250px);margin:0;scroll-snap-align:start;scroll-margin-left:20px;}
   .ct-pv-slide canvas{display:block;width:100%;height:auto;border-radius:8px;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.18);}
@@ -2085,8 +2108,8 @@
     body.pc .cr-slide.cr-off{display:block;}
     body.pc .cr-caption, body.pc .cr-actions{max-width:820px;}
     /* buttons that stretch to fill a phone's width keep their own size here */
-    body.pc .view .ct-head .btn-secondary, body.pc .view .ct-actions > button, body.pc .view .cr-actions > button{flex:0 0 auto;padding:0 24px;}
-    body.pc .view .ct-head .btn-secondary{height:38px;}
+    body.pc .view .ct-head .btn-secondary, body.pc .view .ct-head .btn-primary, body.pc .view .ct-actions > button, body.pc .view .cr-actions > button{flex:0 0 auto;padding:0 24px;}
+    body.pc .view .ct-head .btn-secondary, body.pc .view .ct-head .btn-primary{height:38px;}
     body.pc .cr-actions{flex-direction:row;flex-wrap:wrap;}
     body.pc .cr-actions button{width:auto;}
   }
@@ -3022,6 +3045,30 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="ctScoutOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Find more players</h3>
+        <button type="button" class="modal-close" id="ctScoutClose" aria-label="Close">×</button>
+      </div>
+      <p class="pc-hint">The scout reads the fit accounts’ and your Weekly players’ Instagram from the last 7 days, picks the best fits, identifies every piece exactly and adds one pitch per player to the pool, each a different player.</p>
+      <div class="ct-scout-count">
+        <span>How many players?</span>
+        <div class="ct-stepper">
+          <button type="button" id="ctScoutMinus" aria-label="One fewer">−</button>
+          <output id="ctScoutN" aria-live="polite">5</output>
+          <button type="button" id="ctScoutPlus" aria-label="One more">+</button>
+        </div>
+      </div>
+      <p class="pc-hint" id="ctScoutEst"></p>
+      <p class="ct-msg err" id="ctScoutErr"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="ctScoutCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="ctScoutGo">Run it</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="ctPreviewOverlay">
     <div class="modal">
       <div class="modal-header">
@@ -3033,6 +3080,12 @@
       <div class="seg" id="ctPvThemeSeg" role="radiogroup" aria-label="Slide colours">
         <button type="button" data-v="dark" role="radio">Dark</button>
         <button type="button" data-v="light" role="radio">Light</button>
+      </div>
+      <div class="seg" id="ctPvCoverSeg" role="radiogroup" aria-label="Cover style">
+        <button type="button" data-v="classic" role="radio">Classic</button>
+        <button type="button" data-v="matchday" role="radio">Matchday</button>
+        <button type="button" data-v="gallery" role="radio">Gallery</button>
+        <button type="button" data-v="spotted" role="radio">Spotted</button>
       </div>
       <div class="ct-pv-slides" id="ctPvSlides"></div>
       <p class="pc-hint" id="ctPvNote"></p>
@@ -3804,7 +3857,10 @@
     </button>
     <div class="ct-head">
       <h1>Content</h1>
-      <button type="button" class="btn-secondary" id="ctPoolBtn">Pool</button>
+      <div class="ct-head-btns">
+        <button type="button" class="btn-primary" id="ctRunBtn">Run it</button>
+        <button type="button" class="btn-secondary" id="ctPoolBtn">Pool</button>
+      </div>
     </div>
     <div id="ctSetup" hidden></div>
     <p class="ct-msg" id="ctMsg"></p>
@@ -3844,6 +3900,15 @@
       <div class="seg cr-theme" id="crFormatSeg" role="radiogroup" aria-label="Slide size">
         <button type="button" data-v="feed" role="radio">4:5 post</button>
         <button type="button" data-v="tall" role="radio">9:16 story</button>
+      </div>
+      <div class="cr-cover-pick">
+        <span class="cr-looks-label">Cover style</span>
+      <div class="seg cr-cover" id="crCoverSeg" role="radiogroup" aria-label="Cover style">
+        <button type="button" data-v="classic" role="radio">Classic</button>
+        <button type="button" data-v="matchday" role="radio">Matchday</button>
+        <button type="button" data-v="gallery" role="radio">Gallery</button>
+        <button type="button" data-v="spotted" role="radio">Spotted</button>
+      </div>
       </div>
     </div>
     <label class="ct-check cr-group-opt"><input type="checkbox" id="crGroup"><span>Same brand on one slide (up to 3 items)</span></label>
@@ -19764,6 +19829,23 @@
   const CT_TALL_H = 1920;
   const CT_FRAMES = { feed: { h: CT_H, head: 0, foot: 0, tall: false }, tall: { h: CT_TALL_H, head: 70, foot: 490, tall: true } };
   const CT_FORMAT_KEY = 'kickbros_content_format';
+  // Cover styles (user, 2026-12-28: "i want a choice of style"). Classic is the blueprint's cover;
+  // the other three were drafted the same day (ctDrawMatchday, ctDrawGallery, ctDrawSpotted). A
+  // pitch keeps its own in cover.style; one with none uses this device's last choice.
+  const CT_COVER_STYLE_KEY = 'kickbros_content_cover_style';
+  const CT_COVER_STYLES = { classic: 'Classic', matchday: 'Matchday', gallery: 'Gallery', spotted: 'Spotted' };
+  const CT_DAILY_OPTIONS = 5;        // today's options (user, 2026-12-28: was 3)
+  // "Run it": the scout run as a GitHub Actions job (.github/workflows/content-scout.yml), Claude
+  // Code on the user's plan doing the looking, started with the GitHub token from Settings.
+  const CT_SCOUT_WORKFLOW = 'content-scout.yml';
+  const CT_SCOUT_REQ_KEY = 'kickbros_scout_request';
+  const CT_SCOUT_MAX_PLAYERS = 15;
+  const CT_SCOUT_START_MS = 12 * 60 * 1000;   // no run row by then: say so
+  const CT_SCOUT_DEAD_MS = 3 * 60 * 60 * 1000; // a run "running" this long has died (the job stops at 2.5h)
+  // The run card's columns: details' small parts only. The steps Claude took (details.trace, up to
+  // 400 lines) are read when "What the scout did" is opened.
+  const CT_RUN_COLS = 'id,started_at,finished_at,status,limit_pitches,pitches_added,players,apify_usd,serper_searches,summary,' +
+    'd_request:details->>request,d_stage:details->>stage,d_players:details->>players,d_source:details->>source,d_claude:details->claude';
   const CT_MAX_SLIDES = 20;          // Instagram's limit
   const CT_STALE_DAYS = 28;          // unpicked this long: out of the daily options (the scout archives it)
   const CT_SERIF = '"EB Garamond", Georgia, "Times New Roman", serif';
@@ -19790,6 +19872,14 @@
   let ctTheme = (() => { try { return localStorage.getItem(CT_THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } })();
   let ctFormat = (() => { try { return localStorage.getItem(CT_FORMAT_KEY) === 'tall' ? 'tall' : 'feed'; } catch (e) { return 'feed'; } })();
   let ctF = CT_FRAMES.feed;    // the size being drawn (set by ctDrawSlide)
+  let ctCoverDefault = (() => { try { const v = localStorage.getItem(CT_COVER_STYLE_KEY); return CT_COVER_STYLES[v] ? v : 'classic'; } catch (e) { return 'classic'; } })();
+  let ctCoverOverride = null;  // the preview sheet's choice while it draws (never saved to the pitch)
+  let ctPvStyle = null;        // the style tapped in the preview sheet
+  let ctRuns = [];             // the newest scout runs (the run card, the estimate)
+  let ctSpotIt = null;         // Spotted cover: the piece a tap on the cover places
+  let ctSpotRefresh = null;
+  let ctScoutTimer = null;
+  let ctScoutPlayers = 5;
   let ctSaveTimer = null;
   let ctRenderTimer = null;
   let ctRenderRun = 0;
@@ -20128,7 +20218,7 @@
     if (!db) { ctStatus = 'nodb'; return; }
     try {
       const pitches = await ctFetchAll('content_pitches', '*', q => q.order('created_at', { ascending: false }).order('id'));
-      const runs = await db.from('content_runs').select('*').order('started_at', { ascending: false }).limit(1);
+      const runs = await db.from('content_runs').select(CT_RUN_COLS).order('started_at', { ascending: false }).limit(6);
       if (runs.error) throw runs.error;
       let our = [];
       try { our = await ctFetchAll('content_our_photos', '*', q => q.order('created_at', { ascending: false })); }
@@ -20139,7 +20229,10 @@
         const i = ctPitches.findIndex(p => p.id === ctCur.id);
         if (i !== -1) ctPitches[i] = ctCur;
       }
-      ctLastRun = (runs.data && runs.data[0]) || null;
+      ctRuns = runs.data || [];
+      ctLastRun = ctRuns[0] || null;
+      const req = ctScoutReq();   // a run asked for from here that has ended, or a day old, is done with
+      if (req && (ctRuns.some(x => ctRunDetails(x).request === req.id && x.status !== 'running') || Date.now() - (req.at || 0) > 86400000)) ctScoutReqClear();
       ctOur = our;
       ctStatus = 'ready';
       await ctEnsureDay();
@@ -20171,18 +20264,18 @@
     if (sa !== sb) return sa < sb ? 1 : -1;
     return String(b.created_at || '').localeCompare(String(a.created_at || ''));
   }
-  // Three options: pinned-for-today first, then priority and freshness, different players where
-  // the pool allows.
+  // Five options (CT_DAILY_OPTIONS): pinned-for-today first, then priority and freshness, different
+  // players where the pool allows.
   function ctChoose(today, keep) {
     const out = keep.slice();
     const players = new Set(out.map(id => ctPlayerKey(ctById(id))));
     const pool = ctPitches.filter(p => ctInPool(p, today) && !out.includes(p.id)).sort(ctRank);
     for (const p of pool) {
-      if (out.length >= 3) break;
+      if (out.length >= CT_DAILY_OPTIONS) break;
       const k = ctPlayerKey(p);
       if (!players.has(k)) { out.push(p.id); players.add(k); }
     }
-    for (const p of pool) { if (out.length >= 3) break; if (!out.includes(p.id)) out.push(p.id); }
+    for (const p of pool) { if (out.length >= CT_DAILY_OPTIONS) break; if (!out.includes(p.id)) out.push(p.id); }
     return out;
   }
   async function ctEnsureDay() {
@@ -20201,10 +20294,11 @@
       day = (await read()) || { day: today, option_ids: ids, picked_id: null, skipped: false };
     } else if (!day.picked_id && !day.skipped) {
       // Options picked elsewhere or archived drop out; an empty morning (the scout hadn't run yet)
-      // gets its options once there are pitches.
+      // gets its options once there are pitches, and a day made when there were 3 gets topped up
+      // to 5 (and after a scout run adds pitches).
       const opts = day.option_ids || [];
       const live = opts.filter(id => { const p = ctById(id); return p && p.status === 'available'; });
-      if (live.length < 3) {
+      if (live.length < CT_DAILY_OPTIONS) {
         const ids = ctChoose(today, live);
         if (ids.join() !== opts.join()) {
           const up = await db.from('content_days').update({ option_ids: ids, updated_at: new Date().toISOString() }).eq('day', today);
@@ -20268,33 +20362,227 @@
     ctRenderRunCard();
     ctRenderToday();
     ctRenderLists();
+    ctScoutWatch();
+  }
+  // ---- the scout run card, and "Run it" ----
+  function ctScoutReq() { try { return JSON.parse(localStorage.getItem(CT_SCOUT_REQ_KEY) || 'null'); } catch (e) { return null; } }
+  function ctScoutReqClear() { try { localStorage.removeItem(CT_SCOUT_REQ_KEY); } catch (e) { /* fine */ } }
+  function ctRunDetails(r) {
+    if (!r) return {};
+    return { request: r.d_request || null, stage: r.d_stage || null, players: Number(r.d_players) || null, source: r.d_source || null,
+      claude: r.d_claude && typeof r.d_claude === 'object' ? r.d_claude : null };
+  }
+  // A run says "running" until its finish; one that's said it for 3 hours has died (the GitHub job
+  // stops at 2.5h and marks its run failed, so this is only for a run stopped some other way).
+  function ctScoutAlive(r) {
+    return !!(r && r.status === 'running' && r.started_at && Date.now() - new Date(r.started_at).getTime() < CT_SCOUT_DEAD_MS);
+  }
+  // What the run card shows: a run of ours that hasn't written its row yet ('starting', 'late'),
+  // else the newest run.
+  function ctScoutState() {
+    const req = ctScoutReq(), r = ctLastRun;
+    if (req && !(r && ctRunDetails(r).request === req.id)) {
+      // The run row may be older than the newest one shown (another device's): look through them.
+      const mine = ctRuns.find(x => ctRunDetails(x).request === req.id);
+      if (!mine) return Date.now() - (req.at || 0) < CT_SCOUT_START_MS ? { kind: 'starting', req } : { kind: 'late', req };
+    }
+    if (!r) return { kind: 'none' };
+    if (ctScoutAlive(r)) return { kind: 'running', r };
+    return { kind: 'last', r };
+  }
+  function ctClock(iso) {
+    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
   }
   function ctRenderRunCard() {
     const box = el('ctRun');
-    const r = ctLastRun;
+    const st = ctScoutState();
     box.textContent = '';
-    if (!r) {
-      box.hidden = false;
-      box.appendChild(ctEl('div', 'ct-run-head', 'No scout runs yet'));
-      box.appendChild(ctEl('div', 'ct-run-fig', 'The weekly scout (Wednesdays, 10:35) fills the pool with up to 21 pitches.'));
+    box.hidden = false;
+    box.classList.remove('failed');
+    const runBtn = el('ctRunBtn');
+    runBtn.disabled = st.kind === 'starting' || st.kind === 'running';
+    runBtn.textContent = runBtn.disabled ? 'Running…' : 'Run it';
+    const head = t => box.appendChild(ctEl('div', 'ct-run-head', t));
+    const fig = t => box.appendChild(ctEl('div', 'ct-run-fig', t));
+    const bar = () => { const b = ctEl('div', 'ct-run-bar'); b.appendChild(ctEl('i')); box.appendChild(b); };
+    const actionsLink = () => {
+      const a = ctEl('a', null, 'Open the Content scout on GitHub');
+      a.href = 'https://github.com/' + GITHUB_REPO + '/actions/workflows/' + CT_SCOUT_WORKFLOW;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const d = ctEl('div', 'ct-run-fig');
+      d.appendChild(a);
+      box.appendChild(d);
+    };
+    if (st.kind === 'starting') {
+      head('Starting the scout · ' + st.req.players + ' player' + (st.req.players === 1 ? '' : 's'));
+      fig('GitHub takes a minute or two to start it. You can leave this screen: it carries on, and the new pitches go into the pool.');
+      bar();
       return;
     }
-    box.hidden = false;
-    box.classList.toggle('failed', r.status === 'failed');
+    if (st.kind === 'late') {
+      box.classList.add('failed');
+      head('The scout hasn’t started');
+      fig('It was asked for at ' + ctClock(st.req.at) + ' and hasn’t begun. Open its page on GitHub: a red run there means a secret it needs is missing (CLAUDE.md, “Run it”).');
+      actionsLink();
+      const b = ctEl('button', 'cr-mini', 'Dismiss');
+      b.type = 'button';
+      b.addEventListener('click', () => { ctScoutReqClear(); ctRenderRunCard(); });
+      box.appendChild(b);
+      return;
+    }
+    if (st.kind === 'none') {
+      head('No scout runs yet');
+      fig('Tap “Run it” to find players: the scout adds one pitch per player to the pool.');
+      return;
+    }
+    const r = st.r, d = ctRunDetails(r);
+    const asked = d.players || r.limit_pitches;
+    if (st.kind === 'running') {
+      head('Scout running · started ' + ctClock(r.started_at) + (asked ? ' · ' + asked + ' player' + (asked === 1 ? '' : 's') : ''));
+      fig((d.stage || 'Starting') + '. You can leave this screen: the new pitches go into the pool when it’s done.');
+      bar();
+      return;
+    }
+    const failed = r.status === 'failed' || r.status === 'running';   // running here = died
+    box.classList.toggle('failed', failed);
     const when = r.started_at ? new Date(r.started_at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/London' }) : '';
-    const state = r.status === 'running' ? 'running now' : r.status === 'failed' ? 'failed' : 'done';
-    box.appendChild(ctEl('div', 'ct-run-head', 'Last scout run · ' + when + ' · ' + state));
+    head('Last scout run · ' + when + ' · ' + (r.status === 'running' ? 'stopped' : failed ? 'failed' : 'done'));
     const figs = [];
-    if (r.pitches_added != null) figs.push(r.pitches_added + ' pitch' + (r.pitches_added === 1 ? '' : 'es') + ' added');
+    if (r.pitches_added != null) figs.push(r.pitches_added + ' pitch' + (r.pitches_added === 1 ? '' : 'es') + ' added' + (asked && r.status === 'done' ? ' of ' + asked + ' asked' : ''));
     if (r.players != null) figs.push(r.players + ' player' + (r.players === 1 ? '' : 's'));
     if (r.apify_usd != null) figs.push('Apify $' + Number(r.apify_usd).toFixed(2));
     if (r.serper_searches != null) figs.push(r.serper_searches + ' Google search' + (r.serper_searches === 1 ? '' : 'es'));
-    if (figs.length) box.appendChild(ctEl('div', 'ct-run-fig', figs.join(' · ')));
+    if (figs.length) fig(figs.join(' · '));
+    if (r.status === 'running') fig('It stopped without finishing (no word from it for 3 hours).');
     if (r.summary) {
-      const d = ctEl('details');
-      d.appendChild(ctEl('summary', null, 'Summary'));
-      d.appendChild(ctEl('pre', null, r.summary));
-      box.appendChild(d);
+      const det = ctEl('details');
+      if (failed) det.open = true;
+      det.appendChild(ctEl('summary', null, failed ? 'What happened' : 'Summary'));
+      det.appendChild(ctEl('pre', null, r.summary));
+      box.appendChild(det);
+    }
+    // Every step Claude Code took (a run from "Run it"), read when opened.
+    if (d.claude && d.claude.steps) {
+      const det = ctEl('details');
+      det.appendChild(ctEl('summary', null, 'What the scout did (' + d.claude.steps + ' step' + (d.claude.steps === 1 ? '' : 's') +
+        (d.claude.denied ? ', ' + d.claude.denied + ' refused' : '') + ')'));
+      const list = ctEl('ol', 'ct-run-trace');
+      det.appendChild(list);
+      det.addEventListener('toggle', async () => {
+        if (!det.open || list.dataset.loaded) return;
+        list.dataset.loaded = '1';
+        list.appendChild(ctEl('li', null, 'Loading…'));
+        const { data, error } = await db.from('content_runs').select('trace:details->trace').eq('id', r.id).limit(1);
+        list.textContent = '';
+        const steps = !error && data && data[0] && Array.isArray(data[0].trace) ? data[0].trace : null;
+        if (!steps) { list.appendChild(ctEl('li', null, 'Couldn’t load them' + (error ? ': ' + error.message : '.'))); delete list.dataset.loaded; return; }
+        steps.forEach(t => list.appendChild(ctEl('li', null, String(t))));
+      });
+      box.appendChild(det);
+    }
+    if (failed && d.source === 'app') actionsLink();
+  }
+  // Follows a run started from here (or running when Content opened): every 15s while the page is
+  // on screen, reading the newest runs; when one ends, the pool is read again.
+  function ctScoutWatch() {
+    const st = ctScoutState();
+    const busy = st.kind === 'starting' || st.kind === 'running';
+    if (!busy) { clearInterval(ctScoutTimer); ctScoutTimer = null; return; }
+    if (ctScoutTimer) return;
+    ctScoutTimer = setInterval(ctScoutTick, 15000);
+  }
+  async function ctScoutTick() {
+    if (document.hidden || !db) return;
+    const before = ctScoutState();
+    const { data, error } = await db.from('content_runs').select(CT_RUN_COLS).order('started_at', { ascending: false }).limit(6);
+    if (error) { console.error('scout run check', error); return; }
+    ctRuns = data || [];
+    ctLastRun = ctRuns[0] || null;
+    const now = ctScoutState();
+    const req = ctScoutReq();
+    if (req && ctRuns.some(x => ctRunDetails(x).request === req.id && x.status !== 'running')) ctScoutReqClear();
+    const ended = (before.kind === 'running' || before.kind === 'starting') && (now.kind === 'last' || now.kind === 'none');
+    if (ended) {
+      await ctLoad();
+      if (el('contentView').classList.contains('active')) ctRender();
+    } else if (el('contentView').classList.contains('active')) ctRenderRunCard();
+    ctScoutWatch();
+  }
+  function ctScoutEstimate(n) {
+    const done = ctRuns.filter(r => r.status === 'done' && r.pitches_added > 0 && r.finished_at && r.started_at);
+    const parts = [];
+    const last = done[0];
+    if (last) {
+      const min = Math.max(1, Math.round((new Date(last.finished_at) - new Date(last.started_at)) / 60000));
+      parts.push('Last run: ' + last.pitches_added + ' player' + (last.pitches_added === 1 ? '' : 's') + ' in ' + min + ' min, Apify $' +
+        Number(last.apify_usd || 0).toFixed(2) + ', ' + (last.serper_searches || 0) + ' Google searches.');
+    }
+    parts.push('Apify charges per Instagram post read, Serper per search, and the scout’s own work (Claude) comes out of your Claude plan.');
+    parts.push('A thin week can bring fewer than ' + n + '; the run’s summary says why.');
+    return parts.join(' ');
+  }
+  function ctScoutShowN() {
+    el('ctScoutN').textContent = String(ctScoutPlayers);
+    el('ctScoutMinus').disabled = ctScoutPlayers <= 1;
+    el('ctScoutPlus').disabled = ctScoutPlayers >= CT_SCOUT_MAX_PLAYERS;
+    el('ctScoutGo').textContent = 'Find ' + ctScoutPlayers + ' player' + (ctScoutPlayers === 1 ? '' : 's');
+    el('ctScoutEst').textContent = ctScoutEstimate(ctScoutPlayers);
+  }
+  function ctOpenScout() {
+    const st = ctScoutState();
+    if (st.kind === 'starting' || st.kind === 'running') { el('ctRun').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    try { const v = parseInt(localStorage.getItem('kickbros_scout_players'), 10); if (v >= 1 && v <= CT_SCOUT_MAX_PLAYERS) ctScoutPlayers = v; } catch (e) { /* fine */ }
+    el('ctScoutErr').textContent = '';
+    el('ctScoutGo').disabled = false;
+    ctScoutShowN();
+    el('ctScoutOverlay').classList.add('open');
+  }
+  async function ctStartScout() {
+    const n = ctScoutPlayers, err = el('ctScoutErr'), go = el('ctScoutGo');
+    err.textContent = '';
+    const token = localStorage.getItem(GITHUB_TOKEN_KEY);
+    if (!token) { err.textContent = 'Add your GitHub token in Settings first (the one “Update now” on Plan next trip uses).'; return; }
+    if (!db) { err.textContent = 'Add your Supabase details in Settings first.'; return; }
+    go.disabled = true;
+    go.textContent = 'Starting…';
+    try {
+      // Read first: a run already going (started on another device) is followed, not paid for twice.
+      const { data, error } = await db.from('content_runs').select(CT_RUN_COLS).order('started_at', { ascending: false }).limit(6);
+      if (error) throw new Error('Couldn’t check for a run already going, so nothing was started: ' + error.message);
+      ctRuns = data || [];
+      ctLastRun = ctRuns[0] || null;
+      if (ctScoutAlive(ctLastRun)) {
+        el('ctScoutOverlay').classList.remove('open');
+        ctRenderRunCard();
+        ctScoutWatch();
+        return;
+      }
+      const id = crypto.randomUUID();
+      const resp = await fetch('https://api.github.com/repos/' + GITHUB_REPO + '/actions/workflows/' + CT_SCOUT_WORKFLOW + '/dispatches', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main', inputs: { players: String(n), request: id } })
+      });
+      if (!resp.ok) {
+        let detail = '';
+        try { detail = (await resp.json()).message || ''; } catch (e) { /* none */ }
+        throw new Error(resp.status === 401 ? 'GitHub didn’t accept the token in Settings (it may have expired).'
+          : resp.status === 403 || resp.status === 404 ? 'GitHub refused (' + resp.status + (detail ? ': ' + detail : '') + '). The token needs “Actions: read and write” on this repo.'
+          : 'GitHub said ' + resp.status + (detail ? ': ' + detail : '') + '.');
+      }
+      try {
+        localStorage.setItem(CT_SCOUT_REQ_KEY, JSON.stringify({ id, players: n, at: Date.now() }));
+        localStorage.setItem('kickbros_scout_players', String(n));
+      } catch (e) { /* fine */ }
+      el('ctScoutOverlay').classList.remove('open');
+      ctRenderRunCard();
+      ctScoutWatch();
+    } catch (e) {
+      err.textContent = (e && e.message) || String(e);
+    } finally {
+      go.disabled = false;
+      ctScoutShowN();
     }
   }
   function ctPitchCard(p, actions) {
@@ -20357,7 +20645,7 @@
     const opts = (day.option_ids || []).map(ctById).filter(p => p && p.status === 'available');
     if (!opts.length) {
       const avail = ctPitches.filter(p => p.status === 'available').length;
-      sub.textContent = avail ? 'Nothing in the pool fits today (pinned to later days, or over 4 weeks old). Open the pool to pick one.' : 'The pool is empty. The scout fills it on Wednesdays.';
+      sub.textContent = avail ? 'Nothing in the pool fits today (pinned to later days, or over 4 weeks old). Open the pool to pick one.' : 'The pool is empty. Tap “Run it” to find players.';
       return;
     }
     sub.textContent = 'Pick one. The others go back to the pool.';
@@ -20542,6 +20830,8 @@
     el('ctPvHook').textContent = p.hook || '';
     el('ctPvHook').hidden = !p.hook;
     scSetSeg('ctPvThemeSeg', ctTheme);
+    ctPvStyle = null;
+    scSetSeg('ctPvCoverSeg', ctCoverStyle(p));
     const wrap = el('ctPvSlides');
     wrap.textContent = '';
     wrap.scrollLeft = 0;
@@ -20579,7 +20869,13 @@
       acts.appendChild(b);
     };
     if (p.status === 'available' || p.status === 'archived') add('Pin to a date', () => { ctClosePreview(); ctOpenPin(id); });
-    if (p.status === 'available' && !(ctDay && ctDay.picked_id)) add('Pick this one', () => { ctClosePreview(); ctPick(id); }, true);
+    // A style tapped here goes with the pitch when it's picked from here (picking saves the pitch).
+    if (p.status === 'available' && !(ctDay && ctDay.picked_id)) add('Pick this one', () => {
+      const st = ctPvStyle;
+      ctClosePreview();
+      if (st) p.cover = Object.assign(p.cover || {}, { style: st });
+      ctPick(id).then(() => { if (st && ctCur === p) ctQueueSave(); });
+    }, true);
     acts.hidden = !acts.children.length;
     el('ctPreviewOverlay').classList.add('open');
     el('ctPreviewOverlay').querySelector('.modal').scrollTop = 0;
@@ -20604,7 +20900,9 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.setTransform(cv.width / CT_W, 0, 0, cv.height / fh, 0, 0);
+      ctCoverOverride = ctPvStyle;
       try { ctDrawSlide(ctx, slides[i], p, ctTheme, A, fmt); } catch (e) { console.error('content preview slide', e); }
+      finally { ctCoverOverride = null; }
     });
     const priced = ctSlideItems(p).some(it => it.our_price > 0);
     note.textContent = [
@@ -21502,6 +21800,337 @@
     ctTxt(ctx, 'SWIPE  →', 1020, 1318 + ft, { font: '600 18px ' + CT_SANS, color: white, spacing: 4, align: 'right' });
   }
 
+  // ---- cover styles (user, 2026-12-28) ----
+  // Classic is ctDrawCover above. Matchday (a football programme: black title band, a cream "team
+  // sheet" of the pieces, the surname huge), Gallery (a print on paper, dark or light: masthead,
+  // the photo framed with nothing over it, the name and "Inside" underneath) and Spotted (KICKBROS
+  // up the left edge, each piece ringed on the photo with a line to its label). Same rules as the
+  // blueprint's cover: the issue and season strap, the credit, SWIPE, no links.
+  const CT_CV_GOLD = '#e2cd98', CT_CV_WHITE = '#f7f3ea';
+  const CT_CV_PAPER = {
+    light: { paper: '#f3efe8', ink: '#17140f', muted: '#62584c', gold: '#9a6a2f', rule: 'rgba(23,20,15,0.22)' },
+    dark: { paper: '#100f0d', ink: '#f3efe6', muted: 'rgba(243,239,230,0.68)', gold: '#d4bd86', rule: 'rgba(243,239,230,0.2)' }
+  };
+  function ctCoverStyle(p) {
+    if (ctCoverOverride && CT_COVER_STYLES[ctCoverOverride]) return ctCoverOverride;
+    const s = p && p.cover && p.cover.style;
+    return CT_COVER_STYLES[s] ? s : ctCoverDefault;
+  }
+  function ctCoverUnder(p) {
+    const c = p.cover || {};
+    return c.under != null ? String(c.under) : [p.club, p.age ? 'Age ' + p.age : null].filter(Boolean).join('  ·  ');
+  }
+  // First name(s) and surname, for Matchday's big surname. "van", "de"… go with the surname; two
+  // players ("Sangaré & Diomande") stay whole.
+  function ctCvSplitName(name) {
+    const n = String(name || '').trim();
+    if (!n || /&|\sand\s/i.test(n)) return [null, n];
+    const w = n.split(/\s+/);
+    if (w.length < 2) return [null, n];
+    let i = w.length - 1;
+    while (i > 1 && /^(van|von|de|da|di|dos|das|du|le|la|el|al|bin|ter|der|den)$/i.test(w[i - 1])) i--;
+    return [w.slice(0, i).join(' '), w.slice(i).join(' ')];
+  }
+  function ctCvCap(ctx, font) { ctx.font = font; return ctx.measureText('H').actualBoundingBoxAscent; }
+  function ctCvEllip(ctx, text, font, maxW) {
+    ctx.font = font;
+    let t = String(text);
+    if (ctx.measureText(t).width <= maxW) return t;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1).trimEnd();
+    return t + '…';
+  }
+  function ctCvShade(ctx, y0, y1, stops) {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    stops.forEach(([o, a]) => g.addColorStop(o, 'rgba(0,0,0,' + a + ')'));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y0, CT_W, y1 - y0);
+  }
+  // Gallery's frame is wider than the photo, so it has its own crop (cover.focus_print).
+  function ctPrintFocus(c) {
+    if (c.focus_print) return c.focus_print;
+    return { x: c.focus && c.focus.x != null ? c.focus.x : 0.5, y: 0.3, zoom: 1 };
+  }
+  // Where a piece is on the cover photo, as fractions of it: its ring placed by a tap on the cover
+  // (it.cover_spot, for that photo), else its circle's spot when its own photo is the cover photo.
+  // cover_spot false = no ring.
+  function ctCoverSpot(p, it) {
+    const cs = it.cover_spot;
+    if (cs === false) return null;
+    const idx = ctCoverIdx(p);
+    if (cs && cs.x != null && (cs.photo == null || cs.photo === idx)) return cs;
+    if (it.zoom && it.zoom.x != null && ctPhotoIdx(p, it) === idx) return it.zoom;
+    return null;
+  }
+  // Spotted labels 4 pieces at most: the ones with a ring first, in issue order.
+  function ctSpottedItems(p) {
+    const all = ctSlideItems(p);
+    return all.filter(it => ctCoverSpot(p, it)).concat(all.filter(it => !ctCoverSpot(p, it))).slice(0, 4);
+  }
+
+  function ctDrawMatchday(ctx, p, A) {
+    const c = p.cover || {}, idx = ctCoverIdx(p), img = A.photos[idx], ph = p.photos[idx];
+    const H = ctF.h, ft = ctF.foot, hd = ctF.head;
+    const band = 178 + hd;
+    ctx.fillStyle = '#0b0b0b';
+    ctx.fillRect(0, 0, CT_W, H);
+    let m = null;
+    if (img) m = ctDrawFit(ctx, img, 0, band, CT_W, H - band, c.focus || { x: 0.5, y: 0.45 });
+    ctCvShade(ctx, band, band + 120, [[0, 0.35], [1, 0]]);
+    ctCvShade(ctx, 740 + ft, H, [[0, 0], [0.45, 0.55], [1, 0.9]]);
+    // The band: crest, title, issue. The photo starts under it, so KICKBROS is never on a head.
+    ctx.fillStyle = '#0b0b0b';
+    ctx.fillRect(0, 0, CT_W, band);
+    ctx.fillStyle = CT_CV_GOLD;
+    ctx.fillRect(0, band - 7, CT_W, 7);
+    ctx.fillStyle = '#0b0b0b';
+    ctx.fillRect(0, band - 13, CT_W, 3);
+    const inner = band - 13, cap = 104;
+    const size = Math.round(cap / (ctCvCap(ctx, '400 100px ' + CT_ANTON) / 100));
+    const crestW = 112;
+    const top = hd + (inner - hd - cap) / 2;
+    ctLogo(ctx, 58, top + 4, crestW, CT_CV_WHITE);
+    ctTxt(ctx, 'KICKBROS', 58 + crestW + 30, top + cap, { font: '400 ' + size + 'px ' + CT_ANTON, color: CT_CV_WHITE, spacing: size * 0.02 });
+    ctTxt(ctx, ctIssue(p).toUpperCase(), 1022, top + 40, { font: '700 17px ' + CT_SANS, color: CT_CV_GOLD, spacing: 3.4, align: 'right' });
+    ctTxt(ctx, ctSeason(p) + ' SEASON', 1022, top + 72, { font: '600 17px ' + CT_SANS, color: 'rgba(247,243,234,0.8)', spacing: 3.4, align: 'right' });
+    ctTxt(ctx, 'THE FIT FILE', 1022, top + 104, { font: '600 17px ' + CT_SANS, color: 'rgba(247,243,234,0.8)', spacing: 3.4, align: 'right' });
+
+    // The team sheet: the pieces, numbered as they are inside.
+    const items = ctSlideItems(p), show = items.length > 4 ? items.slice(0, 3) : items;
+    if (items.length) {
+      const px = 688, pw = 332, py = band + 40 + (ctF.tall ? 40 : 0);
+      const rows = show.map(it => {
+        const w = ctWrapLines(ctx, ctShortName(it), '500 24px ' + CT_SERIF, pw - 92, 2);
+        return { it, n: items.indexOf(it) + 1, lines: w.lines, h: 46 + w.lines.length * 27 };
+      });
+      const headH = 48, footH = 44, more = items.length - show.length;
+      const boxH = headH + rows.reduce((a, r) => a + r.h, 0) + (more ? 34 : 0) + footH;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = '#f4efe4';
+      ctx.fillRect(px, py, pw, boxH);
+      ctx.restore();
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillRect(px, py, pw, headH);
+      ctTxt(ctx, 'TEAM SHEET', px + 22, py + 31, { font: '700 16px ' + CT_SANS, color: CT_CV_GOLD, spacing: 4.4 });
+      ctTxt(ctx, items.length + (items.length === 1 ? ' PIECE' : ' PIECES'), px + pw - 22, py + 31, { font: '600 14px ' + CT_SANS, color: 'rgba(247,243,234,0.7)', spacing: 2.8, align: 'right' });
+      let y = py + headH;
+      rows.forEach((r, i) => {
+        if (i) { ctx.fillStyle = 'rgba(23,20,15,0.14)'; ctx.fillRect(px + 20, y, pw - 40, 1); }
+        ctTxt(ctx, ctPad(r.n), px + 22, y + 52, { font: '400 38px ' + CT_ANTON, color: '#9a6a2f' });
+        ctTxt(ctx, String(r.it.brand || '').toUpperCase(), px + 78, y + 32, { font: '700 13px ' + CT_SANS, color: '#17140f', spacing: 2.8 });
+        r.lines.forEach((l, k) => ctTxt(ctx, l, px + 78, y + 60 + k * 27, { font: '500 24px ' + CT_SERIF, color: '#17140f' }));
+        y += r.h;
+      });
+      if (more) { ctTxt(ctx, '+ ' + more + ' more inside', px + 78, y + 22, { font: 'italic 400 21px ' + CT_SERIF, color: '#5b5248' }); y += 34; }
+      ctx.fillStyle = CT_CV_GOLD;
+      ctx.fillRect(px, y, pw, footH);
+      ctTxt(ctx, 'EVERY PRICE INSIDE  →', px + pw / 2, y + 28, { font: '800 14px ' + CT_SANS, color: '#17140f', spacing: 3, align: 'center' });
+    }
+
+    // The name, programme style: first name small, surname as big as it goes.
+    const [first, last] = ctCvSplitName(c.name || p.player);
+    const bs = ctFitSize(ctx, last.toUpperCase(), s => '400 ' + s + 'px ' + CT_ANTON, 210, 70, 960, s => s * 0.01);
+    const yB = 1212 + ft;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 20;
+    let yTop = yB - ctCvCap(ctx, '400 ' + bs + 'px ' + CT_ANTON);
+    if (first) {
+      ctTxt(ctx, first.toUpperCase(), 60, yTop - 18, { font: '400 62px ' + CT_ANTON, color: CT_CV_WHITE, spacing: 1 });
+      yTop -= 18 + ctCvCap(ctx, '400 62px ' + CT_ANTON);
+    }
+    ctTxt(ctx, c.kicker || 'The pre-match fit of', 60, yTop - 22, { font: 'italic 400 36px ' + CT_SERIF, color: CT_CV_GOLD });
+    ctTxt(ctx, last.toUpperCase(), 56, yB, { font: '400 ' + bs + 'px ' + CT_ANTON, color: CT_CV_WHITE, spacing: bs * 0.01 });
+    const under = ctCoverUnder(p);
+    if (under) ctTxt(ctx, under.toUpperCase(), 60, yB + 44, { font: '600 19px ' + CT_SANS, color: 'rgba(235,231,222,0.82)', spacing: 4.4 });
+    ctx.restore();
+    ctCredit(ctx, ph, CT_CV_WHITE);
+    ctTxt(ctx, 'SWIPE  →', 1020, 1309 + ft, { font: '700 18px ' + CT_SANS, color: CT_CV_WHITE, spacing: 4, align: 'right' });
+    return img && m ? { cover: true, m, img, photo: [0, band, CT_W, H - band] } : null;
+  }
+
+  function ctDrawGallery(ctx, p, A, theme) {
+    const t = CT_CV_PAPER[theme] || CT_CV_PAPER.light;
+    const c = p.cover || {}, idx = ctCoverIdx(p), img = A.photos[idx], ph = p.photos[idx];
+    const H = ctF.h, ft = ctF.foot, hd = ctF.head;
+    ctx.fillStyle = t.paper;
+    ctx.fillRect(0, 0, CT_W, H);
+    ctTxt(ctx, ctIssue(p).toUpperCase(), 60, hd + 60, { font: '600 16px ' + CT_SANS, color: t.muted, spacing: 3.8 });
+    ctTxt(ctx, ctSeason(p) + ' SEASON', 1020, hd + 60, { font: '600 16px ' + CT_SANS, color: t.muted, spacing: 3.8, align: 'right' });
+    const mf = s => '500 ' + s + 'px ' + CT_SERIF;
+    const ms = ctFitSize(ctx, 'KICKBROS', mf, 170, 100, 960, s => s * 0.16);
+    ctTxt(ctx, 'KICKBROS', 540, hd + 196, { font: mf(ms), color: t.ink, spacing: ms * 0.16, align: 'center' });
+    // The photo, a print with even margins; nothing written over it.
+    const x0 = 60, y0 = hd + 232, w = 960, h = 1030 + ft - y0;
+    let m = null;
+    if (img) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y0, w, h);
+      ctx.clip();
+      m = ctDrawFit(ctx, img, x0, y0, w, h, ctPrintFocus(c));
+      ctx.restore();
+    }
+    // Under the photo: the name on the left, what's inside on the right.
+    const yb = 1030 + ft;
+    ctTxt(ctx, c.kicker || 'The pre-match fit of', 60, yb + 62, { font: 'italic 400 33px ' + CT_SERIF, color: t.gold });
+    const name = String(c.name || p.player || '');
+    const ns = ctFitSize(ctx, name, mf, 92, 44, 520, s => s * -0.005);
+    ctTxt(ctx, name, 56, yb + 142, { font: mf(ns), color: t.ink, spacing: ns * -0.005 });
+    const under = ctCoverUnder(p);
+    if (under) ctTxt(ctx, ctCvEllip(ctx, under.toUpperCase(), '600 15px ' + CT_SANS, 520), 60, yb + 184, { font: '600 15px ' + CT_SANS, color: t.muted, spacing: 3.8 });
+    ctx.fillStyle = t.rule;
+    ctx.fillRect(606, yb + 38, 1, 152);
+    const rx = 636, rw = 1020 - rx;
+    ctTxt(ctx, 'INSIDE', rx, yb + 56, { font: '700 13px ' + CT_SANS, color: t.gold, spacing: 4.2 });
+    let ry = yb + 92;
+    if (c.inside) {
+      ctTxt(ctx, ctCvEllip(ctx, c.inside, 'italic 400 27px ' + CT_SERIF, rw), rx, ry, { font: 'italic 400 27px ' + CT_SERIF, color: t.ink });
+      ry += 38;
+    }
+    const items = ctSlideItems(p), max = c.inside ? 3 : 4;
+    const show = items.length > max ? items.slice(0, max - 1) : items;
+    show.forEach((it, i) => {
+      ctTxt(ctx, ctPad(i + 1), rx, ry, { font: '600 19px ' + CT_SERIF, color: t.gold });
+      ctTxt(ctx, ctCvEllip(ctx, ctItemName(it), '400 20px ' + CT_SERIF, rw - 36), rx + 34, ry, { font: '400 20px ' + CT_SERIF, color: t.ink });
+      ry += 31;
+    });
+    if (show.length < items.length) ctTxt(ctx, '+ ' + (items.length - show.length) + ' more pieces', rx + 36, ry, { font: 'italic 400 21px ' + CT_SERIF, color: t.muted });
+    ctx.fillStyle = t.rule;
+    ctx.fillRect(60, 1258 + ft, 960, 1);
+    ctCredit(ctx, ph, t.ink);
+    const sw = ctTxt(ctx, 'SWIPE  →', 1020, 1309 + ft, { font: '700 16px ' + CT_SANS, color: t.ink, spacing: 4, align: 'right' });
+    ctLogo(ctx, 1020 - sw - 22 - 42, 1284 + ft, 42, t.ink);
+    return img && m ? { cover: true, m, img, photo: [x0, y0, w, h] } : null;
+  }
+
+  function ctDrawSpotted(ctx, p, A) {
+    const c = p.cover || {}, idx = ctCoverIdx(p), img = A.photos[idx], ph = p.photos[idx];
+    const H = ctF.h, ft = ctF.foot, hd = ctF.head;
+    ctx.fillStyle = '#0b0b0b';
+    ctx.fillRect(0, 0, CT_W, H);
+    let m = null;
+    if (img) m = ctDrawFit(ctx, img, 0, 0, CT_W, H, c.focus || { x: 0.5, y: 0.45 });
+    // A soft shade down the left for the title, at the top for the strap, under the name.
+    const lg = ctx.createLinearGradient(0, 0, 360, 0);
+    lg.addColorStop(0, 'rgba(0,0,0,0.42)');
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 0, 360, H);
+    ctCvShade(ctx, 0, hd + 300, [[0, 0.45], [1, 0]]);
+    ctCvShade(ctx, 860 + ft, H, [[0, 0], [0.5, 0.6], [1, 0.9]]);
+    // KICKBROS up the left edge.
+    const yTop = hd + 44, yBot = 1000 + ft, L = yBot - yTop;
+    const af = s => '400 ' + s + 'px ' + CT_ANTON;
+    let ms = ctFitSize(ctx, 'KICKBROS', af, 420, 80, L, s => s * 0.02);
+    ms = Math.min(ms, Math.round(186 / (ctCvCap(ctx, af(100)) / 100)));
+    const cap = ctCvCap(ctx, af(ms));
+    ctx.font = af(ms);
+    const tw = lbTextWidth(ctx, 'KICKBROS', ms * 0.02);
+    ctx.save();
+    ctx.translate(40 + cap, yTop + (L + tw) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = 26;
+    ctTxt(ctx, 'KICKBROS', 0, 0, { font: af(ms), color: 'rgba(247,243,234,0.95)', spacing: ms * 0.02 });
+    ctx.restore();
+    // Issue top right, then the cover line.
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = 14;
+    ctTxt(ctx, ctIssue(p).toUpperCase(), 1020, hd + 60, { font: '700 17px ' + CT_SANS, color: CT_CV_GOLD, spacing: 3.6, align: 'right' });
+    ctTxt(ctx, ctSeason(p) + ' SEASON', 1020, hd + 90, { font: '600 17px ' + CT_SANS, color: CT_CV_WHITE, spacing: 3.6, align: 'right' });
+    let ly = hd + 150;
+    if (c.line_left) {
+      const lw = ctWrapLines(ctx, c.line_left, '500 44px ' + CT_SERIF, 420, 2);
+      lw.lines.forEach((l, i) => ctTxt(ctx, l, 1020, ly + i * 46, { font: '500 44px ' + CT_SERIF, color: CT_CV_WHITE, align: 'right' }));
+      ly += (lw.lines.length - 1) * 46;
+      if (c.line_left_sub) { ctTxt(ctx, c.line_left_sub, 1020, ly + 40, { font: 'italic 400 29px ' + CT_SERIF, color: CT_CV_GOLD, align: 'right' }); ly += 40; }
+    }
+    ctx.restore();
+    // The pieces: a ring where each one is, a line to its label. One not in this photo gets a
+    // label and no line.
+    const all = ctSlideItems(p);
+    const labW = 300, labL = 1020 - labW;
+    const toCanvas = s => {
+      if (!s || !img || !m) return null;
+      const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+      const x = (s.x * iw - m.sx) * m.s, y = (s.y * ih - m.sy) * m.s;
+      return x < 20 || x > CT_W - 20 || y < 20 || y > H - 20 ? null : { x, y };
+    };
+    const labs = ctSpottedItems(p).map(it => {
+      const nameL = ctWrapLines(ctx, ctShortName(it), '500 25px ' + CT_SERIF, labW - 28, 2).lines;
+      return { it, n: all.indexOf(it) + 1, nameL, spot: toCanvas(ctCoverSpot(p, it)), h: 52 + nameL.length * 28 };
+    });
+    const minY = ly + 56, maxY = 1000 + ft;
+    labs.forEach(l => { l.y = l.spot ? l.spot.y - 30 : 1e9; });
+    labs.sort((a, b) => a.y - b.y);
+    let cur = minY;
+    labs.forEach(l => { l.y = Math.max(l.y === 1e9 ? cur : l.y, cur); cur = l.y + l.h + 16; });
+    const over = cur - 16 - maxY;
+    if (over > 0) labs.forEach(l => { l.y -= over; });
+    labs.forEach(l => {
+      const bx = labL, by = l.y;
+      if (l.spot) {
+        const sx = l.spot.x, sy = l.spot.y, ex = bx - 2, ey = by + 34;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = CT_CV_GOLD;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx + (ex > sx ? 18 : -18), sy);
+        ctx.lineTo(ex - 28, ey);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = CT_CV_WHITE;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = CT_CV_GOLD;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      scRoundRect(ctx, bx, by, labW, l.h, 10);
+      ctx.fillStyle = 'rgba(12,11,10,0.62)';
+      ctx.fill();
+      ctx.fillStyle = CT_CV_GOLD;
+      ctx.fillRect(bx, by + 14, 3, l.h - 28);
+      ctTxt(ctx, ctPad(l.n), bx + 18, by + 38, { font: '400 28px ' + CT_ANTON, color: CT_CV_GOLD });
+      ctTxt(ctx, ctCvEllip(ctx, String(l.it.brand || '').toUpperCase(), '700 14px ' + CT_SANS, labW - 76), bx + 58, by + 34, { font: '700 14px ' + CT_SANS, color: CT_CV_WHITE, spacing: 3 });
+      l.nameL.forEach((t, k) => ctTxt(ctx, t, bx + 18, by + 68 + k * 28, { font: '500 25px ' + CT_SERIF, color: CT_CV_WHITE }));
+    });
+    // The name.
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 16;
+    ctTxt(ctx, c.kicker || 'The pre-match fit of', 60, 1062 + ft, { font: 'italic 400 37px ' + CT_SERIF, color: CT_CV_GOLD });
+    const name = String(c.name || p.player || '').toUpperCase();
+    const ns = ctFitSize(ctx, name, af, 128, 56, 960, s => s * 0.01);
+    ctTxt(ctx, name, 57, 1180 + ft, { font: af(ns), color: CT_CV_WHITE, spacing: ns * 0.01 });
+    const under = ctCoverUnder(p);
+    if (under) ctTxt(ctx, under.toUpperCase(), 60, 1222 + ft, { font: '600 19px ' + CT_SANS, color: 'rgba(235,231,222,0.82)', spacing: 4.4 });
+    ctx.restore();
+    ctCredit(ctx, ph, CT_CV_WHITE);
+    const sw = ctTxt(ctx, 'SWIPE  →', 1020, 1309 + ft, { font: '700 18px ' + CT_SANS, color: CT_CV_WHITE, spacing: 4, align: 'right' });
+    ctLogo(ctx, 1020 - sw - 22 - 46, 1282 + ft, 46, CT_CV_WHITE);
+    return img && m ? { cover: true, m, img, photo: [0, 0, CT_W, H] } : null;
+  }
+  // The cover in the pitch's style. What it returns is for tapping the cover (Spotted's rings).
+  function ctDrawCoverStyled(ctx, p, A, theme) {
+    const st = ctCoverStyle(p);
+    if (st === 'matchday') return ctDrawMatchday(ctx, p, A);
+    if (st === 'gallery') return ctDrawGallery(ctx, p, A, theme);
+    if (st === 'spotted') return ctDrawSpotted(ctx, p, A);
+    ctDrawCover(ctx, p, A);
+    return null;
+  }
+
   // Item slide. Two layouts: the blueprint's (photo 795 tall), and a shorter photo when the
   // "We can also get" strip is on; each in 4:5 and 9:16. On 9:16 the photo is 1150 (1016 with the
   // strip) tall, the price type and box a bit bigger, the strip's tiles 120 instead of 104.
@@ -21915,7 +22544,7 @@
     try {
       ctx.textBaseline = 'alphabetic';
       ctx.imageSmoothingQuality = 'high';
-      if (s.kind === 'cover') { ctDrawCover(ctx, p, A); return null; }
+      if (s.kind === 'cover') return ctDrawCoverStyled(ctx, p, A, theme);
       if (s.kind === 'closing') { ctDrawClosing(ctx, s, p, th, A); return null; }
       if (s.kind === 'group') return ctDrawGroup(ctx, s, p, th, A);
       return ctDrawItem(ctx, s, p, th, A);
@@ -22038,6 +22667,7 @@
     el('crTitle').textContent = p.player;
     el('crSub').textContent = [p.club, p.format, p.status === 'posted' ? 'Posted ' + ctDateLabel(p.posted_at) : p.status === 'picked' ? 'Picked' : p.status === 'archived' ? 'Archived' : 'In the pool'].filter(Boolean).join(' · ');
     scSetSeg('crThemeSeg', ctTheme);
+    scSetSeg('crCoverSeg', ctCoverStyle(p));
     ctShowFormat();
     el('crGroup').checked = ctGroupOn(p);
     const wrap = el('crSlides');
@@ -22142,27 +22772,77 @@
     const edit = ctEl('details', 'cr-edit');
     const grid = ctEl('div', 'cr-grid');
     if (s.kind === 'cover') {
-      const c = p.cover;
+      const c = p.cover, st = ctCoverStyle(p);
       const set = (k, v) => { c[k] = v; ctEdited(); };
-      edit.appendChild(ctEl('summary', null, 'Edit the cover'));
+      // Each style has its own fields: only what it shows.
+      edit.appendChild(ctEl('summary', null, 'Edit the cover (' + CT_COVER_STYLES[st] + ')'));
       grid.appendChild(ctField('Issue', ctIssue(p), v => set('issue', v)));
       grid.appendChild(ctField('Season', ctSeason(p), v => set('season', v)));
-      grid.appendChild(ctField('Cover line (left)', c.line_left, v => set('line_left', v), { wide: true }));
-      grid.appendChild(ctField('…in italics', c.line_left_sub, v => set('line_left_sub', v), { wide: true }));
-      grid.appendChild(ctField('Inside', c.inside, v => set('inside', v), { wide: true }));
+      if (st === 'classic' || st === 'spotted') {
+        grid.appendChild(ctField(st === 'spotted' ? 'Cover line (top right)' : 'Cover line (left)', c.line_left, v => set('line_left', v), { wide: true }));
+        grid.appendChild(ctField('…in italics', c.line_left_sub, v => set('line_left_sub', v), { wide: true }));
+      }
+      if (st === 'classic' || st === 'gallery') grid.appendChild(ctField('Inside', c.inside, v => set('inside', v), { wide: true }));
       grid.appendChild(ctField('Above the name', c.kicker || 'The pre-match fit of', v => set('kicker', v), { wide: true }));
       grid.appendChild(ctField('Name', c.name || p.player, v => set('name', v)));
-      grid.appendChild(ctField('Under the name', c.under != null ? c.under : [p.club, p.age ? 'Age ' + p.age : null].filter(Boolean).join('  ·  '), v => set('under', v)));
+      grid.appendChild(ctField('Under the name', ctCoverUnder(p), v => set('under', v)));
       grid.appendChild(ctField('Hook (for the caption)', p.hook, v => { p.hook = v; ctQueueSave(); }, { wide: true }));
-      grid.appendChild(ctPhotoSelect(p, ctCoverIdx(p), v => { c.photo = v; ctEdited(); }));
+      grid.appendChild(ctPhotoSelect(p, ctCoverIdx(p), v => { c.photo = v; ctEdited(); if (st === 'spotted' && ctSpotRefresh) ctSpotRefresh(); }));
       grid.appendChild(ctCheck('Natural colour', ctNaturalOn(p, ctCoverIdx(p)), on => { p.post.natural = Object.assign({}, p.post.natural, { [ctCoverIdx(p)]: on }); ctEdited(); }));
-      const f = c.focus || (c.focus = { x: 0.5, y: 0.45 });
-      grid.appendChild(ctRange('Across', f.x ?? 0.5, 0, 1, 0.01, v => { f.x = v; ctEdited(); }));
-      grid.appendChild(ctRange('Up / down', f.y ?? 0.45, 0, 1, 0.01, v => { f.y = v; ctEdited(); }));
-      grid.appendChild(ctRange('Zoom', f.zoom || 1, 1, 3, 0.05, v => { f.zoom = v; ctEdited(); }));
-      const dk = ctFormat === 'tall' ? 'drop_tall' : 'drop';   // 9:16 keeps its own
-      grid.appendChild(ctRange('Move the photo down (head under KICKBROS)' + (ctFormat === 'tall' ? ', 9:16' : ''), Number(c[dk]) || 0, 0, CT_COVER_MAX_DROP, 0.01, v => { c[dk] = v; ctEdited(); }));
+      // Gallery's frame is wider than the photo, so its crop is its own (focus_print).
+      const fk = st === 'gallery' ? 'focus_print' : 'focus';
+      const shown = st === 'gallery' ? ctPrintFocus(c) : (c.focus || { x: 0.5, y: 0.45 });
+      const f = () => c[fk] || (c[fk] = Object.assign({}, shown));
+      grid.appendChild(ctRange('Across', shown.x ?? 0.5, 0, 1, 0.01, v => { f().x = v; ctEdited(); }));
+      grid.appendChild(ctRange('Up / down', shown.y ?? 0.45, 0, 1, 0.01, v => { f().y = v; ctEdited(); }));
+      grid.appendChild(ctRange('Zoom', shown.zoom || 1, 1, 3, 0.05, v => { f().zoom = v; ctEdited(); }));
+      if (st === 'classic') {
+        const dk = ctFormat === 'tall' ? 'drop_tall' : 'drop';   // 9:16 keeps its own
+        grid.appendChild(ctRange('Move the photo down (head under KICKBROS)' + (ctFormat === 'tall' ? ', 9:16' : ''), Number(c[dk]) || 0, 0, CT_COVER_MAX_DROP, 0.01, v => { c[dk] = v; ctEdited(); }));
+      }
       edit.appendChild(grid);
+      ctSpotRefresh = null;
+      if (st === 'spotted') {
+        // The rings: a tap on the cover puts the chosen piece's ring there.
+        const spots = ctEl('div', 'cr-spots');
+        edit.appendChild(spots);
+        const fill = () => {
+          spots.textContent = '';
+          const items = ctSlideItems(p), onCover = ctSpottedItems(p);
+          if (!ctSpotIt || !items.includes(ctSpotIt)) ctSpotIt = items.find(it => !ctCoverSpot(p, it)) || items[0] || null;
+          spots.appendChild(ctEl('p', 'ct-note', items.length
+            ? 'Choose a piece, then tap where it is on the cover. Up to 4 pieces get a label; one that isn’t in the cover photo gets a label with no ring.'
+            : 'No pieces on the slides yet.'));
+          items.forEach((it, i) => {
+            const row = ctEl('div', 'cr-spot-row' + (it === ctSpotIt ? ' on' : ''));
+            const pick = ctEl('button', 'cr-spot-pick', ctPad(i + 1) + '  ' + ctItemName(it));
+            pick.type = 'button';
+            pick.setAttribute('aria-pressed', String(it === ctSpotIt));
+            pick.addEventListener('click', () => { ctSpotIt = it; fill(); });
+            row.appendChild(pick);
+            const spot = ctCoverSpot(p, it);
+            const state = !onCover.includes(it) ? 'Not on the cover (4 at most)'
+              : it.cover_spot === false ? 'No ring'
+              : spot && spot === it.cover_spot ? 'Ring placed'
+              : spot ? 'Ring on its slide’s circle spot' : 'Label only (not in this photo)';
+            row.appendChild(ctEl('span', 'ct-card-meta', state));
+            const own = it.cover_spot === false || (it.cover_spot && it.cover_spot.x != null);
+            const act = ctEl('button', 'cr-mini', own ? 'Automatic' : 'No ring');
+            act.type = 'button';
+            act.addEventListener('click', () => {
+              if (own) delete it.cover_spot; else it.cover_spot = false;
+              fill();
+              ctEdited();
+            });
+            row.appendChild(act);
+            spots.appendChild(row);
+          });
+        };
+        ctSpotRefresh = fill;
+        fill();
+        cv.classList.add('tap');
+        cv.addEventListener('click', e => ctTapCover(cv, p, e));
+      }
       block.appendChild(edit);
       return block;
     }
@@ -22346,6 +23026,30 @@
     const z = it.zoom || (it.zoom = ctZoomOf(it));
     z.x = Math.round(((x - px) / info.m.s + info.m.sx) / iw * 1000) / 1000;
     z.y = Math.round(((y - py) / info.m.s + info.m.sy) / ih * 1000) / 1000;
+    ctEdited();
+  }
+  // Spotted cover: a tap puts the chosen piece's ring there (it.cover_spot, fractions of the cover
+  // photo), then moves on to the next piece without one.
+  function ctTapCover(cv, p, e) {
+    if (ctCoverStyle(p) !== 'spotted') return;
+    const info = ctFitMap.get(cv);
+    if (!info || !info.cover || !info.m || !info.img) return;
+    const items = ctSlideItems(p);
+    const it = ctSpotIt && items.includes(ctSpotIt) ? ctSpotIt : null;
+    if (!it) return;
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * CT_W, y = (e.clientY - r.top) / r.height * (info.fh || CT_H);
+    const [px, py, pw, ph] = info.photo;
+    if (x < px || x > px + pw || y < py || y > py + ph) return;
+    const iw = info.img.width || info.img.naturalWidth, ih = info.img.height || info.img.naturalHeight;
+    it.cover_spot = {
+      x: Math.round(((x - px) / info.m.s + info.m.sx) / iw * 1000) / 1000,
+      y: Math.round(((y - py) / info.m.s + info.m.sy) / ih * 1000) / 1000,
+      photo: ctCoverIdx(p)
+    };
+    const next = items.find(o => o !== it && !ctCoverSpot(p, o));
+    if (next) ctSpotIt = next;
+    if (ctSpotRefresh) ctSpotRefresh();
     ctEdited();
   }
   function ctFillPrices(it) {
@@ -22644,6 +23348,7 @@
       ctx.setTransform(cv.width / CT_W, 0, 0, cv.height / fh, 0, 0);
       const info = ctDrawSlide(ctx, s, p, ctTheme, A, fmt);
       if (info) ctFitMap.set(cv, Object.assign(info, { fh }));
+      else ctFitMap.delete(cv);
     });
     ctLastAssets = A;
     ctUpdateBlockers(A);
@@ -23027,6 +23732,33 @@
   el('ctBack').addEventListener('click', () => switchTab('home'));
   el('crBack').addEventListener('click', () => { ctLeave(); switchTab('content'); });
   el('ctPoolBtn').addEventListener('click', ctOpenPool);
+  el('ctRunBtn').addEventListener('click', ctOpenScout);
+  el('ctScoutClose').addEventListener('click', () => el('ctScoutOverlay').classList.remove('open'));
+  el('ctScoutCancel').addEventListener('click', () => el('ctScoutOverlay').classList.remove('open'));
+  el('ctScoutOverlay').addEventListener('click', e => { if (e.target === el('ctScoutOverlay')) el('ctScoutOverlay').classList.remove('open'); });
+  el('ctScoutMinus').addEventListener('click', () => { ctScoutPlayers = Math.max(1, ctScoutPlayers - 1); ctScoutShowN(); });
+  el('ctScoutPlus').addEventListener('click', () => { ctScoutPlayers = Math.min(CT_SCOUT_MAX_PLAYERS, ctScoutPlayers + 1); ctScoutShowN(); });
+  el('ctScoutGo').addEventListener('click', ctStartScout);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctScoutTimer) ctScoutTick(); });
+  el('ctPvCoverSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const v = CT_COVER_STYLES[b.dataset.v] ? b.dataset.v : 'classic';
+    ctPvStyle = v;
+    ctCoverDefault = v;
+    try { localStorage.setItem(CT_COVER_STYLE_KEY, v); } catch (e) { /* fine */ }
+    scSetSeg('ctPvCoverSeg', v);
+    const p = ctPvId ? ctById(ctPvId) : null;
+    if (p) ctRenderPv(p);
+  }));
+  el('crCoverSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (!ctCur) return;
+    const v = CT_COVER_STYLES[b.dataset.v] ? b.dataset.v : 'classic';
+    ctCur.cover = Object.assign(ctCur.cover || {}, { style: v });
+    ctCoverDefault = v;
+    try { localStorage.setItem(CT_COVER_STYLE_KEY, v); } catch (e) { /* fine */ }
+    ctQueueSave();
+    ctBuildReview();   // each style has its own cover fields
+    ctScheduleRender(0);
+  }));
   el('ctPoolClose').addEventListener('click', () => el('ctPoolOverlay').classList.remove('open'));
   el('ctPvClose').addEventListener('click', ctClosePreview);
   el('ctPreviewOverlay').addEventListener('click', e => { if (e.target === el('ctPreviewOverlay')) ctClosePreview(); });

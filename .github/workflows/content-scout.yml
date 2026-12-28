@@ -1,0 +1,79 @@
+name: Content scout
+
+# Started by the Hub's "Run it" button (Content), with how many players to find. The scout's
+# looking and identifying is Claude Code, on the user's Claude plan (CLAUDE_CODE_OAUTH_TOKEN, made
+# with "claude setup-token"); scripts/content/scout.mjs does the plumbing, as in
+# docs/content-scout-task.md. See CLAUDE.md, "Run it".
+#
+# Claude Code gets only the tools the scout needs (--allowedTools below): the scout script, reading
+# the docs, scripts and its run folder, writing in its run folder. Every step it takes is recorded
+# on the run row and listed on the Hub's run card. This repo's Actions logs are public, so the log
+# itself gets counts only (scout-ci.mjs check), never a key, player, post or search.
+
+on:
+  workflow_dispatch:
+    inputs:
+      players:
+        description: "How many players to find (1 to 15)"
+        required: true
+        default: "5"
+        type: string
+      request:
+        description: "Set by the Hub, to follow the run (leave empty)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+# One run at a time: a second one waits for the first.
+concurrency:
+  group: content-scout
+  cancel-in-progress: false
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+      SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      PLAYERS: ${{ inputs.players }}
+      REQUEST: ${{ inputs.request }}
+      DISABLE_AUTOUPDATER: "1"
+      # The Instagram fetch waits for Apify (up to 15 minutes); Claude Code's commands stop at 2 by default.
+      BASH_DEFAULT_TIMEOUT_MS: "1200000"
+      BASH_MAX_TIMEOUT_MS: "1200000"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check the keys and open the run
+        run: node scripts/content/scout-ci.mjs open
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run the scout
+        run: |
+          claude -p "$(node scripts/content/scout-ci.mjs prompt)" \
+            --output-format stream-json --verbose \
+            --allowedTools "Bash(node scripts/content/scout.mjs:*)" "Read(./docs/**)" "Read(./scripts/**)" \
+              "Read(~/.kickbros-content/**)" "Write(~/.kickbros-content/**)" "Edit(~/.kickbros-content/**)" "Glob" "Grep" \
+            > "$RUNNER_TEMP/claude.jsonl" 2> "$RUNNER_TEMP/claude.err" || true
+          node scripts/content/scout-ci.mjs check "$RUNNER_TEMP/claude.jsonl" "$RUNNER_TEMP/claude.err"
+
+      - name: Close the run if it didn't finish
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: node scripts/content/scout-ci.mjs close

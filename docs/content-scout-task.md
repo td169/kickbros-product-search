@@ -14,6 +14,15 @@ The environment must have `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APIFY_TOKEN` and
 A test run is limited: when the person starting the run says "limit N", pass `--limit N` to
 `start`.
 
+**Runs started from the Hub's "Run it" button** (Content → Run it → how many players) run as the
+GitHub Actions job `.github/workflows/content-scout.yml`, Claude Code on the owner's Claude plan.
+The job opens the run row first (so the Hub can follow it) and its prompt says how many players and
+which row: then step 1 is `start --players N --run <row id>`, which makes N pitches however full the
+pool is (each a different player), and uses that row instead of making a new one. Its tools are
+limited to the scout script, reading the docs, scripts and run folder, and writing in the run
+folder; every step it takes is kept on the run row and listed on the Hub's run card. Nobody can
+answer questions during it: when an item can't be identified exactly, it's Needs photo.
+
 ---
 
 ## 1. Start
@@ -24,8 +33,8 @@ node scripts/content/scout.mjs start            # or: start --limit 3
 
 It reads Players and Sources from the Backlog sheet (through the `content-sheets` function),
 archives pitches nobody picked within 4 weeks, and says how many pitches to make
-(`pitches_to_make`: the pool is topped up to 21). **If it's 0, skip to step 6** and say the pool
-is full. It also lists the fit-ID accounts, Weekly players, style sites, the Watchlist, how many
+(`pitches_to_make`: the pool is topped up to 21, or the number asked for with `--players`).
+**If it's 0, skip to step 6** and say the pool is full. It also lists the fit-ID accounts, Weekly players, style sites, the Watchlist, how many
 pitches each player already has in the pool (for spread), and `memory_file`: every sighting so far,
 for "seen again".
 
